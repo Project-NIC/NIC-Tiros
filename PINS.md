@@ -15,8 +15,8 @@ P0. **To check against Nordic's QFN52 reference layout** before the board is dra
 | P2.00 | 52 | LoRa NRESET | out |
 | P2.03 | 3 | GNSS RESET_N | out |
 | P1.03 · clock | 13 | motion SCK | SPI20 |
-| P1.02 | 12 | motion SDO | SPI20 |
-| P1.01 | 11 | motion SDI | SPI20 (the pin's NFC use left off) |
+| P1.02 | 12 | motion SDO (MOSI) → the sensor's data input, SDI | SPI20 (the pin's NFC use, NFC2, switched off) |
+| P1.01 | 11 | motion SDI (MISO) ← the sensor's data output, SDO | SPI20 (the pin's NFC use, NFC1, switched off) |
 | P1.00 | 10 | motion CS | SPI20 |
 | P1.09 | 24 | motion INT1 | in |
 | P1.04 · clock | 14 | LoRa SCK | SPI21 |
@@ -42,6 +42,12 @@ P0. **To check against Nordic's QFN52 reference layout** before the board is dra
 | D+, D− | 19, 20 | USB, the M8 contact's poles 1 and 3 (one pair) | — |
 | XC1, XC2 | 37, 38 | the 32 MHz crystal | — |
 | ANT | 34 | the radio, unused — terminated as the reference layout says | — |
+
+**SDO and SDI are the processor's names** — its data out and its data in: the processor's SDO
+goes to a part's SDI, the processor's SDI to the part's SDO.
+**P1.01 and P1.02 are the NFC antenna's pins** (NFC1, NFC2; the datasheet's Table 82 and its NFCT
+chapter) and are NFC from reset: the firmware switches the pads to GPIO before SPI20 is used. As
+GPIO they carry 5 pF each and leak a little into each other while at different levels.
 
 **Count:** P2 six of six, P1 twenty of twenty, P0 six of six; serial instances seven of seven.
 **Not on the processor:** the LEDs and the magnet's Hall switch (the nPM1300's own pins, as NIC-Strelka's
