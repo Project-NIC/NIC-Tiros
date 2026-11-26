@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """NIC-Tiros — a flight through Hamilton's machine written as Tiros's record with NIC-SDK's writer,
 read back with NIC-SDK's reader: python3 tests/test_record.py [SDK]  (SDK: a checkout of
-Project-NIC/NIC-SDK, 0.2 or later; by default NIC-SDK beside NIC-Tiros)."""
+Project-NIC/NIC-SDK, 0.5 or later; by default NIC-SDK beside NIC-Tiros)."""
 import os, subprocess, sys, tempfile
 here = os.path.dirname(os.path.abspath(__file__))
 sdk = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, "..", "..", "..", "NIC-SDK"))

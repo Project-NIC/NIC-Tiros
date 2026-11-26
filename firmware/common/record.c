@@ -49,7 +49,7 @@ int rec_begin(struct muf_writer *w, muf_write_fn write, void *ctx, uint16_t sess
 		put_i32(c + 12 + 4 * k, mag_mat_e6[k]);
 	}
 	return muf_begin(w, write, ctx, &h, streams, REC_STREAMS, groups,
-			 sizeof(groups) / sizeof(groups[0]), table_csv, c);
+			 sizeof(groups) / sizeof(groups[0]), table_csv, c, NULL, 0);
 }
 
 int rec_fast(struct muf_writer *w, const struct rec_fast *f)
