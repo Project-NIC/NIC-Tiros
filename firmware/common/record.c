@@ -32,7 +32,7 @@ static const struct muf_group groups[] = {
 
 int rec_begin(struct muf_writer *w, muf_write_fn write, void *ctx, uint16_t session, uint8_t unit,
 	      const char *name, uint32_t fast_hz, uint64_t start_us, const char *table_csv,
-	      const int32_t mag_off_nt[3], const int32_t mag_mat_e6[9])
+	      const int32_t mag_off_nt[3], const int32_t mag_mat_e6[9], muf_place_fn place, uint32_t room)
 {
 	const struct muf_stream streams[REC_STREAMS] = {
 		{ 0x10, fast_hz * 1000u, 17, 28, 0 }, { 0x11, 10000, 80, 6, 0 }, { 0x12, 10000, 21, 22, 0 },
@@ -49,7 +49,20 @@ int rec_begin(struct muf_writer *w, muf_write_fn write, void *ctx, uint16_t sess
 		put_i32(c + 12 + 4 * k, mag_mat_e6[k]);
 	}
 	return muf_begin(w, write, ctx, &h, streams, REC_STREAMS, groups,
-			 sizeof(groups) / sizeof(groups[0]), table_csv, c, NULL, 0);
+			 sizeof(groups) / sizeof(groups[0]), table_csv, c, place, room);
+}
+
+int rec_full(const struct muf_writer *w)
+{
+	return w->room && w->pos + REC_RESERVE >= w->room - w->heads;
+}
+
+uint32_t rec_end(struct muf_writer *w, uint8_t why)
+{
+	if (muf_end(w, why) != 0 || w->error) {
+		return 0;
+	}
+	return w->room ? w->pos + w->heads : w->pos;
 }
 
 int rec_fast(struct muf_writer *w, const struct rec_fast *f)

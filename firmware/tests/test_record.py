@@ -43,5 +43,18 @@ check(380 < top < 400, "the top some 88 m over the pad at 300 m")
 info = f["steps"][0x05]
 check(len(info) == 80 and info[10][1][3] == 1763500010, "the time's ties once a second")
 check(f["end"]["fast_steps"] == 80000, "the end")
+# --- the room and the mirror: 8 MB taken, the file cut after its end, the head's blocks there again ---
+ROOM = 16384
+mpath = os.path.join(tmp, "S00043T01.MUFT")
+subprocess.check_call([exe, mpath, str(ROOM)])
+plain, img = open(path, "rb").read(), open(mpath, "rb").read()
+heads = len(img) // 512 - len(plain) // 512
+check(heads == 3 and img[:len(plain)] == plain, "the room's file the plain one, the mirror after its end")
+check(img[-512 * heads:] == img[:512 * heads], "the head's blocks again in the file's last ones")
+bad = os.path.join(tmp, "bad.MUFT")
+open(bad, "wb").write(b"\xff" * 512 + img[512:])           # the head destroyed
+fb = muf.read(bad)
+check(fb["steps"] == f["steps"] and fb["table"] == f["table"] and fb["end"] == f["end"],
+      "every step read through the mirror, the head destroyed")
 print("%d blocks; %s" % (os.path.getsize(path) // 512, "all good" if not fails else "%d failed" % fails))
 sys.exit(1 if fails else 0)

@@ -13,7 +13,21 @@ struct rec_info { int16_t imu_t_cc; uint16_t cell_mv; int8_t rssi; uint32_t utc,
 
 int rec_begin(struct muf_writer *w, muf_write_fn write, void *ctx, uint16_t session, uint8_t unit,
 	      const char *name, uint32_t fast_hz, uint64_t start_us, const char *table_csv,
-	      const int32_t mag_off_nt[3], const int32_t mag_mat_e6[9]);
+	      const int32_t mag_off_nt[3], const int32_t mag_mat_e6[9], muf_place_fn place, uint32_t room);
+/* place and room: the file's room in blocks, taken whole at its start, the head's mirror in its
+ * last blocks (MUF.md §1, RECORD.md, *The room and the mirror*); NULL and 0 for none. */
+
+/* The room nearly full: what is left holds only each stream's last block, the index and the end —
+ * the file is to be ended now and the record goes on in the session's next file. */
+#define REC_RESERVE (REC_STREAMS + 2u)
+int rec_full(const struct muf_writer *w);
+/* The file ended; returns the blocks it holds once cut — the end block's place and the head's
+ * mirror after it. The platform copies the mirror's blocks from the room's last ones to just after
+ * the end (rec_mirror_from → rec_mirror_to, w->heads of them) and cuts the file there; 0 on an
+ * error. With no room: the blocks written, nothing to copy. */
+uint32_t rec_end(struct muf_writer *w, uint8_t why);
+static inline uint32_t rec_mirror_from(const struct muf_writer *w) { return w->room - w->heads; }
+static inline uint32_t rec_mirror_to(const struct muf_writer *w) { return w->pos; }
 int rec_fast(struct muf_writer *w, const struct rec_fast *f);
 int rec_slow(struct muf_writer *w, const struct rec_slow *s);
 int rec_gnss(struct muf_writer *w, const struct rec_gnss *g);

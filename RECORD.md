@@ -17,6 +17,22 @@ launch to the end**. The same session, the files lettered in order: `S00007T01.M
 file's is, so the files join without a gap; the event that changed the phase (3, the apogee) is
 the last of the one file and the start of the next.
 
+## The room and the mirror
+
+A file **takes its room when it opens** and writes **the head's mirror** — the head and its two
+continuations again, the same bytes — in the room's last three blocks (`MUF.md`, §1): a bad first
+sector does not blind the record. **The room is a sixteenth of the memory, or what is free if that
+is less: 8 MB on Baker, 512 MB on Able's card** — a rocket's whole flight is some 0.5 MB, and
+8 MB holds 4 minutes at 1000 Hz, 512 MB some 4.6 hours.
+
+**At its end the file is cut:** the mirror is copied to the three blocks after the end block and
+the file shortened there, so a flight takes what it wrote and the next file has the rest. **A room
+that fills** — eight blocks from the mirror, enough for every stream's last block, the index and the
+end — ends the file with the reason 18 and the record goes on in the session's next file, lettered
+on as at a change of phase, its step 0 where the last one stopped. **A file never ended** — the
+cell gone, a fall — keeps its whole room with the mirror at its end, and is read as it is; the
+firmware cuts it after its last whole block at the next start, before a new session opens.
+
 ## The streams
 
 | kind | stream | rate | steps a block | a step | a block every |
@@ -68,7 +84,8 @@ CSV: `kind` (rocket, plane, drone, …), `name`, `motor`, `mass`, `place`, `note
 
 ## The end — Tiros's reasons, after the core's
 
-16 landed and reported, 17 the launch never came (a ready session given up).
+16 landed and reported, 17 the launch never came (a ready session given up), 18 the room full —
+the record goes on in the next file.
 
 ## Before the launch
 
