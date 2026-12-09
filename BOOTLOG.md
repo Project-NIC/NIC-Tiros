@@ -1,63 +1,92 @@
 # NIC-Tiros — the boot log
 
-**The last 64 starts, kept through power-off**: why the
-unit started, how each step of the start went and how long it took, and the last words of the run
-before. Copied from the professionals: a PLC's **diagnostic buffer** (a ring of events, each with
-its time), Linux's **journal per boot** and `systemd-analyze blame` (each unit's start time),
-**pstore** (the last words of a run that fell), Zephyr's **reset cause** and fatal error's
-reason.
+**The last 64 starts, kept through power-off**: why the unit started, how each step of the start
+went and how long it took, and how the run ended. **The record of 64 B and its line of text are
+Project-NIC's, the same in every unit:**
+[`BOOTLOG.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/BOOTLOG.md) in NIC-SDK, with what
+they were taken from. This page holds what is Hamilton's own: where the log is kept, its names,
+and the radio's piece.
 
-## Where it lives
+## Where it is kept
 
 - **In the processor's own RRAM, not on the card:** the card may be the very thing that fails.
-  64 records × 64 B = 4 kB, a ring; the newest is the one with the highest start number.
+  64 records × 64 B = 4 kB, a ring: a start's slot is its number mod 64.
 - **Written as the start goes:** the record is written at the start and again after each step,
-  so **a start that hangs shows the step it hung in**, and the watchdog's reset that follows is
-  the next record's cause. RRAM bears 10 000 writes of each 128-bit unit (nRF54LM20 datasheet
-  v1.0, *nENDURANCE*); some 13 writes a start, each slot every 64th start: 49 000 starts.
-- **The last words** are left in RAM kept through a reset (Zephyr's retained memory) by the fault
-  handler or the watchdog's warning, and taken into the next start's record; after a power-off
-  there are none, and the record says so.
-- **Read out:** on the cable, the unit's disk shows `BOOT.LOG` (the records as they are) — the
-  converter on the computer prints them as text; over the radio, below.
-
-## The record, 64 B
-
-| bytes | the field | |
-|---|---|---|
-| 0–3 | the start's number u32 | counts every start since the unit was made |
-| 4–7 | the reset's cause u32 | the processor's RESETREAS as read (nRF54LM20 datasheet 5.8.11.1: the pin, watchdog 0 and 1, the debugger's resets, a soft reset, a CPU lockup, a wake from System OFF, …); none of its bits set: a power-on or a brown-out — to be confirmed on the kit |
-| 8–11 | the firmware u32 | the first 8 hex digits of its git commit |
-| 12–15 | UTC u32, s since 1970 | 0 until the GNSS gives the time — then written in |
-| 16–17 | the cell u16, mV | at the start |
-| 18 | the temperature i8, °C | the processor's own sensor |
-| 19 | the steps done u8 | of the twelve below; 12 a whole start |
-| 20–43 | the steps, 12 × u16 | each: the top 3 bits its result — 0 good, 1 absent, 2 a wrong answer, 3 no answer in time, 4 an error, 7 not reached; the low 13 bits its time, ms (8 191 = 8.19 s or more) |
-| 44–45 | the start's whole time u16, 10 ms | to 655 s |
-| 46 | the run before: its end u8 | 0 none known (a power-off), 1 a fault, 2 the watchdog, 3 the firmware's own stop (an assert), 4 an orderly off |
-| 47 | the run before: Zephyr's fatal reason u8 | as Zephyr names it (K_ERR_…), 255 none |
-| 48–51 | the run before: the fault's address u32 | the program counter, 0 none |
-| 52–55 | the run before: how long it ran u32, s | |
-| 56 | the run before: its phase u8 | as the radio's: on, ready, climb, descent, landed |
-| 57–59 | free | zeros |
-| 60–63 | CRC-32 | of bytes 0–59 |
+  so **a start that hangs shows the step it hung in** — the next start marks that step as no
+  answer in time — and the watchdog's reset that follows is the next record's cause. RRAM bears
+  10 000 writes of each 128-bit unit (nRF54LM20A datasheet v1.0, *nENDURANCE*); some 15 writes a
+  start — the start, the twelve steps, the time once the GNSS gives it, the end — and each slot
+  every 64th start: 42 000 starts.
+- **A run's end is written into its own record:** at an orderly off by the run itself; after a
+  fault or the watchdog by the next start, from the last words left in RAM kept through a reset
+  (Zephyr's retained memory) by the fault handler or the watchdog's warning. After a power-off
+  there are none, and the line has no `end`.
+- **Read out:** `BOOT.LOG` on the card, text, a start a line, the oldest first — written anew at
+  every start, once the file system is mounted and before the disk is given to USB, so its last
+  line is that start so far; over the radio the records themselves, below, and Ham prints the
+  same lines.
 
 ## The twelve steps of a start
 
-| # | the step | good when |
-|---|---|---|
-| 0 | the clocks | the crystal runs |
-| 1 | the power | the nPM1300 answers, the cell read |
-| 2 | the settings | the table in RRAM, its CRC good |
-| 3 | the card | it answers and starts |
-| 4 | the file system | mounted, the free space known |
-| 5 | the motion sensor | it answers with its own name (WHO_AM_I) |
-| 6 | the barometer | the same |
-| 7 | the magnetometer | the same |
-| 8 | the humidity sensor | its serial number read |
-| 9 | the GNSS | it answers on its UART |
-| 10 | the radio | the SX1262 answers, its status good |
-| 11 | USB | enumerated, if a cable is in; else 7, not reached |
+| # | the word | the step | good when |
+|---|---|---|---|
+| 0 | `clocks` | the clocks | the crystal runs |
+| 1 | `power` | the power | the nPM1300 answers, the cell read |
+| 2 | `settings` | the settings | the table in RRAM, its CRC good |
+| 3 | `card` | the card | it answers and starts |
+| 4 | `fs` | the file system | mounted, the free space known |
+| 5 | `motion` | the motion sensor | it answers with its own name (WHO_AM_I) |
+| 6 | `baro` | the barometer | the same |
+| 7 | `mag` | the magnetometer | the same |
+| 8 | `humidity` | the humidity sensor | its serial number read |
+| 9 | `gnss` | the GNSS | it answers on its UART |
+| 10 | `radio` | the radio | the SX1262 answers, its status good |
+| 11 | `usb` | USB | enumerated, if a cable is in; else not reached |
+
+A step's time is its own: what is done between two steps is in the start's whole time only.
+
+## The names of the bits and the bytes
+
+**`reset`**, bytes 4–5: the processor's RESETREAS as read, bits 0–14 (nRF54LM20A datasheet v1.0,
+5.8.11.1). None set is `power`: a power-on or a brown-out — to be confirmed on the kit.
+
+| bit | the word | RESETREAS's field | | bit | the word | RESETREAS's field |
+|---|---|---|---|---|---|---|
+| 0 | `pin` | RESETPIN | | 8 | `system_off` | OFF |
+| 1 | `watchdog0` | DOG0 | | 9 | `lpcomp` | LPCOMP |
+| 2 | `watchdog1` | DOG1 | | 10 | `debug` | DIF |
+| 3 | `ctrlap_soft` | CTRLAPSOFT | | 11 | `grtc` | GRTC |
+| 4 | `ctrlap_hard` | CTRLAPHARD | | 12 | `nfc` | NFC |
+| 5 | `ctrlap_pin` | CTRLAPPIN | | 13 | `tamper` | SECTAMPER |
+| 6 | `soft` | SREQ | | 14 | `vbus` | VBUS |
+| 7 | `lockup` | LOCKUP | | | | |
+
+**`pmic`**, byte 6: the nPM1300's RSTCAUSE as read, bits 0–6, each by its field's own name in
+small letters (nPM1300 product specification v1.1, 7.8.1.4): `shipmodeexit`,
+`bootmonitortimeout`, `watchdogtimeout`, `longpresstimeout`, `thermalshutdown`, `vsyslow`,
+`swreset`.
+
+**`fatal`**, byte 23: Zephyr's fatal reason, K_ERR_… from 0: `cpu_exception`, `spurious_irq`,
+`stack_chk_fail`, `kernel_oops`, `kernel_panic`.
+
+**`phase`**, byte 50, the unit's own: the flight's phase the run ended in, as the radio's —
+0 `on`, 1 `ready`, 2 `climb`, 3 `descent`, 4 `landed`. Byte 51 is not used.
+
+The image's two bits in byte 7 are not used: no update of the firmware is designed.
+
+## Two starts, as `BOOT.LOG` holds them
+
+A whole flight ended by the switch, then a start that stopped at the card and still runs; each
+start is one line, broken here to fit the page.
+
+```log
+start=1234 reset=pin fw=0.7.0 commit=c2156c34 utc=2027-03-14T09:21:07Z cell=3920mV temp=21C
+  steps=clocks:3,power:12,settings:2,card:180,fs:95,motion:4,baro:4,mag:5,humidity:9,gnss:310,
+  radio:22,usb:- took=650ms end=switch phase=landed ran=2210s
+start=1235 reset=power pmic=shipmodeexit fw=0.7.0 cell=3310mV temp=-4C
+  steps=clocks:3,power:12,settings:2,card:8191+:timeout,fs:-,motion:-,baro:-,mag:-,humidity:-,
+  gnss:-,radio:-,usb:-
+```
 
 ## Over the radio — two additions to `RADIO.md`, into the room it left
 

@@ -39,7 +39,7 @@ temperature and humidity ~one; position ~one to ten.
   that wants an adapter. Over LoRa a few megabytes take minutes; Able's gigabytes want USB, a
   fast radio or the card taken out.
 - **A boot log:** the last starts kept through power-off — the reset's cause, each step of the
-  start with its time and result, the run before's last words; read on the cable and over the
+  start with its time and result, how the run ended; read as text on the card and over the
   radio ([`BOOTLOG.md`](BOOTLOG.md)).
 
 ## The radio

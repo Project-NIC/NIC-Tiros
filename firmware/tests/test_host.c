@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "../common/airtime.h"
-#include "../common/bootlog.h"
+#include "../common/bootnames.h"
 #include "../common/lastfix.h"
 #include "../common/pieces.h"
 #include "../common/crc32.h"
@@ -470,21 +470,59 @@ static void test_pieces(void)
 	CHECK(pieces_add(&p, crc, 3, 2, text, 10) == PIECES_REFUSED);
 }
 
+static int text_put(void *ctx, const char *line, size_t len)
+{
+	(void)len;
+	strcat(ctx, line);
+	return 0;
+}
+
 static void test_bootlog(void)
 {
-	struct boot_record r = { 1234, 0x4, 0xC2156C34, 0, 3310, 21, 12, { 0 }, 37, END_WATCHDOG, 255, 0, 3600,
-				 PHASE_READY };
-	uint8_t b[BOOT_RECORD_LEN];
-	struct boot_record q;
+	static const uint16_t ms[BOOTLOG_STEPS] = { 3, 12, 2, 180, 95, 4, 4, 5, 9, 310, 22, 0 };
+	struct bootlog r, q;
+	uint8_t b[2 * BOOTLOG_BYTES];
+	char text[2 * BOOT_LINE_MAX] = "";
 
-	r.step[STEP_CARD] = boot_step_word(STEP_TIMEOUT, 9000);
-	boot_record_put(b, &r);
-	CHECK(boot_record_get(b, &q) == 0 && q.number == 1234 && q.prev_end == END_WATCHDOG);
-	CHECK(q.step[STEP_CARD] >> 13 == STEP_TIMEOUT && (q.step[STEP_CARD] & 0x1FFF) == 8191);
-	CHECK(b[57] == 0 && b[58] == 0 && b[59] == 0);
-	b[10] ^= 1;
-	CHECK(boot_record_get(b, &q) == -1);
-	CHECK(boot_slot(64) == 0 && boot_slot(130) == 2);
+	bootlog_new(&r, 1234, 1u << 0);                 /* the reset pin */
+	r.fw[1] = 7;
+	r.commit = 0xC2156C34;
+	r.utc = 1805016067;
+	r.cell_mv = 3920;
+	r.temp_c = 21;
+	for (unsigned i = STEP_CLOCKS; i < STEP_USB; i++) {
+		r.step[i] = bootlog_step(BOOTLOG_GOOD, ms[i]);
+	}
+	r.took_10ms = 65;
+	r.end = BOOTLOG_END_SWITCH;
+	r.own[0] = PHASE_LANDED;
+	r.ran_s = 2210;
+	bootlog_pack(&r, b + BOOTLOG_BYTES);            /* the older of two */
+	bootlog_new(&r, 1235, 0);
+	r.pmic = 1u << 0;                               /* ship mode left */
+	r.fw[1] = 7;
+	r.cell_mv = 3310;
+	r.temp_c = -4;
+	r.step[STEP_CLOCKS] = bootlog_step(BOOTLOG_GOOD, 3);
+	r.step[STEP_POWER] = bootlog_step(BOOTLOG_GOOD, 12);
+	r.step[STEP_SETTINGS] = bootlog_step(BOOTLOG_GOOD, 2);
+	r.step[STEP_CARD] = bootlog_step(BOOTLOG_TIMEOUT, 9000);
+	bootlog_pack(&r, b);                            /* the newest, its start stopped at the card */
+	CHECK(bootlog_unpack(b + BOOTLOG_BYTES, &q) == 0 && q.number == 1234 && q.own[0] == PHASE_LANDED);
+	CHECK(bootlog_unpack(b, &q) == 0 && q.step[STEP_CARD] >> 13 == BOOTLOG_TIMEOUT &&
+	      (q.step[STEP_CARD] & BOOTLOG_MS_MAX) == BOOTLOG_MS_MAX);
+	CHECK(hamilton_boot_text(b, 2, true, text_put, text) == 2);
+	CHECK(!strcmp(text,
+		      "start=1234 reset=pin fw=0.7.0 commit=c2156c34 utc=2027-03-14T09:21:07Z cell=3920mV "
+		      "temp=21C steps=clocks:3,power:12,settings:2,card:180,fs:95,motion:4,baro:4,mag:5,"
+		      "humidity:9,gnss:310,radio:22,usb:- took=650ms end=switch phase=landed ran=2210s\n"
+		      "start=1235 reset=power pmic=shipmodeexit fw=0.7.0 cell=3310mV temp=-4C "
+		      "steps=clocks:3,power:12,settings:2,card:8191+:timeout,fs:-,motion:-,baro:-,mag:-,"
+		      "humidity:-,gnss:-,radio:-,usb:-\n"));
+	text[0] = 0;
+	b[10] ^= 1;                                     /* the newest one's CRC fails: it is left out */
+	CHECK(hamilton_boot_text(b, 2, true, text_put, text) == 1 && strstr(text, "end=switch"));
+	CHECK(bootlog_slot(64) == 0 && bootlog_slot(130) == 2);
 }
 
 int main(void)

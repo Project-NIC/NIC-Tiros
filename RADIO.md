@@ -223,7 +223,7 @@ some 1.5 kB, eight pieces.
 | 6–9 | the CRC-32 of all the records sent u32 | the same in every piece |
 | 10 | the piece u8 | 0, 1, … |
 | 11 | the pieces u8 | how many |
-| 12–… | up to three records, 64 B each | as `BOOTLOG.md`, the newest first |
+| 12–… | up to three records, 64 B each | NIC-SDK's record, as `BOOTLOG.md` says; the newest first |
 | last 4 | the tag | AES-CCM |
 
 All 64 records are 22 pieces, some 3.6 s at SF7/250.

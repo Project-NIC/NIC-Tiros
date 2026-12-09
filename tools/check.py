@@ -57,7 +57,7 @@ for f in ("RADIO.md", "BOOTLOG.md"):
 # 2. the settings named in the pages
 settings = set(re.findall(r"^\| `([A-Z][A-Z0-9_]+)` \|", text["SETTINGS.md"], re.M))
 known = {"PARAMS", "TIME_UTC", "TIME_STP", "TIME_NS", "T_STEP", "EVENT", "PRESS", "PTEMP", "CELL",
-         "RSSI", "IMU_T", "GNSS_FIX", "WHO_AM_I", "RESETREAS", "BOOT", "K_ERR_", "TABLE_GET",
+         "RSSI", "IMU_T", "GNSS_FIX", "WHO_AM_I", "RESETREAS", "RSTCAUSE", "BOOT", "K_ERR_", "TABLE_GET",
          "LOG_GET", "PARAM_SET", "PARAM_VALUE", "LICENSE"}
 for f in ("README.md", "RADIO.md", "HAMILTON.md", "BOOTLOG.md", "SETTINGS.md"):
     for name in set(re.findall(r"`([A-Z][A-Z0-9_]{2,})`", text[f])):
