@@ -32,7 +32,10 @@ that fills** — eight blocks from the mirror, enough for every stream's last bl
 end — ends the file with the reason 18 and the record goes on in the session's next file, lettered
 on as at a change of phase, its step 0 where the last one stopped. **A file never ended** — the
 cell gone, a fall — keeps its whole room with the mirror at its end, and is read as it is; the
-firmware cuts it after its last whole block at the next start, before a new session opens.
+firmware cuts it after its last whole block at the next start, before a new session opens — a
+block whole when its CRC holds, its session is the file's and its number follows the one before;
+the mirror copied there, as at an end. A file cut already is known by its end just before the
+mirror and left as it is.
 
 ## The streams
 

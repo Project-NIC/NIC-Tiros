@@ -28,6 +28,19 @@ int rec_full(const struct muf_writer *w);
 uint32_t rec_end(struct muf_writer *w, uint8_t why);
 static inline uint32_t rec_mirror_from(const struct muf_writer *w) { return w->room - w->heads; }
 static inline uint32_t rec_mirror_to(const struct muf_writer *w) { return w->pos; }
+/* The room full: the instant the session's next file begins, µs since 1970 — just after this
+ * file's last fast step (0 unknown). Taken before rec_end; the next file's steps count from it. */
+uint64_t rec_next_start(const struct muf_writer *w);
+
+/* A block read at its place in the file, counted in blocks: 0 read, else an error. */
+typedef int (*rec_read_fn)(void *ctx, uint32_t index, uint8_t block[MUF_BLOCK]);
+/* A file found at a start, its length blocks (RECORD.md, *The room and the mirror*): the blocks
+ * it keeps — the head's, then every block whole, of its session and in its number's order, through
+ * the end if it has one — and *heads, the head's blocks. A file already cut keeps blocks − *heads.
+ * Less than that, the file was never ended: the platform copies the mirror, the file's last *heads
+ * blocks, to just after the kept ones and cuts the file there. 0: not Tiros's, or unreadable.
+ * Fast for a cut file: its end, just before the mirror, is read first. */
+uint32_t rec_whole(rec_read_fn read, void *ctx, uint32_t blocks, uint32_t *heads);
 int rec_fast(struct muf_writer *w, const struct rec_fast *f);
 int rec_slow(struct muf_writer *w, const struct rec_slow *s);
 int rec_gnss(struct muf_writer *w, const struct rec_gnss *g);

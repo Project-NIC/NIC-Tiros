@@ -19,8 +19,8 @@ host** before any board exists; the nRF Connect SDK's project on Zephyr (target
 | `common/listen.[ch]` | when a unit listens, by phase and by its table: on the pad all the time, in flight and landed `LISTEN_MS` after each frame; a Ham's command held for one of its frames | `RADIO.md`, *When a unit listens* |
 | `common/seal.[ch]` | the signature: the nonce, a frame signed or hidden and opened, the whole count from its low byte; the AES-CCM the platform's, given as one function | `RADIO.md`, *The key* |
 | `common/crc32.[ch]`, `common/le.h` | CRC-32 (zlib's), little-endian | — |
-| `common/record.[ch]` | **the record**: Tiros's profile in MUF — its 6 streams, its 22 groups — written through NIC-SDK's writer (`muf.c`, from a checkout of `Project-NIC/NIC-SDK` 0.5 or later); the file's room, the head's mirror in its last blocks, the room nearly full, the file's length once cut (`rec_full`, `rec_end`) | `RECORD.md` |
-| `tests/fly.c`, `tests/test_record.py` | a rocket flown through the machine and written as a record, read back by NIC-SDK's reader: the head `MUFT`, the 22 groups, 80 s at 1 kHz whole, the pressure on the pad, the events back-dated (armed 0.010 s, launched 3.000 s, the top, the landing), the GNSS's 800 fixes and its top, the time's ties, the end; then the same in a room of 8 MB — the file cut after its end, the head's three blocks there again, every step read with the head destroyed | |
+| `common/record.[ch]` | **the record**: Tiros's profile in MUF — its 6 streams, its 22 groups — written through NIC-SDK's writer (`muf.c`, from a checkout of `Project-NIC/NIC-SDK` 0.5 or later); the file's room, the head's mirror in its last blocks, the room nearly full, the file's length once cut, the next file's start (`rec_full`, `rec_end`, `rec_next_start`); a file never ended found whole up to its last good block at the next start (`rec_whole`) | `RECORD.md` |
+| `tests/fly.c`, `tests/test_record.py` | a rocket flown through the machine and written as a record, read back by NIC-SDK's reader: the head `MUFT`, the 22 groups, 80 s at 1 kHz whole, the pressure on the pad, the events back-dated (armed 0.010 s, launched 3.000 s, the top, the landing), the GNSS's 800 fixes and its top, the time's ties, the end; then the same in a room of 8 MB — the file cut after its end, the head's three blocks there again, every step read with the head destroyed; a room of 1200 blocks that fills — five files, each ended by the room (18) and the next begun the step after; a file left unended at 40 s, cut after its last whole block, its head destroyed or not, and cut again unchanged | |
 | `tests/test_host.c`, `tests/ccm_openssl.c` | 143 checks (AES-CCM through OpenSSL on the host): when a unit listens, the frames' bytes and read back, a beacon hidden and opened, a forged head or result refused, the count, the settings, a file per phase, a rocket (two files), a plane (one), a bump on the pad, everything off, the idle off, the airtimes, an hour of beacons every 5 s, the last fix, a table in pieces, the boot log | |
 
 Run: `make test` (OpenSSL's `libcrypto` for the host's AES-CCM); the record: `python3
@@ -31,7 +31,8 @@ by default `NIC-SDK` beside `NIC-Tiros`.
 
 - **A MUF stream has one rate**, so a rate per phase is **a file per phase** (`RECORD.md`):
   `common/recfile.[ch]` decides when the next file begins and names it. `tests/fly.c` writes the
-  one-rate case, one file; the next file written at a change of phase comes with the Zephyr project.
+  one-rate case, and the next files at a full room; the next file at a change of phase is the
+  Zephyr project's.
 - **The answer to a table received is 128**, above the commands' 1–127.
 - **A motor's thrust is a spike too**: a spike not followed by stillness within 5 s is forgotten
   (`BOUNCE_MS`), or the burn would count as the impact.

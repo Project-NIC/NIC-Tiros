@@ -1,5 +1,6 @@
 /* NIC-Tiros — the record, as RECORD.md sets out Tiros's profile in MUF. */
 #include <string.h>
+#include "crc32.h"
 #include "le.h"
 #include "record.h"
 
@@ -63,6 +64,85 @@ uint32_t rec_end(struct muf_writer *w, uint8_t why)
 		return 0;
 	}
 	return w->room ? w->pos + w->heads : w->pos;
+}
+
+uint64_t rec_next_start(const struct muf_writer *w)
+{
+	uint32_t mhz = w->streams[REC_FAST].rate_mhz;
+
+	return w->head.start_us && mhz ? w->head.start_us + w->next_step[REC_FAST] * 1000000000ull / mhz : 0;
+}
+
+/* a block whole: its CRC, and a head of Tiros's (kind 1 or 2) or not */
+static int whole(const uint8_t *b)
+{
+	return crc32_update(0, b, 508) == get_u32(b + 508);
+}
+
+static int tiros_head(const uint8_t *b, uint8_t kind)
+{
+	return whole(b) && b[0] == 'M' && b[1] == 'U' && b[2] == 'F' && b[3] == 'T' && b[4] == 1 && b[5] == kind;
+}
+
+/* the head's blocks and the session: from the head, or from the mirror in the file's last blocks */
+static uint32_t heads_of(rec_read_fn read, void *ctx, uint32_t blocks, uint16_t *session)
+{
+	uint8_t b[MUF_BLOCK];
+
+	if (!read(ctx, 0, b) && tiros_head(b, 1) && b[22] >= 1 && 2u * b[22] < blocks) {
+		*session = get_u16(b + 6);
+		return b[22];
+	}
+	for (uint32_t k = 1; k <= 8 && 2 * k < blocks; k++) {
+		if (!read(ctx, blocks - k, b) && tiros_head(b, 1) && b[22] == k) {
+			*session = get_u16(b + 6);
+			for (uint32_t i = 1; i < k; i++) {
+				if (read(ctx, blocks - k + i, b) || !tiros_head(b, 2)) {
+					return 0;
+				}
+			}
+			return k;
+		}
+	}
+	return 0;
+}
+
+/* the i-th block a block of the file: whole, not a head's, its session, its number i − heads;
+ * 2 for its end */
+static int ours(rec_read_fn read, void *ctx, uint32_t i, uint32_t heads, uint16_t session)
+{
+	uint8_t b[MUF_BLOCK];
+
+	if (read(ctx, i, b) || !whole(b) || b[0] == 1 || b[0] == 2 || get_u16(b + 2) != session ||
+	    get_u32(b + 4) != i - heads) {
+		return 0;
+	}
+	return b[0] == 3 ? 2 : 1;
+}
+
+uint32_t rec_whole(rec_read_fn read, void *ctx, uint32_t blocks, uint32_t *heads)
+{
+	uint16_t session;
+	uint32_t k = heads_of(read, ctx, blocks, &session), i;
+
+	*heads = k;
+	if (!k) {
+		return 0;
+	}
+	if (blocks > 2 * k && ours(read, ctx, blocks - k - 1, k, session) == 2) {
+		return blocks - k;                   /* cut already: its end just before the mirror */
+	}
+	for (i = k; i < blocks - k; i++) {
+		int r = ours(read, ctx, i, k, session);
+
+		if (!r) {
+			break;
+		}
+		if (r == 2) {
+			return i + 1;
+		}
+	}
+	return i;
 }
 
 int rec_fast(struct muf_writer *w, const struct rec_fast *f)

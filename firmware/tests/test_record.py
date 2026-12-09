@@ -56,5 +56,35 @@ open(bad, "wb").write(b"\xff" * 512 + img[512:])           # the head destroyed
 fb = muf.read(bad)
 check(fb["steps"] == f["steps"] and fb["table"] == f["table"] and fb["end"] == f["end"],
       "every step read through the mirror, the head destroyed")
+# --- a room that fills: the file ended (18) and cut, the record going on in the next, lettered on ---
+d = tempfile.mkdtemp()
+subprocess.check_call([exe, os.path.join(d, "S00044T01.MUFT"), "1200"])
+names = sorted(os.listdir(d), key=lambda n: (len(n), n))
+parts = [muf.read(os.path.join(d, n)) for n in names]
+check(names[:3] == ["S00044T01.MUFT", "S00044T01B.MUFT", "S00044T01C.MUFT"] and len(names) > 2,
+      "the next files lettered B, C, … (%s)" % ", ".join(names))
+check(all(q["end"]["why"] == 18 for q in parts[:-1]) and parts[-1]["end"]["why"] == 16,
+      "every file but the last ended by the room full (18)")
+check(sum(len(q["steps"][0x10]) for q in parts) == 80000, "the fast stream whole over the files")
+check(all(parts[k + 1]["start_us"] == parts[k]["start_us"] + 1000 * len(parts[k]["steps"][0x10])
+          for k in range(len(parts) - 1)), "each file begins the step after the last one's")
+for n in names:
+    b = open(os.path.join(d, n), "rb").read()
+    check(len(b) // 512 <= 1200 and b[-512 * 3:] == b[:512 * 3], n + ": within its room, the mirror at its end")
+# --- a file never ended (the cell gone at 40 s): left whole, cut at the next start ---
+upath = os.path.join(tmp, "S00045T01.MUFT")
+subprocess.check_call([exe, upath, str(ROOM), "40000"])
+whole = open(upath, "rb").read()
+check(len(whole) == ROOM * 512, "the unended file keeps its whole room")
+broken = os.path.join(tmp, "S00046T01.MUFT")
+open(broken, "wb").write(b"\xff" * 512 + whole[512:])      # its head destroyed as well
+for q in (upath, broken):
+    subprocess.check_call([exe, "cut", q])
+    fq, b = muf.read(q), open(q, "rb").read()
+    check(len(fq["steps"][0x10]) > 39900 and fq["end"] is None, "cut: every whole block read, no end")
+    check(len(b) < len(whole) // 4 and b[-512 * 3:] == whole[:512 * 3], "cut after its last block, the mirror after")
+before = open(upath, "rb").read()
+subprocess.check_call([exe, "cut", upath])
+check(open(upath, "rb").read() == before, "a file cut already is left as it is")
 print("%d blocks; %s" % (os.path.getsize(path) // 512, "all good" if not fails else "%d failed" % fails))
 sys.exit(1 if fails else 0)
