@@ -67,7 +67,7 @@ I2C_READ_OVERHEAD_B = 4     # address, register, repeated start, address
 
 # --- the motion sensor's FIFO and the memory's pauses -------------------------------------------
 IMU_FIFO_BYTES = 4500       # "Smart FIFO up to 4.5 KB" (ST DS14623 rev 3, LSM6DSV320X, p. 1)
-IMU_FIFO_WORD_BYTES = 7     # one tag byte + six data bytes a word (ST's FIFO format — unread)
+IMU_FIFO_WORD_BYTES = 7     # one tag byte + six data bytes a word (ST DS14623 rev 3, §6.5.8)
 IMU_WORDS_PER_SAMPLE = 3    # low-g, high-g, gyro
 MCU_READ_LATENCY_S = 0.005  # the longest the processor may leave the FIFO unread — a design aim
 CARD_PAUSE_S = {"Strelka's pass mark": 0.050, "SD standard's write busy (memory)": 0.250,
