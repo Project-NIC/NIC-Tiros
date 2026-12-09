@@ -20,7 +20,7 @@ and the radio's piece.
 - **A run's end is written into its own record:** at an orderly off by the run itself; after a
   fault or the watchdog by the next start, from the last words left in RAM kept through a reset
   (Zephyr's retained memory) by the fault handler or the watchdog's warning. After a power-off
-  there are none, and the line has no `end`.
+  there are none, and the line says `end=unknown`.
 - **Read out:** `BOOT.LOG` on the card, text, a start a line, the oldest first — written anew at
   every start, once the file system is mounted and before the disk is given to USB, so its last
   line is that start so far; over the radio the records themselves, below, and Ham prints the
