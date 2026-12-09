@@ -17,10 +17,11 @@ A setting out of its range is refused and the old value kept.
 
 The unit keeps its table through a restart as its text, the same as `PARAMS.TXT`, under the text's
 CRC-32 — the one Ham is answered with. At a start it reads the kept table, then `PARAMS.TXT`: a
-file changed since the unit last wrote it is taken whole or not at all, and the table held is
-written back; a refused file gets the table held under a line that says why, such as `# not taken:
-line 2, out of range`. A table kept by an older firmware is read line by line: a name no longer
-known is passed over, a value out of its range is left at its default.
+file changed since the unit last wrote it is taken whole or not at all — one longer than 1024 bytes
+is refused, never cut — and the table held is written back; a refused file gets the table held
+under a line that says why, such as `# not taken: line 2, out of range`. A table kept by an older
+firmware is read line by line: a name no longer known is passed over, a value out of its range is
+left at its default.
 
 ## The flight's phases and their rates
 

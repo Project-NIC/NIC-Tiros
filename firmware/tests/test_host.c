@@ -145,6 +145,14 @@ static void test_settings(void)
 	size_t an;
 	CHECK(settings_file(&u, file, fn, own, again, sizeof(again), &an) == 0 && memcmp(&u, &held, sizeof(u)) == 0);
 	CHECK(settings_file(&u, NULL, 0, own, file, sizeof(file), &fn) == 0 && fn == settings_render(&u, buf, sizeof(buf)));
+	char big[SETTINGS_FILE_MAX + 2];   /* a file longer than the unit reads: refused, never cut */
+	memset(big, '#', sizeof(big) - 1);
+	big[0] = '\n';
+	memcpy(big + SETTINGS_FILE_MAX - 14, "\nREC_CLIMB 760", 15);
+	CHECK(settings_file(&u, big, sizeof(big) - 1, own, file, sizeof(file), &fn) == -TABLE_BAD_LINE &&
+	      memcmp(&u, &held, sizeof(u)) == 0 && strncmp(file, "# not taken: longer than 1024 bytes", 35) == 0);
+	CHECK(settings_file(&u, big, SETTINGS_FILE_MAX, own, file, sizeof(file), &fn) == 1 &&
+	      settings_get(&u, "REC_CLIMB") == 760);
 }
 
 /* A made-up rocket: 3 s on the pad, 0.5 s of motor at 8 g, coasting to ~88 m, a chute at 3 m/s,

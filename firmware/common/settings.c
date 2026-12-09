@@ -266,13 +266,16 @@ int settings_file(struct settings *s, const char *file, size_t len, uint32_t own
 
 	if (file && crc32_update(0, file, len) != own_crc) {
 		struct settings next = *s;
-		enum table_result r = settings_take(&next, file, len, &bad);
+		int too_long = len > SETTINGS_FILE_MAX;
+		enum table_result r = too_long ? TABLE_BAD_LINE : settings_take(&next, file, len, &bad);
 		if (r == TABLE_TAKEN) {
 			result = settings_crc(&next) != settings_crc(s);
 			*s = next;
 		} else {
 			result = -(int)r;
-			w = bad ? snprintf(out, cap, "# not taken: line %d, %s; the table held is below\n", bad, why_not(r))
+			w = too_long ? snprintf(out, cap, "# not taken: longer than %d bytes; the table held is below\n",
+					       SETTINGS_FILE_MAX)
+			    : bad ? snprintf(out, cap, "# not taken: line %d, %s; the table held is below\n", bad, why_not(r))
 				: snprintf(out, cap, "# not taken: %s; the table held is below\n", why_not(r));
 			if (w < 0 || (size_t)w >= cap) {
 				w = 0;

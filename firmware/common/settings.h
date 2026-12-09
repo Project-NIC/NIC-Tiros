@@ -49,9 +49,11 @@ size_t settings_pack(const struct settings *s, uint8_t *out, size_t cap);
  * does not know passed over, a value out of its range left as *s had it. 0 taken, −1 not a table. */
 int settings_unpack(struct settings *s, const uint8_t *in, size_t len);
 /* PARAMS.TXT at a start: a file as the unit last wrote it (its CRC-32 own_crc) passed over, a
- * changed one taken whole or not at all; file NULL: none on the disk. out gets the file to write
- * back — the table held, under "# not taken: line N, why" when refused. Returns 1 a new table
- * taken (to be kept), 0 nothing new, −(table_result) refused; *out_len 0 if out is too small. */
+ * changed one taken whole or not at all — one longer than SETTINGS_FILE_MAX refused, never cut;
+ * file NULL: none on the disk. out gets the file to write back — the table held, under
+ * "# not taken: line N, why" when refused. Returns 1 a new table taken (to be kept), 0 nothing new,
+ * −(table_result) refused; *out_len 0 if out is too small. */
+#define SETTINGS_FILE_MAX 1024
 int settings_file(struct settings *s, const char *file, size_t len, uint32_t own_crc, char *out, size_t cap,
 		  size_t *out_len);
 
