@@ -107,6 +107,44 @@ static void test_settings(void)
 	CHECK(settings_take(&t, bad4, strlen(bad4), &bad) == TABLE_READ_ONLY);
 	const char *bad5 = "CELL nimh\n";
 	CHECK(settings_take(&t, bad5, strlen(bad5), &bad) == TABLE_OUT_OF_RANGE);
+
+	/* kept through a restart: the text under its CRC; an older firmware's table read line by line */
+	uint8_t kept[1100];
+	size_t kn = settings_pack(&t, kept, sizeof(kept));
+	struct settings back;
+	settings_defaults(&back);
+	CHECK(kn > 4 && settings_unpack(&back, kept, kn) == 0 && settings_crc(&back) == settings_crc(&t));
+	CHECK(get_u32(kept) == settings_crc(&t));                /* the CRC Ham is answered with */
+	kept[10] ^= 1;
+	CHECK(settings_unpack(&back, kept, kn) == -1);
+	const char *older = "REC_CLIMB 500\nGONE_NAME 3\nLAUNCH_G 99\nSET 77\nNAME old1\n";
+	size_t on = strlen(older);
+	memcpy(kept + 4, older, on);
+	put_u32(kept, crc32_update(0, older, on));
+	settings_defaults(&back);
+	CHECK(settings_unpack(&back, kept, on + 4) == 0 && settings_get(&back, "REC_CLIMB") == 500 &&
+	      settings_get(&back, "LAUNCH_G") == 1.0f && settings_get(&back, "SET") == 0 &&
+	      strcmp(back.text[settings_index("NAME")], "old1") == 0);
+
+	/* PARAMS.TXT at a start: the unit's own passed over, a changed one taken whole, a wrong one refused */
+	char file[1200];
+	size_t fn, rn = settings_render(&t, buf, sizeof(buf));
+	uint32_t own = crc32_update(0, buf, rn);
+	struct settings u = t, held;
+	CHECK(settings_file(&u, buf, rn, own, file, sizeof(file), &fn) == 0 && fn == rn && memcmp(file, buf, rn) == 0);
+	const char *edited = "REC_CLIMB 750\n";
+	CHECK(settings_file(&u, edited, strlen(edited), own, file, sizeof(file), &fn) == 1 &&
+	      settings_get(&u, "REC_CLIMB") == 750);
+	CHECK(fn == settings_render(&u, buf, sizeof(buf)) && memcmp(file, buf, fn) == 0);   /* written back whole */
+	held = u;
+	const char *wrong = "REC_CLIMB 900\nLAUNCH_G 0.05\n";
+	CHECK(settings_file(&u, wrong, strlen(wrong), own, file, sizeof(file), &fn) == -TABLE_OUT_OF_RANGE &&
+	      memcmp(&u, &held, sizeof(u)) == 0);
+	CHECK(strncmp(file, "# not taken: line 2, out of range", 33) == 0);
+	char again[1200];
+	size_t an;
+	CHECK(settings_file(&u, file, fn, own, again, sizeof(again), &an) == 0 && memcmp(&u, &held, sizeof(u)) == 0);
+	CHECK(settings_file(&u, NULL, 0, own, file, sizeof(file), &fn) == 0 && fn == settings_render(&u, buf, sizeof(buf)));
 }
 
 /* A made-up rocket: 3 s on the pad, 0.5 s of motor at 8 g, coasting to ~88 m, a chute at 3 m/s,

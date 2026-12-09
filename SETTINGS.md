@@ -13,6 +13,15 @@ range — here always set as a whole table. Two ways to set it:
 
 A setting out of its range is refused and the old value kept.
 
+## Kept in the unit
+
+The unit keeps its table through a restart as its text, the same as `PARAMS.TXT`, under the text's
+CRC-32 — the one Ham is answered with. At a start it reads the kept table, then `PARAMS.TXT`: a
+file changed since the unit last wrote it is taken whole or not at all, and the table held is
+written back; a refused file gets the table held under a line that says why, such as `# not taken:
+line 2, out of range`. A table kept by an older firmware is read line by line: a name no longer
+known is passed over, a value out of its range is left at its default.
+
 ## The flight's phases and their rates
 
 A flight goes **ready → climb → descent → landed**; each phase may record at its own rate, or not

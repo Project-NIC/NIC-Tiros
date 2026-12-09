@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "crc32.h"
+#include "le.h"
 #include "settings.h"
 
 static const char *const W_ARM[] = { "radio", "auto", NULL };
@@ -109,7 +110,8 @@ static int in_range(const struct setting_def *d, float x)
 	return x >= d->min && x <= d->max;
 }
 
-enum table_result settings_take(struct settings *s, const char *text, size_t len, int *bad_line)
+/* lenient: a table kept by an older firmware — a line it cannot take passed over, not refused */
+static enum table_result take(struct settings *s, const char *text, size_t len, int *bad_line, int lenient)
 {
 	struct settings t = *s;
 	size_t i = 0;
@@ -138,53 +140,60 @@ enum table_result settings_take(struct settings *s, const char *text, size_t len
 		if (*p == '\0' || *p == '#') {
 			continue;
 		}
+		enum table_result r = TABLE_TAKEN;
+		int k = -1;
+		const struct setting_def *d = NULL;
 		if (sscanf(p, "%31s %31s", name, value) != 2) {
-			*bad_line = line;
-			return TABLE_BAD_LINE;
-		}
-		int k = settings_index(name);
-		if (k < 0) {
-			*bad_line = line;
-			return TABLE_UNKNOWN_NAME;
-		}
-		const struct setting_def *d = &setting_defs[k];
-		if (d->kind == KIND_NUMBER) {
+			r = TABLE_BAD_LINE;
+		} else if ((k = settings_index(name)) < 0) {
+			r = TABLE_UNKNOWN_NAME;
+		} else if ((d = &setting_defs[k])->kind == KIND_NUMBER) {
 			char *end;
 			float x = strtof(value, &end);
 			if (*end != '\0' || !in_range(d, x)) {
-				*bad_line = line;
-				return TABLE_OUT_OF_RANGE;
+				r = TABLE_OUT_OF_RANGE;
+			} else if (d->read_only && x != s->v[k]) {
+				r = TABLE_READ_ONLY;
+			} else {
+				t.v[k] = x;
 			}
-			if (d->read_only && x != s->v[k]) {
-				*bad_line = line;
-				return TABLE_READ_ONLY;
-			}
-			t.v[k] = x;
 		} else if (d->kind == KIND_WORD) {
 			int w = word_index(d->words, value);
 			if (w < 0) {
-				*bad_line = line;
-				return TABLE_OUT_OF_RANGE;
+				r = TABLE_OUT_OF_RANGE;
+			} else {
+				t.v[k] = (float)w;
 			}
-			t.v[k] = (float)w;
+		} else if (strlen(value) > TEXT_MAX) {
+			r = TABLE_OUT_OF_RANGE;
 		} else {
-			if (strlen(value) > TEXT_MAX) {
-				*bad_line = line;
-				return TABLE_OUT_OF_RANGE;
-			}
 			strcpy(t.text[k], value);
+		}
+		if (r != TABLE_TAKEN && !lenient) {
+			*bad_line = line;
+			return r;
 		}
 	}
 	/* LIVE_GNSS_N's range follows LIVE_GNSS_BY (SETTINGS.md): 1–255 frames, 100–10 000 ms. */
-	int by = (int)t.v[settings_index("LIVE_GNSS_BY")];
-	float n = t.v[settings_index("LIVE_GNSS_N")];
+	int gb = settings_index("LIVE_GNSS_BY"), gn = settings_index("LIVE_GNSS_N");
+	int by = (int)t.v[gb];
+	float n = t.v[gn];
 	if ((by == 1 && n > 255) || (by == 2 && n < 100)) {
-		*bad_line = 0;
-		return TABLE_OUT_OF_RANGE;
+		if (!lenient) {
+			*bad_line = 0;
+			return TABLE_OUT_OF_RANGE;
+		}
+		t.v[gb] = setting_defs[gb].def;
+		t.v[gn] = setting_defs[gn].def;
 	}
 	*s = t;
 	*bad_line = 0;
 	return TABLE_TAKEN;
+}
+
+enum table_result settings_take(struct settings *s, const char *text, size_t len, int *bad_line)
+{
+	return take(s, text, len, bad_line, 0);
 }
 
 size_t settings_render(const struct settings *s, char *out, size_t cap)
@@ -219,4 +228,58 @@ uint32_t settings_crc(const struct settings *s)
 	size_t n = settings_render(s, buf, sizeof(buf));
 
 	return crc32_update(0, buf, n);
+}
+
+size_t settings_pack(const struct settings *s, uint8_t *out, size_t cap)
+{
+	size_t n = cap > 4 ? settings_render(s, (char *)out + 4, cap - 4) : 0;
+
+	if (!n) {
+		return 0;
+	}
+	put_u32(out, crc32_update(0, out + 4, n));
+	return n + 4;
+}
+
+int settings_unpack(struct settings *s, const uint8_t *in, size_t len)
+{
+	int bad;
+
+	if (len < 4 || get_u32(in) != crc32_update(0, in + 4, len - 4)) {
+		return -1;
+	}
+	take(s, (const char *)in + 4, len - 4, &bad, 1);
+	return 0;
+}
+
+static const char *why_not(enum table_result r)
+{
+	return r == TABLE_UNKNOWN_NAME ? "a name not known" : r == TABLE_OUT_OF_RANGE ? "out of range" :
+	       r == TABLE_READ_ONLY ? "given on the cable only (TIROS.SET)" : "not a line NAME value";
+}
+
+int settings_file(struct settings *s, const char *file, size_t len, uint32_t own_crc, char *out, size_t cap,
+		  size_t *out_len)
+{
+	int bad = 0, result = 0, w = 0;
+	size_t n;
+
+	if (file && crc32_update(0, file, len) != own_crc) {
+		struct settings next = *s;
+		enum table_result r = settings_take(&next, file, len, &bad);
+		if (r == TABLE_TAKEN) {
+			result = settings_crc(&next) != settings_crc(s);
+			*s = next;
+		} else {
+			result = -(int)r;
+			w = bad ? snprintf(out, cap, "# not taken: line %d, %s; the table held is below\n", bad, why_not(r))
+				: snprintf(out, cap, "# not taken: %s; the table held is below\n", why_not(r));
+			if (w < 0 || (size_t)w >= cap) {
+				w = 0;
+			}
+		}
+	}
+	n = settings_render(s, out + w, cap - (size_t)w);
+	*out_len = n ? (size_t)w + n : 0;
+	return result;
 }
