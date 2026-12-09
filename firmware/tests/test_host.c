@@ -397,7 +397,20 @@ static void test_idle_off(void)
 		struct ham_input in = { ms, 1.0f, NAN, 0, 0, 0 };
 		ham_tick(&h, &s, &in, &o);
 	}
-	CHECK(h.state == ST_OFF);
+	CHECK(h.state == ST_OFF && h.off_by == OFF_ALONE);
+
+	/* off by the command, and by the cell: in flight the cell lands first, then off */
+	ham_init(&h, 0);
+	ham_tick(&h, &s, &(struct ham_input){ 0, 1.0f, NAN, CMD_OFF, 1, 0 }, &o);
+	CHECK(h.state == ST_OFF && h.off_by == OFF_COMMAND && o.event == EV_OFF);
+	ham_init(&h, 0);
+	ham_tick(&h, &s, &(struct ham_input){ 0, 1.0f, NAN, CMD_ARM, 1, 0 }, &o);
+	ham_tick(&h, &s, &(struct ham_input){ 1, 1.0f, NAN, CMD_START, 1, 0 }, &o);
+	CHECK(h.state == ST_CLIMB);
+	ham_tick(&h, &s, &(struct ham_input){ 2, 1.0f, NAN, 0, 0, 1 }, &o);
+	CHECK(h.state == ST_LANDED && o.event == EV_LANDED);
+	ham_tick(&h, &s, &(struct ham_input){ 3, 1.0f, NAN, 0, 0, 1 }, &o);
+	CHECK(h.state == ST_OFF && h.off_by == OFF_CELL && o.event == EV_OFF);
 }
 
 
@@ -481,8 +494,8 @@ static void test_bootlog(void)
 {
 	static const uint16_t ms[BOOTLOG_STEPS] = { 3, 12, 2, 180, 95, 4, 4, 5, 9, 310, 22, 0 };
 	struct bootlog r, q;
-	uint8_t b[2 * BOOTLOG_BYTES];
-	char text[2 * BOOT_LINE_MAX] = "";
+	uint8_t b[3 * BOOTLOG_BYTES];
+	char text[3 * BOOT_LINE_MAX] = "";
 
 	bootlog_new(&r, 1234, 1u << 0);                 /* the reset pin */
 	r.fw[1] = 7;
@@ -497,31 +510,50 @@ static void test_bootlog(void)
 	r.end = BOOTLOG_END_SWITCH;
 	r.own[0] = PHASE_LANDED;
 	r.ran_s = 2210;
-	bootlog_pack(&r, b + BOOTLOG_BYTES);            /* the older of two */
+	bootlog_pack(&r, b + 2 * BOOTLOG_BYTES);        /* the oldest of three: a whole flight */
 	bootlog_new(&r, 1235, 0);
 	r.pmic = 1u << 0;                               /* ship mode left */
 	r.fw[1] = 7;
+	r.commit = 0xC2156C34;
 	r.cell_mv = 3310;
 	r.temp_c = -4;
 	r.step[STEP_CLOCKS] = bootlog_step(BOOTLOG_GOOD, 3);
 	r.step[STEP_POWER] = bootlog_step(BOOTLOG_GOOD, 12);
 	r.step[STEP_SETTINGS] = bootlog_step(BOOTLOG_GOOD, 2);
 	r.step[STEP_CARD] = bootlog_step(BOOTLOG_TIMEOUT, 9000);
-	bootlog_pack(&r, b);                            /* the newest, its start stopped at the card */
-	CHECK(bootlog_unpack(b + BOOTLOG_BYTES, &q) == 0 && q.number == 1234 && q.own[0] == PHASE_LANDED);
-	CHECK(bootlog_unpack(b, &q) == 0 && q.step[STEP_CARD] >> 13 == BOOTLOG_TIMEOUT &&
+	r.end = BOOTLOG_END_WATCHDOG;
+	bootlog_pack(&r, b + BOOTLOG_BYTES);            /* its start hung at the card: closed by the next */
+	bootlog_new(&r, 1236, 1u << 2);                 /* the watchdog */
+	r.fw[1] = 7;
+	r.commit = 0xC2156C34;
+	r.cell_mv = 3300;
+	r.temp_c = -4;
+	for (unsigned i = STEP_CLOCKS; i < STEP_USB; i++) {
+		r.step[i] = bootlog_step(BOOTLOG_GOOD, ms[i]);
+	}
+	r.step[STEP_CARD] = bootlog_step(BOOTLOG_TIMEOUT, 1500);
+	r.step[STEP_FS] = bootlog_step(BOOTLOG_ERROR, 2);
+	r.err = 5;
+	r.took_10ms = 189;
+	bootlog_pack(&r, b);                            /* the newest, no card, still running */
+	CHECK(bootlog_unpack(b + 2 * BOOTLOG_BYTES, &q) == 0 && q.number == 1234 && q.own[0] == PHASE_LANDED);
+	CHECK(bootlog_unpack(b + BOOTLOG_BYTES, &q) == 0 && q.step[STEP_CARD] >> 13 == BOOTLOG_TIMEOUT &&
 	      (q.step[STEP_CARD] & BOOTLOG_MS_MAX) == BOOTLOG_MS_MAX);
-	CHECK(hamilton_boot_text(b, 2, true, text_put, text) == 2);
+	CHECK(hamilton_boot_text(b, 3, true, text_put, text) == 3);
 	CHECK(!strcmp(text,
 		      "start=1234 reset=pin fw=0.7.0 commit=c2156c34 utc=2027-03-14T09:21:07Z cell=3920mV "
 		      "temp=21C steps=clocks:3,power:12,settings:2,card:180,fs:95,motion:4,baro:4,mag:5,"
 		      "humidity:9,gnss:310,radio:22,usb:- took=650ms end=switch phase=landed ran=2210s\n"
-		      "start=1235 reset=power pmic=shipmodeexit fw=0.7.0 cell=3310mV temp=-4C "
-		      "steps=clocks:3,power:12,settings:2,card:8191+:timeout,fs:-,motion:-,baro:-,mag:-,"
-		      "humidity:-,gnss:-,radio:-,usb:-\n"));
+		      "start=1235 reset=power pmic=shipmodeexit fw=0.7.0 commit=c2156c34 cell=3310mV "
+		      "temp=-4C steps=clocks:3,power:12,settings:2,card:8191+:timeout,fs:-,motion:-,baro:-,"
+		      "mag:-,humidity:-,gnss:-,radio:-,usb:- end=watchdog\n"
+		      "start=1236 reset=watchdog1 fw=0.7.0 commit=c2156c34 cell=3300mV temp=-4C "
+		      "steps=clocks:3,power:12,settings:2,card:1500:timeout,fs:2:error,motion:4,baro:4,"
+		      "mag:5,humidity:9,gnss:310,radio:22,usb:- took=1890ms errno=5\n"));
 	text[0] = 0;
 	b[10] ^= 1;                                     /* the newest one's CRC fails: it is left out */
-	CHECK(hamilton_boot_text(b, 2, true, text_put, text) == 1 && strstr(text, "end=switch"));
+	CHECK(hamilton_boot_text(b, 3, true, text_put, text) == 2 && strstr(text, "end=switch") &&
+	      strstr(text, "end=watchdog"));
 	CHECK(bootlog_slot(64) == 0 && bootlog_slot(130) == 2);
 }
 

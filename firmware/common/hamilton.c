@@ -40,6 +40,13 @@ static void to_flight(struct hamilton *h, uint32_t launch_t, float height)
 	h->still = 0;
 }
 
+static void to_off(struct hamilton *h, struct ham_out *o, enum ham_off by, uint32_t t)
+{
+	h->state = ST_OFF;
+	h->off_by = by;
+	emit(o, EV_OFF, t);
+}
+
 static void to_landed(struct hamilton *h, struct ham_out *o, uint32_t t)
 {
 	h->state = ST_LANDED;
@@ -61,9 +68,9 @@ enum ham_state ham_tick(struct hamilton *h, const struct settings *s, const stru
 	}
 
 	/* What any awake state obeys. */
-	if (in->command == CMD_OFF && h->state != ST_CLIMB && h->state != ST_DESCENT) {
-		h->state = ST_OFF;
-		emit(o, EV_OFF, t);
+	if (h->state != ST_CLIMB && h->state != ST_DESCENT && (in->command == CMD_OFF || in->cell_empty)) {
+		/* the cell empty in flight lands first, below: the file closed, then off */
+		to_off(h, o, in->command == CMD_OFF ? OFF_COMMAND : OFF_CELL, t);
 		return h->state;
 	}
 
@@ -74,8 +81,7 @@ enum ham_state ham_tick(struct hamilton *h, const struct settings *s, const stru
 			to_ready(h, t);
 			emit(o, EV_ARMED, t);
 		} else if (idle > 0 && t - h->last_heard_t >= (uint32_t)(idle * 60000.0f)) {
-			h->state = ST_OFF;
-			emit(o, EV_OFF, t);
+			to_off(h, o, OFF_ALONE, t);
 		}
 		break;
 	}

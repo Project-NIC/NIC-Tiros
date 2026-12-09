@@ -13,6 +13,9 @@ enum ham_state { ST_OFF = -1, ST_ON = 0, ST_READY = 1, ST_CLIMB = 2, ST_DESCENT 
 enum ham_event { EV_NONE = 0, EV_ARMED = 1, EV_LAUNCHED = 2, EV_APOGEE = 3, EV_LANDED = 4,
 		 EV_GIVEN_UP = 17, EV_OFF = 100, EV_DISARMED = 101 };
 
+/* Why the machine went off — the boot log's end of the run (BOOTLOG.md). */
+enum ham_off { OFF_NOT = 0, OFF_COMMAND, OFF_ALONE, OFF_CELL };
+
 struct ham_input {
 	uint32_t t_ms;        /* the unit's time line */
 	float accel_g;        /* the acceleration's magnitude */
@@ -44,6 +47,7 @@ struct hamilton {
 	int still;
 	/* the session and the idle */
 	uint32_t armed_t, last_heard_t;
+	enum ham_off off_by;
 };
 
 void ham_init(struct hamilton *h, uint32_t t_ms);
