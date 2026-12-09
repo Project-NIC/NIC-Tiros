@@ -49,10 +49,10 @@ goes to a part's SDI, the processor's SDI to the part's SDO.
 chapter) and are NFC from reset: the firmware switches the pads to GPIO before SPI20 is used. As
 GPIO they carry 5 pF each and leak a little into each other while at different levels.
 
-**Count:** P2 six of six, P1 twenty of twenty, P0 six of six; serial instances seven of seven.
-**Not on the processor:** the LEDs and the magnet's Hall switch (the nPM1300's own pins, as NIC-Strelka's
+**Count:** P2 six of six, P1 twenty of twenty, P0 six of six; serial instances seven of seven. **Not
+on the processor:** the LEDs and the magnet's Hall switch (the nPM1300's own pins, as NIC-Strelka's
 boards); the rails switched by the nPM1300 over I2C — BUCK1 3.0 V for the processor and LoRa,
 BUCK2 3.0 V for the memory, load switch 1 for the GNSS, load switch 2 for the sensors
-([`parts.md`](parts.md), *The power tree*). **Able's card is found by its answer**, not by the socket's switch — P0.04 went to the LoRa module's
-RF_SW (21 Nov 2026). The humidity sensor has no interrupt; the GNSS's
-EXTINT, not needed, left open.
+([`parts.md`](parts.md), *The power tree*). **Able's card is found by its answer**; the socket's
+card-detect switch is not wired, P0.04 being the LoRa module's RF_SW. The humidity sensor has no
+interrupt; the GNSS's EXTINT, not needed, left open.

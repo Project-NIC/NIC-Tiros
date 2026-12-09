@@ -26,18 +26,19 @@ some 200 s. **The unit keeps its own account,** as LoRaWAN's stacks do: every fr
 channel A added up over the last hour, and the beacons stretched before 360 s is reached. The
 live view in flight is never cut by it — the account keeps room for one flight.
 
-**869.525 MHz is also LoRaWAN's** — the gateways' downlinks (RX2) and Class B beacons
-(RP002-1.0.3), sent with up to the band's 500 mW. Their sync word is the public one, 0x3444; ours the
-private, 0x1424 (SX1261/2 datasheet, the register 0x0740) — so they are not read as ours, but a frame of ours sent while a gateway is talking may be lost;
-the count in the head shows it. Channel A carries by default the beacon alone, so a frame lost now and then costs little.
+**869.525 MHz is also LoRaWAN's** — the gateways' downlinks (RX2) and Class B beacons (RP002-1.0.3),
+sent with up to the band's 500 mW. Their sync word is the public one, 0x3444; ours the private,
+0x1424 (SX1261/2 datasheet, the register 0x0740) — so they are not read as ours, but a frame of ours
+sent while a gateway is talking may be lost; the count in the head shows it. Channel A carries by
+default the beacon alone, so a frame lost now and then costs little.
 
-**Ham is the master, the units answer.** Up to four Hams in a set: **Ham 1 the master** — the
-only one that sends commands and tables; Hams 2–4 only hear, the backups, each writing down every
-frame. Hearing costs nothing. Every sender still listens before it sends (the SX1262's channel
-activity detection, datasheet 6.1.5), for the other sets on the field. That alone is not
-EN 300 220's LBT, which would lift the 10 % (the authorisation's footnote 8) — its own conditions
-are the standard's, not had; the 10 % is kept. One unit's live view at 20 a second fills some 57 % of channel A — **one unit
-live at a time at that rate**; rockets are flown one after another anyway.
+**Ham is the master, the units answer.** Up to four Hams in a set: **Ham 1 the master** — the only
+one that sends commands and tables; Hams 2–4 only hear, the backups, each writing down every frame.
+Hearing costs nothing. Every sender still listens before it sends (the SX1262's channel activity
+detection, datasheet 6.1.5), for the other sets on the field. That alone is not EN 300 220's LBT,
+which would lift the 10 % (the authorisation's footnote 8) — its own conditions are the standard's,
+not had; the 10 % is kept. One unit's live view at 20 a second fills some 57 % of channel A — **one
+unit live at a time at that rate**; rockets are flown one after another anyway.
 
 **A set holds 63 units;** more on one field are more sets, each its own number — a contest in
 groups. A unit's name (`NAME`) is in its table: Ham knows it from the pairing, the frames carry
@@ -56,10 +57,10 @@ A unit listens only when a Ham can expect it to — as LoRaWAN's class A does on
 So **a Ham sends a command to a unit on the pad at once; to one flying or landed it holds the
 command and sends it the moment one of that unit's frames is heard**, on the same channel and mode,
 within its `LISTEN_MS`. A landed unit's radio sleeps between beacons — its cell lasts the days of a
-search. **Ham listens on B in the live view's mode while any unit is on the pad or flying, and on
-A in the beacon's mode once every unit heard has landed — or a flying one has been silent a minute,
-lost on B and looked for by its beacon on A.** One receiver: no listening interleaved. Written once for both sides
-(`firmware/common/listen.c`).
+search. **Ham listens on B in the live view's mode while any unit is on the pad or flying, and on A
+in the beacon's mode once every unit heard has landed — or a flying one has been silent a minute,
+lost on B and looked for by its beacon on A.** One receiver: no listening interleaved. Written once
+for both sides (`firmware/common/listen.c`).
 
 ## The key — as NIC-Strelka, as LoRaWAN
 
@@ -120,8 +121,9 @@ known position, never a wandering one.
 
 ## 2 The live view — 22 B, with the GNSS 37 B
 
-Before the start on channel B, if set (`LIVE_READY_HZ`); in flight on channel B or A (`LIVE_CHANNEL`);
-**and one more at the landing, its phase 4** — so a Ham turns to the beacon's channel at once.
+Before the start on channel B, if set (`LIVE_READY_HZ`); in flight on channel B or A
+(`LIVE_CHANNEL`); **and one more at the landing, its phase 4** — so a Ham turns to the beacon's
+channel at once.
 
 | bytes | the field | |
 |---|---|---|
@@ -210,9 +212,10 @@ TABLE_GET, the unit sends its own the same way.
 | 12–… | the text, up to 200 B | `NAME value` lines, as `PARAMS.TXT` — never the password, which is not a setting |
 | last 4 | the tag | AES-CCM |
 
-The 33 settings of today are some 450 B: three pieces, some 0.5 s at SF7/250; a hundred some 1.5 kB, eight pieces.
+The 42 settings of today are some 550 B by default: three pieces, some 0.5 s at SF7/250; a hundred
+some 1.5 kB, eight pieces.
 
-## 6 A piece of the boot log — a unit to the Ham that asked, up to 206 B, channel B
+## 6 A piece of the boot log — a unit to the Ham that asked, up to 208 B, channel B
 
 | bytes | the field | |
 |---|---|---|

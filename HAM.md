@@ -3,11 +3,11 @@
 <p align="center"><img src="pictures/Ham.jpg" width="500" alt="Ham"/></p>
 
 **A bought board and software** (`parts.md`, *Ham*): Seeed's XIAO ESP32-S3 & Wio-SX1262 kit — LoRa
-at 868 MHz with an antenna socket, Wi-Fi, a cell and its charger, USB; others as well. Copied from the professionals: the
-**radiosonde hunters' ESP32 receivers** (rdzTTGOsonde: a LoRa board that hears a sonde, shows it on
-its own web page and a map, and leads the hunter to it), **Meshtastic** and **ExpressLRS** (a LoRa
-device serving its own page over its own Wi-Fi). **No app:** the phone's or the computer's
-browser shows Ham's page (`requirements.md`).
+at 868 MHz with an antenna socket, Wi-Fi, a cell and its charger, USB; others as well. Copied from
+the professionals: the **radiosonde hunters' ESP32 receivers** (rdzTTGOsonde: a LoRa board that
+hears a sonde, shows it on its own web page and a map, and leads the hunter to it), **Meshtastic**
+and **ExpressLRS** (a LoRa device serving its own page over its own Wi-Fi). **No app:** the phone's
+or the computer's browser shows Ham's page (`requirements.md`).
 
 ## What Ham does
 
@@ -23,12 +23,12 @@ browser shows Ham's page (`requirements.md`).
 
 ## One page for every system — nothing to install
 
-**Ham's page is the application:** plain HTML and JavaScript over HTTP,
-the same on Linux, Windows, macOS, Android and an iPhone, nothing installed, its files free to
-download and open. It leans only on what every browser has — Apple's included: a page, a form, a
-file chosen and a file saved. **Not leaned on,** since Safari has none of them: Web Bluetooth, WebUSB,
-Web Serial — Web Bluetooth only gives Ham its Wi-Fi where a browser has it, the cable doing the
-same everywhere. The unit on its cable is a disk, which every system opens, a phone's too.
+**Ham's page is the application:** plain HTML and JavaScript over HTTP, the same on Linux, Windows,
+macOS, Android and an iPhone, nothing installed, its files free to download and open. It leans only
+on what every browser has — Apple's included: a page, a form, a file chosen and a file saved. **Not
+leaned on,** since Safari has none of them: Web Bluetooth, WebUSB, Web Serial — Web Bluetooth only
+gives Ham its Wi-Fi where a browser has it, the cable doing the same everywhere. The unit on its
+cable is a disk, which every system opens, a phone's too.
 
 **The same page opened from a file,** with no Ham at all: it reads a record or Ham's log from the
 disk and turns it into CSV, GPX or ULog for the free tools that already exist — the page manages

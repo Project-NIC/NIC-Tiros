@@ -2,10 +2,10 @@
 
 ## 15 Nov 2026 — the purpose changed: the standing station out, Able the long recorder
 
-The project had wandered: Baker is the small unit for rockets and the like; Able the bigger one, Strelka's pattern, with a card for long records in planes;
-Ham the receiver. The standing station in an orchard goes to NIC-Heimdall as its outside unit
-(a thought kept for it). Any such device ends the same way: a small one
-for a mouse and a big one for an elephant.
+The project had wandered: Baker is the small unit for rockets and the like; Able the bigger one,
+Strelka's pattern, with a card for long records in planes; Ham the receiver. The standing station in
+an orchard goes to NIC-Heimdall as its outside unit (a thought kept for it). Any such device ends
+the same way: a small one for a mouse and a big one for an elephant.
 
 **What stops holding:** the purpose's station (outdoors for months, the weather, the gardener)
 and Able's sun and outside-sensor connector. Nothing below the purpose was begun; the station's

@@ -85,7 +85,8 @@ DESCENT_MIN = 2             # parachute from some hundreds of metres at 4–5 m/
 # --- the pad and the flight -----------------------------------------------------------------------
 IMU_MA = 0.8                # 9 axes, combo high-performance (ST DS14623 rev 3, Table "IddHPC9")
 MCU_ACTIVE_MA = 2.6         # CPU running (nRF54LM20 datasheet v1.0, p. 1, CoreMark from RRAM)
-MEMORY_WRITE_MA = 25        # the SD NAND or card writing — an assumption, its sheet to be read
+MEMORY_WRITE_MA = 25        # the SD NAND writing: 25 mA at most, 15 typical (CS CSNP1GCR01-BOW V1.1,
+                            # p. 8, operation current); Able's card may draw more (parts.md) — unread
 MEMORY_WRITE_SHARE = 0.3    # share of the time it is busy at ~80 kB/s — an assumption
 LIVE_SHARE = 0.9            # the live view sending most of the time in flight (SF7/250, ~25 a second)
 FLIGHT_AND_DESCENT_MIN = 3

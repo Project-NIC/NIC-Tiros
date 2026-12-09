@@ -32,7 +32,8 @@ in [`parts.md`](parts.md), the sums in [`calc/`](calc/), the reasons in [`WHY.md
 
 ## Contact
 - ✔ **M8, D-coded, four poles, male on the unit, all plastic with brass gold-plated pins** — as
-  Heimdall's field units' round connectors; screwed on, potted from inside; one cable for both units.
+  Heimdall's field units' round connectors; screwed on, potted from inside; one cable for both
+  units.
 - ✗ GCT USB4720, a sealed USB-C (not at LCSC or JLCPCB; any phone cable fits, but it is not
   screwed on); ✗ Samtec BRU, Amphenol LTW UC-00PFFP-QS8001.
 - ✗ a magnetic contact (its magnets beside the magnetometer); round connectors with their own
@@ -40,8 +41,10 @@ in [`parts.md`](parts.md), the sums in [`calc/`](calc/), the reasons in [`WHY.md
 
 ## Memory
 - ✔ Baker: CS's SD NAND, soldered (Strelka's). Able: a microSD socket and ATP's industrial card.
-- ✔ **MUF**, Project-NIC's record format ([`MUF.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/MUF.md)), Tiros's profile in [`RECORD.md`](RECORD.md):
-  streams at their own rates, everything described in the file, blocks of a sector with a CRC.
+- ✔ **MUF**, Project-NIC's record format
+  ([`MUF.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/MUF.md)), Tiros's profile in
+  [`RECORD.md`](RECORD.md): streams at their own rates, everything described in the file, blocks of
+  a sector with a CRC.
 - ✔ The ring: the last seconds in RAM, written at the launch (`PRE_S`).
 - ✗ a file a sensor; Strelka's version-4 record as it was; ULog on the unit (ULog is an export).
 
@@ -89,9 +92,10 @@ in [`parts.md`](parts.md), the sums in [`calc/`](calc/), the reasons in [`WHY.md
   ([`parts.md`](parts.md)).
 
 ## Housing — a recommendation, not a design
-- ✔ Mercury (Baker's, [`pictures/Mercury.jpg`](pictures/Mercury.jpg)) and Gemini (Able's, [`pictures/Gemini.jpg`](pictures/Gemini.jpg)): plastic, the antennas inside or on bulkheads; sealed by
-  potting, cold-shrink or glands; the port and the probe behind membranes; the magnetometer far
-  from the contact and the cell; some foam for warmth.
+- ✔ Mercury (Baker's, [`pictures/Mercury.jpg`](pictures/Mercury.jpg)) and Gemini (Able's,
+  [`pictures/Gemini.jpg`](pictures/Gemini.jpg)): plastic, the antennas inside or on bulkheads;
+  sealed by potting, cold-shrink or glands; the port and the probe behind membranes; the
+  magnetometer far from the contact and the cell; some foam for warmth.
 
 ## Firmware — Hamilton
 - ✔ Zephyr, as NIC-Strelka's; the record as one file; USB as a disk; the power, the magnet and

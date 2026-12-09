@@ -26,8 +26,8 @@ and is not filled in by guess.
 **The durations are not fixed**: they follow from the rates chosen and
 what the memory and the cell hold; the rates are set to the use, up to what the sensors give.
 
-Rates, as orders: motion ~a thousand samples a second, up to several thousand; pressure ~a hundred; temperature and
-humidity ~one; position ~one to ten.
+Rates, as orders: motion ~a thousand samples a second, up to several thousand; pressure ~a hundred;
+temperature and humidity ~one; position ~one to ten.
 
 ## Recording
 
@@ -78,10 +78,10 @@ humidity ~one; position ~one to ten.
   unit itself sealed; landing in wet grass, dew, light rain.
 - Able: vibration from the motor; rain; a crash — sealed, its one contact sealed;
   the housing itself a recommendation to the builder.
-- **Temperature: the electronics −40 to +85 °C** — the industrial range, every part rated for it. Flying in frost is rare (models have
-  no de-icing; icing brings a plane down), but a dark body on a pad in the sun runs far above the
-  air. **The cell is narrower:** a lithium cell is not charged below 0 °C and gives little in deep
-  cold — its own range from its sheet ([`parts.md`](parts.md)).
+- **Temperature: the electronics −40 to +85 °C** — the industrial range, every part rated for it.
+  Flying in frost is rare (models have no de-icing; icing brings a plane down), but a dark body on a
+  pad in the sun runs far above the air. **The cell is narrower:** a lithium cell is not charged
+  below 0 °C and gives little in deep cold — its own range from its sheet ([`parts.md`](parts.md)).
 
 ## Not wanted
 

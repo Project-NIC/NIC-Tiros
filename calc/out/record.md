@@ -7,4 +7,8 @@
 | 200 Hz | 12.5 | 6.4 | 5.6 h | 348 h | 1393 h |
 | 100 Hz | 6.6 | 3.4 | 10.6 h | 662 h | 2650 h |
 
-A rocket's flight with the default table — 3 s of the ring and 8 s up at 1000 Hz, 60 s down at 100 Hz: **0.5 MB**; Baker holds some 238 such flights.
+A rocket's flight with the default table — 3 s of the ring and 8 s up at 1000 Hz, 60 s down at 100
+Hz: **0.5 MB**; Baker holds some 238 such flights.
+
+The room a file takes, a sixteenth of the memory, at 1000 Hz: Baker's 8 MB some 4.4 min; Able's card
+of 8 GB 500 MB, some 4.5 h; of 32 GB 2 GB, some 18.2 h.

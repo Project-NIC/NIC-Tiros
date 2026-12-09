@@ -1,7 +1,8 @@
 """NIC-Tiros — the consistency check. Run: python3 tools/check.py   (from the project's root)
 Every byte table counts on from where the last row ended and reaches the size its heading names;
-every setting the pages name is in SETTINGS.md; calc/airtime.py's frames are RADIO.md's; every
-link in the pages leads to a file. Prints what is wrong; exits 1 if anything is.
+every setting the pages name is in SETTINGS.md; calc/airtime.py's frames are RADIO.md's; the
+frames' sizes in RADIO.md and BOOTLOG.md are firmware/common/frames.h's; every link in the pages
+leads to a file. Prints what is wrong; exits 1 if anything is.
 """
 import os, re, sys
 
@@ -73,7 +74,26 @@ for name, pat in (("beacon", r"## 1 The beacon[^\n]*?(\d+) B"), ("live", r"## 2 
     if not m or frames.get(name) != int(m.group(1)):
         bad.append(f"calc/airtime.py: {name} is {frames.get(name)} B, RADIO.md says {m and m.group(1)}")
 
-# 4. links
+# 4. the frames' sizes against the firmware's frames.h
+h = open(os.path.join(root, "firmware", "common", "frames.h"), encoding="utf-8").read()
+d = dict((k, int(v)) for k, v in re.findall(r"#define (\w+) (\d+)u", h))
+cmd = re.search(r"COMMAND_LEN\(has_arg\) \(\(has_arg\) \? (\d+)u : (\d+)u\)", h)
+log_piece = d["PIECE_HEAD_LEN"] + d["LOG_PIECE_RECORDS_MAX"] * d["LOG_RECORD_LEN"] + d["TAG_LEN"]
+for f, pat, want in (
+        ("RADIO.md", r"## The head — every frame, (\d+) B", d["HEAD_LEN"]),
+        ("RADIO.md", r"## 1 The beacon[^\n]*?(\d+) B", d["BEACON_LEN"]),
+        ("RADIO.md", r"## 2 The live view — (\d+) B", d["LIVE_LEN"]),
+        ("RADIO.md", r"## 2 The live view — \d+ B, with the GNSS (\d+) B", d["LIVE_GNSS_LEN"]),
+        ("RADIO.md", r"## 3 A command[^\n]*?(\d+)–\d+ B", int(cmd.group(2))),
+        ("RADIO.md", r"## 3 A command[^\n]*?\d+–(\d+) B", int(cmd.group(1))),
+        ("RADIO.md", r"## 4 The answer[^\n]*?(\d+) B", d["ANSWER_LEN"]),
+        ("RADIO.md", r"## 6 A piece of the boot log[^\n]*?up to (\d+) B", log_piece),
+        ("BOOTLOG.md", r"frame \*\*type 6[^\n]*\| (\d+) B;", log_piece)):
+    m = re.search(pat, text[f])
+    if not m or int(m.group(1)) != want:
+        bad.append(f"{f}: {pat!r} gives {m and m.group(1)} B, frames.h makes {want} B")
+
+# 5. links
 for f, md in text.items():
     for target in re.findall(r"\]\(([^)#:]+)\)", md):
         if not os.path.exists(os.path.join(root, target)):

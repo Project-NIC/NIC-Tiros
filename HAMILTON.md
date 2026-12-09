@@ -4,13 +4,12 @@
 
 The firmware of Baker and Able as a machine of states. **Copied from the professionals:** the
 amateur rocketry's flight computers (Altus Metrum's TeleMega: *pad, boost, coast, drogue, main,
-landed*), cut to what a unit without charges needs; ArduPilot's and PX4's *land detector* (landed when
-still). **One machine, one default table; no profiles built in**: a
-profile is the user's own — a table of settings named and kept in Ham ("rocket C6",
-"glider", …) and sent to the unit whole (`RADIO.md`, 5); the unit holds one table. Every way of
-flying is reached by the settings below, none by a mode. Every threshold is a setting
-(`SETTINGS.md`); every change of state is an event in the record (`RECORD.md`, `EVENT`) and the
-phase in every radio frame (`RADIO.md`).
+landed*), cut to what a unit without charges needs; ArduPilot's and PX4's *land detector* (landed
+when still). **One machine, one default table; no profiles built in**: a profile is the user's own —
+a table of settings named and kept in Ham ("rocket C6", "glider", …) and sent to the unit whole
+(`RADIO.md`, 5); the unit holds one table. Every way of flying is reached by the settings below,
+none by a mode. Every threshold is a setting (`SETTINGS.md`); every change of state is an event in
+the record (`RECORD.md`, `EVENT`) and the phase in every radio frame (`RADIO.md`).
 
 ## The states
 

@@ -23,8 +23,9 @@ host** before any board exists; the nRF Connect SDK's project on Zephyr (target
 | `tests/fly.c`, `tests/test_record.py` | a rocket flown through the machine and written as a record, read back by NIC-SDK's reader: the head `MUFT`, the 22 groups, 80 s at 1 kHz whole, the pressure on the pad, the events back-dated (armed 0.010 s, launched 3.000 s, the top, the landing), the GNSS's 800 fixes and its top, the time's ties, the end; then the same in a room of 8 MB — the file cut after its end, the head's three blocks there again, every step read with the head destroyed | |
 | `tests/test_host.c`, `tests/ccm_openssl.c` | 143 checks (AES-CCM through OpenSSL on the host): when a unit listens, the frames' bytes and read back, a beacon hidden and opened, a forged head or result refused, the count, the settings, a file per phase, a rocket (two files), a plane (one), a bump on the pad, everything off, the idle off, the airtimes, an hour of beacons every 5 s, the last fix, a table in pieces, the boot log | |
 
-Run: `make test` (OpenSSL's `libcrypto` for the host's AES-CCM); the record: `python3 tests/test_record.py [SDK]` — `SDK` a checkout of
-[NIC-SDK](https://github.com/Project-NIC/NIC-SDK), by default `NIC-SDK` beside `NIC-Tiros`.
+Run: `make test` (OpenSSL's `libcrypto` for the host's AES-CCM); the record: `python3
+tests/test_record.py [SDK]` — `SDK` a checkout of [NIC-SDK](https://github.com/Project-NIC/NIC-SDK),
+by default `NIC-SDK` beside `NIC-Tiros`.
 
 ## Found on the way
 

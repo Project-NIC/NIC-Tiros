@@ -48,11 +48,10 @@ room.
 ## Order numbers — for drawing in EasyEDA
 
 As Strelka's rule: **JLCPCB's basic parts first, then the preferred extended**; a part named by its
-maker's number and JLCPCB's (LCSC's) code. Those not found are filled in EasyEDA, which searches LCSC itself; no stock or price
-while a concept.
-The ICs below are extended parts at best; the passives (0402 resistors and capacitors, the
-ferrites) basic ones, a value missing made of basic ones in parallel, a capacitor chosen by what
-it keeps at its working voltage (Strelka's rules).
+maker's number and JLCPCB's (LCSC's) code. Those not found are filled in EasyEDA, which searches
+LCSC itself; no stock or price while a concept. The ICs below are extended parts at best; the
+passives (0402 resistors and capacitors, the ferrites) basic ones, a value missing made of basic
+ones in parallel, a capacitor chosen by what it keeps at its working voltage (Strelka's rules).
 
 | part | maker's number | from | LCSC |
 |---|---|---|---|
@@ -127,9 +126,10 @@ RadioCore RCC6); any board with an SX1262 at 868 MHz, an antenna socket and a ce
 
 ## Open
 
-1. **Baker's 10440:** sellers give some 200 mAh (Keeppower, Orange; a Russian spec 280 mAh at 0.2 C —
-   promelec.ru), none a temperature range; a maker's own sheet to be had.
-2. The 868 MHz antennas: chosen (above); ETEILY's own sheet still to be had — its figures are the seller's.
+1. **Baker's 10440:** sellers give some 200 mAh (Keeppower, Orange; a Russian spec 280 mAh at 0.2 C
+   — promelec.ru), none a temperature range; a maker's own sheet to be had.
+2. The 868 MHz antennas: chosen (above); ETEILY's own sheet still to be had — its figures are the
+   seller's.
 3. The small parts — the microSD socket, the SMA bulkheads, the U.FL sockets — by JLCPCB's codes.
    The datasheet's reference circuit is for the CSP98; the QFN52's own reference layout (Nordic's
    product page) is wanted when the board is drawn — for its pins and the unused
@@ -140,10 +140,10 @@ RadioCore RCC6); any board with an SX1262 at 868 MHz, an antenna socket and a ce
 
 **An M8 D-coded four-pole socket**, the industry's small round connector, as Heimdall's field units
 take M8 and M12: cheap, made by many, an O-ring in its face, **soldered from inside and potted**, so
-water past the seal stops at the potting. **Four poles are USB 2.0 exactly** — the data on one of the
-D-coding's two pairs, **1 D+, 3 D−**, the supply on the other, **2 VBUS, 4 GND** — the record out, the setting up, the charge and any 5 V (a power
-bank, the plane's supply). **Screwed on**, it does not shake loose when a plane feeds Able in
-flight.
+water past the seal stops at the potting. **Four poles are USB 2.0 exactly** — the data on one of
+the D-coding's two pairs, **1 D+, 3 D−**, the supply on the other, **2 VBUS, 4 GND** — the record
+out, the setting up, the charge and any 5 V (a power bank, the plane's supply). **Screwed on**, it
+does not shake loose when a plane feeds Able in flight.
 
 - **D-coded, not A-coded:** the coding keys a connector, not its pin count — a three-pole plug
   enters a four-pole socket of the same coding. Heimdall's probes are on M8 A-coded; Tiros's USB on
@@ -160,5 +160,5 @@ flight.
 - **The cable: half a metre at most**, the pairs kept twisted to the contact.
 - **The room:** Baker's 20 mm body (17–18 mm inside) takes the socket **through an end**, not the
   side; Able's box anywhere.
-- **The cable's ends:** M8 D-coded female to USB-C, the project's own — bought as an M8 cordset with open
-  ends and a USB-C plug soldered on, or bought whole where offered.
+- **The cable's ends:** M8 D-coded female to USB-C, the project's own — bought as an M8 cordset
+  with open ends and a USB-C plug soldered on, or bought whole where offered.

@@ -64,4 +64,4 @@ reason.
 | | | |
 |---|---|---|
 | command **9 LOG_GET** | u8 how many records, 0 all | channel B, signed |
-| frame **type 6, a piece of the log** | head 6 B · CRC-32 of the whole 4 B · piece u8 · pieces u8 · up to 3 records 192 B · tag 4 B | 206 B; 64 records are 22 pieces, some 3.6 s at SF7/250 |
+| frame **type 6, a piece of the log** | head 6 B · CRC-32 of the whole 4 B · piece u8 · pieces u8 · up to 3 records 192 B · tag 4 B | 208 B; 64 records are 22 pieces, some 3.6 s at SF7/250 |

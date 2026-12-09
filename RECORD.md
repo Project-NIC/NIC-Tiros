@@ -1,7 +1,8 @@
 # NIC-Tiros — the record: its profile in MUF
 
-Tiros writes **MUF**, Project-NIC's format ([`MUF.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/MUF.md), its core); this is Tiros's profile —
-its streams, its groups, its fields. The mark and the extension **`MUFT`**; a file
+Tiros writes **MUF**, Project-NIC's format
+([`MUF.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/MUF.md), its core); this is Tiros's
+profile — its streams, its groups, its fields. The mark and the extension **`MUFT`**; a file
 `S00007T01.MUFT`, the session, then the unit's number.
 
 ## A file per phase
@@ -22,8 +23,8 @@ the last of the one file and the start of the next.
 A file **takes its room when it opens** and writes **the head's mirror** — the head and its two
 continuations again, the same bytes — in the room's last three blocks (`MUF.md`, §1): a bad first
 sector does not blind the record. **The room is a sixteenth of the memory, or what is free if that
-is less: 8 MB on Baker, 512 MB on Able's card** — a rocket's whole flight is some 0.5 MB, and
-8 MB holds 4 minutes at 1000 Hz, 512 MB some 4.6 hours.
+is less: 8 MB on Baker, 0.5–2 GB on Able's card of 8–32 GB** (`calc/out/record.md`) — a rocket's
+whole flight is some 0.5 MB; Baker's room holds some 4 minutes at 1000 Hz, Able's 4.5–18 hours.
 
 **At its end the file is cut:** the mirror is copied to the three blocks after the end block and
 the file shortened there, so a flight takes what it wrote and the next file has the rest. **A room
@@ -95,7 +96,7 @@ file stays straight.
 
 ## The sizes
 
-Computed by `calc/record.py` (`calc/out/record.md`): at 1000 Hz some 60 blocks a second, **~31 kB/s**,
-Baker's 128 MB some **1.2 hours** of it; at 200 Hz ~6.4 kB/s, some 5.6 hours; Able's card of 8 GB
-some 73 hours at 1000 Hz. A rocket's flight with the default table — the ring, 8 s up at 1000 Hz,
-a minute down at 100 Hz — is **some 0.5 MB**.
+Computed by `calc/record.py` (`calc/out/record.md`): at 1000 Hz some 60 blocks a second, **~31
+kB/s**, Baker's 128 MB some **1.2 hours** of it; at 200 Hz ~6.4 kB/s, some 5.6 hours; Able's card of
+8 GB some 73 hours at 1000 Hz. A rocket's flight with the default table — the ring, 8 s up at 1000
+Hz, a minute down at 100 Hz — is **some 0.5 MB**.
