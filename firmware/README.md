@@ -44,6 +44,5 @@ the record: `python3 tests/test_record.py [SDK]` — `SDK` a checkout of
 
 ## Not yet
 
-The Zephyr project and its devicetree; the drivers' calls (the IMU's FIFO, the barometer, the
-GNSS, the nPM1300, the SX1262); the
-radio's timing; AES-CCM through the SDK's PSA crypto; the USB disk.
+The firmware on the unit itself — the Zephyr project and its devicetree, the drivers, the power,
+the USB disk — is not published: it is built, and waits to be run on the board.

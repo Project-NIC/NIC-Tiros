@@ -50,12 +50,16 @@ and the radio's piece.
 | 8 | `humidity` | the humidity sensor | its serial number read |
 | 9 | `gnss` | the GNSS | it answers on its UART |
 | 10 | `radio` | the radio | the SX1262 answers, its status good |
-| 11 | `usb` | USB | a computer lists the unit, whenever it does — its time from USB switched on; else not reached |
+| 11 | `usb` | USB, in the disk's run on the cable | a computer lists the unit, whenever it does — its time from USB switched on; else not reached |
 
 A step's time is its own: what is done between two steps is in the start's whole time only. A part
 that gives no answer is written `absent`, one that answers wrongly `wrong`; a failed step does not
 stop the start — a unit without its card still answers on the radio. The start is not kept waiting
 for a computer: `usb` is written in when one lists the unit, after `took`.
+
+On the cable the unit is the disk and starts none of its parts (`HAMILTON.md`): `motion` to
+`radio` stay not reached, and `usb` is that run's alone. A unit woken and not switched on, off
+the cable, ends its start after `settings`.
 
 ## The names of the bits and the bytes
 
@@ -85,8 +89,10 @@ small letters (nPM1300 product specification v1.1, 7.8.1.4): `shipmodeexit`,
 0 `on`, 1 `ready`, 2 `climb`, 3 `descent`, 4 `landed`. Byte 51 is not used.
 
 **`end`**, as Hamilton writes it: `command` OFF by radio, `switch` the magnet held 6 s, `cell` the
-cell empty, `alone` nothing heard for `IDLE_OFF_MIN`; `fault`, `watchdog` and `restart` by the
-next start, above.
+cell empty, `alone` nothing heard for `IDLE_OFF_MIN`; `not_on` woken and not switched on — a
+magnet brushed past, or the cable gone from a unit not switched on; `restart` its own — the cable
+come or gone with the unit switched on, the factory settings; `fault`, `watchdog` and a `restart`
+it did not ask for by the next start, above.
 
 The image's two bits in byte 7 are not used: no update of the firmware is designed.
 

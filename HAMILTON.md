@@ -61,19 +61,31 @@ Belka and a Tiros are handled alike; one magnet, A, where Strelka's Belka has tw
 - **The cable wakes it but does not switch it on:** it idles on the cable — the disk, the charge,
   the PMIC's green while it charges — the magnet switches it on, and the cable leaving takes an
   idle unit back into ship mode.
+- **On the cable the unit is the disk and nothing else,** a run of its own: the radio, the
+  sensors and the GNSS off, the file system let go to the computer — a disk has one master. A
+  unit switched on — before the cable came, or on it by the magnet held until the light shows
+  green for 2 s — starts again as the unit when the cable leaves, and takes what was put on its
+  disk at that start; the magnet held 6 s on the cable switches it off again. A record open when
+  the cable comes is closed first, its end *a command*.
 - **A restart keeps a unit on** — the watchdog's, a lockup's, an update's — as the reset's cause
   says; only a start from ship mode asks for the magnet or the cable. The boot log keeps why
   (`BOOTLOG.md`).
 - **The light, red and green from the PMIC,** Strelka's patterns: a blink of 50 ms every 10 s on
   and waiting; two blinks every 5 s ready or recording; red blinks under 20 %; orange fast blinks
   sought (BEEP); on the cable the PMIC's own — green charging, dark charged, red its fault.
-- **The charge and the gauge** as Strelka's: LiFePO4 to 3.50 V; no charge under 0 °C; Nordic's
-  fuel gauge, its state kept through the off.
+- **The charge and the gauge** as Strelka's: LiFePO4 to 3.50 V, or by `CELL` a lithium-polymer
+  cell to 4.10 V (`SETTINGS.md`); no charge under 0 °C; Nordic's fuel gauge, its state kept
+  through the off and once an hour.
 - **The cell empty:** under 3.10 V for 10 s (LiFePO4, as Strelka's Belka) — the record closed,
   its end saying *the cell low*, and **the unit goes off**, as Strelka's: a full cell beacons
   for days, and a unit not found in that time is not saved by its last millivolts.
 - **The factory settings** by a file put on the unit's disk on the cable, `TIROS.RST`, taken and
-  deleted as `TIROS.SET` is — one magnet has no second for Strelka's two-magnet hold.
+  deleted as `TIROS.SET` is — one magnet has no second for Strelka's two-magnet hold. Whatever
+  the file holds: the set, its key and the unit's number forgotten, the table back to its first
+  values, the gauge's state forgotten, and the unit started again, its light green for 2 s. The
+  records stay, and with them what names them and what must not run backwards: the session's
+  number, the boot log, and the frames' count — the same key given again never meets a count
+  already used.
 
 **Finding,** in landed: the beacon every 5 s for `BEACON_FAST_MIN`, then every `BEACON_EVERY_S`;
 Ham's POWER, BEEP and PING answered (`RADIO.md`); the sliding hour's account kept.
