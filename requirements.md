@@ -79,7 +79,7 @@ temperature and humidity ~one; position ~one to ten.
 - Able: vibration from the motor; rain; a crash — sealed, its one contact sealed;
   the housing itself a recommendation to the builder.
 - **Temperature: the electronics −40 to +85 °C** — the industrial range, every part rated for it.
-  Flying in frost is rare (models have no de-icing; icing brings a plane down), but a dark body on a
+  Flying in frost is rare, but a dark body on a
   pad in the sun runs far above the air. **The cell is narrower:** a lithium cell is not charged
   below 0 °C and gives little in deep cold — its own range from its sheet ([`parts.md`](parts.md)).
 

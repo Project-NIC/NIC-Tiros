@@ -115,7 +115,3 @@ iPhone's *Maximise Compatibility*).
 The user's network with its own password (WPA2), and the page's **password, at least twelve
 characters, checked by a challenge and its answer**, never sent — over the network and over the
 cable alike; Ham keeps its SHA-256.
-
-## Open
-
-- The board — when the units are built.

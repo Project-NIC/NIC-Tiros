@@ -27,12 +27,12 @@ Run: `make test` (OpenSSL's `libcrypto` for the host's AES-CCM); the record: `py
 tests/test_record.py [SDK]` — `SDK` a checkout of [NIC-SDK](https://github.com/Project-NIC/NIC-SDK),
 by default `NIC-SDK` beside `NIC-Tiros`.
 
-## Found on the way
+## Decided in the code
 
 - **A MUF stream has one rate**, so a rate per phase is **a file per phase** (`RECORD.md`):
   `common/recfile.[ch]` decides when the next file begins and names it. `tests/fly.c` writes the
   one-rate case, one file; the next file written at a change of phase comes with the Zephyr project.
-- **The answer to a table received is 128** — RADIO.md's first 9 had become LOG_GET's.
+- **The answer to a table received is 128**, above the commands' 1–127.
 - **A motor's thrust is a spike too**: a spike not followed by stillness within 5 s is forgotten
   (`BOUNCE_MS`), or the burn would count as the impact.
 - "The acceleration near 1 g" is taken as within 0.1 g, "the pressure steady" as the height within

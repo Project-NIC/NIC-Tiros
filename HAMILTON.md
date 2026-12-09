@@ -90,19 +90,8 @@ and the launch's time is still the true one.
 `T_STEP`, the fast stream's step it fell in — one number each, on the record's time line; the
 same events in the live view's bits.
 
-## Settings (in `SETTINGS.md`)
+## Settings
 
-| name | default | range | what |
-|---|---|---|---|
-| `LAUNCH_G` | 1.0 | 0, 0.1–20 g | the acceleration's departure from 1 g that may be a launch … |
-| `LAUNCH_MS` | 50 | 10–2000 ms | … held this long … |
-| `LAUNCH_UP_M` | 5 | 0, 1–100 m | … confirmed by the height rising this much … |
-| `LAUNCH_UP_S` | 10 | 1–120 s | … within this time |
-| `APOGEE_M` | 3 | 0, 1–100 m | the top: the height this far below its highest |
-| `LAND_G` | 3.0 | 0, 1.1–100 g | the impact's spike … |
-| `LAND_STILL_S` | 10 | 0, 2–600 s | … then still this long |
-| `HEIGHT_BY` | baro | baro, gnss, either | where the height comes from |
-| `IDLE_OFF_MIN` | 10 | 0, 1–1440 min | on, with nothing heard this long: off; 0 never (Strelka's Belka sleeps again after 10 min) |
-
-**Defaults to be argued with:** whoever disagrees changes their own table; a
-reasoned remark changes the defaults.
+`LAUNCH_G`, `LAUNCH_MS`, `LAUNCH_UP_M`, `LAUNCH_UP_S`, `APOGEE_M`, `LAND_G`, `LAND_STILL_S`,
+`HEIGHT_BY`, `IDLE_OFF_MIN` — their defaults and ranges in [`SETTINGS.md`](SETTINGS.md), *Finding
+the phases*.

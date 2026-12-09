@@ -4,8 +4,7 @@
 
 The project had wandered: Baker is the small unit for rockets and the like; Able the bigger one,
 Strelka's pattern, with a card for long records in planes; Ham the receiver. The standing station in
-an orchard goes to NIC-Heimdall as its outside unit (a thought kept for it). Any such device ends
-the same way: a small one for a mouse and a big one for an elephant.
+an orchard goes to NIC-Heimdall as its outside unit (a thought kept for it).
 
 **What stops holding:** the purpose's station (outdoors for months, the weather, the gardener)
 and Able's sun and outside-sensor connector. Nothing below the purpose was begun; the station's
@@ -85,10 +84,6 @@ unit is on and hears ARM. What stops holding below: nothing drawn yet.
 
 ## 18 Nov 2026 — the units' names turned round
 
-Able, the rhesus monkey of the Jupiter flight of 28 May 1959, was the bigger; Baker, the squirrel
-monkey, the smaller. The names had been given the other way round. **Able is now the big unit**
-— the plane's, the long records on a card, in Gemini, the two-seat capsule — **and Baker the small
-one**, the rocket's, in Mercury, the one-seat. Every page, script and sum turned with them; the
-boards, the parts and the firmware are as they were.
-
-*Any resemblance to NIC-Strelka is purely coincidental.*
+**Able is now the big unit** — the plane's, the long records on a card, in Gemini — **and Baker
+the small one**, the rocket's, in Mercury. Every page, script and sum turned with them; the boards,
+the parts and the firmware are as they were.

@@ -8,7 +8,7 @@ in [`parts.md`](parts.md), the sums in [`calc/`](calc/), the reasons in [`WHY.md
 - ✔ **Baker** — the small one: a rocket's body of 20–40 mm.
 - ✔ **Able** — the big one: planes, long records, a card; size and cell no worry.
 - ✔ **Ham** — the receiver on the ground; a bought board, the rest software.
-- ✗ a standing weather station — moved to NIC-Heimdall as a thought.
+- ✗ a standing weather station — a different use.
 
 ## Processor
 - ✔ Nordic nRF54LM20A, the bare chip in QFN52.

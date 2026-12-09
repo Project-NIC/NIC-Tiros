@@ -170,7 +170,7 @@ world.
 |---|---|---|
 | 1 ARM | — | make ready |
 | 2 DISARM | — | back to on, not ready |
-| 3 START | — | start recording now ("start measuring") |
+| 3 START | — | start recording now |
 | 4 STOP | — | end the session |
 | 5 POWER | i8 dBm | set the sending power — for finding |
 | 6 BEEP | u8 seconds | the buzzer |
@@ -185,7 +185,7 @@ world.
 |---|---|---|
 | 0–5 | the head | type 4 |
 | 6 | the command it answers u8 | **128** for a table received (the commands keep 1–127) |
-| 7 | the result u8 | 0 done ("measuring" after START), 1 refused, 2 unknown, 3 out of range, 4 pieces missing, 5 too far |
+| 7 | the result u8 | 0 done, 1 refused, 2 unknown, 3 out of range, 4 pieces missing, 5 too far |
 | 8 | the signal it heard the Ham at i8, dBm | for finding both ways |
 | 9–12 | the CRC-32 of the table it holds now | so the Ham sees at once whether its table is the unit's |
 | 13–16 | the tag | AES-CCM |

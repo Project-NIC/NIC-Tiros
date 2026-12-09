@@ -16,7 +16,7 @@ sheet is not read. No pins here ([`PINS.md`](PINS.md)).
 | magnetometer | **Memsic MMC5983MA** | MMC: LGA 3 × 3 mm; RM3100: three coils + its chip | both ±800 µT. MMC: 40 nT RMS, to 1000 Hz, SET/RESET, −40 to +105 °C. RM3100: 15–30 nT, three axes ~147–533 Hz, −40 to +85 °C | read both |
 | pressure | **Bosch BMP585** | LGA-8, 3.25 × 3.25 mm | the apogee: 0.15–0.78 Pa RMS by OSR, to 622 Hz; gel-filled for the wet port; −40 to +85 °C | read |
 | air | **Sensirion SHT45-AD1F** (with its membrane) | DFN 1.5 × 1.5 mm | humidity and temperature on the probe, ±1.0 %RH, ±0.1 °C, −40 to 125 °C; τ63 4 s / 2 s; the heater against dew and creep in cloud (Sensirion's note) | read |
-| memory, Baker | **CS CSNP1GCR01-BOW** SD NAND, 1 Gbit | LGA-8, 8 × 6 × 0.75 mm | the whole flight; served as a card | read — operating −30 °C, **accepted**: the parts warm each other in an insulated box (`calc/out/numbers.md`, *heat*: some +4 to +19 K), and asleep the memory is switched off, its storage rated to −40 °C; standby < 200 µA, so switched off by a load switch as in Strelka |
+| memory, Baker | **CS CSNP1GCR01-BOW** SD NAND, 1 Gbit | LGA-8, 8 × 6 × 0.75 mm | the whole flight; served as a card | read — operating −30 °C, **accepted**: the parts warm each other in an insulated box (`calc/out/numbers.md`, *heat*: some +4 to +19 K), and asleep the memory is switched off, its storage rated to −40 °C; standby < 200 µA, so switched off with its rail, BUCK2 (below) |
 | memory, Able | **microSD socket** and **ATP's industrial microSDHC** | — | hours to days; **operating −40 to 85 °C**, non-operating −55 to 90 °C, vibration 6 Grms (its spec v1.0, §3.6) | read |
 | position | **u-blox MIA-M10Q** | LGA53, 4.5 × 4.5 mm | position for the finding and Able's track; 4 g / 500 m/s limits; ~12 mA tracking; −40 to +85 °C | read |
 | position antenna, Baker | **Maxtena M1516HCT-P-UFL** — fallback **Johanson 1575AT43A0040001E** | helix 33 × Ø 13.2 mm on a U.FL coax, the coax sealed where it leaves the box / chip 7 × 2 mm | circular, no ground plane, 3 g | read — whether it can be bought off a shelf, **to find out** |
@@ -92,7 +92,7 @@ signal at Ham against the unit's attitude from its IMU.
 
 The builder chooses by the room in the rocket or the box; each step shorter costs some dB, and the
 link has some 40–50 dB to spare (`calc/out/numbers.md`). Figures from makers' and distributors'
-pages, their sheets to read before one is named in the guide; efficiencies from different test
+pages, their sheets to read before one is named; efficiencies from different test
 boards, compared loosely.
 
 | length | kind | examples | what it costs |
@@ -131,9 +131,8 @@ RadioCore RCC6); any board with an SX1262 at 868 MHz, an antenna socket and a ce
 2. The 868 MHz antennas: chosen (above); ETEILY's own sheet still to be had — its figures are the
    seller's.
 3. The small parts — the microSD socket, the SMA bulkheads, the U.FL sockets — by JLCPCB's codes.
-   The datasheet's reference circuit is for the CSP98; the QFN52's own reference layout (Nordic's
-   product page) is wanted when the board is drawn — for its pins and the unused
-   antenna pin's termination.
+   The datasheet's reference circuit is for the CSP98; a QFN52 reference layout is not
+   published — to be asked of Nordic — for its pins and the unused antenna pin's termination.
 4. The sheets marked "to read".
 
 ## The contact — M8, as NIC-Heimdall's field units

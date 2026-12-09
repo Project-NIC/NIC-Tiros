@@ -68,7 +68,7 @@ which the position's pulse each second ties to true time. No common sample clock
 
 Set out in detail in [`HAMILTON.md`](HAMILTON.md): **the launch, the top and the
 landing** are found by the unit itself, each by conditions that are settings, the radio's START
-and STOP beside them (a change made there, [`WHY.md`](WHY.md)).
+and STOP beside them.
 
 ## Not here
 

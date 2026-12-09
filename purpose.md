@@ -21,4 +21,4 @@ and Able are one construction, **Goddard**; Ham is a bought board.
 - The unit is found by the position it reports.
 
 **What it is not.** It steers nothing: it measures and reports. It is no guidance of any kind. It
-is no weather station: the standing station went to NIC-Heimdall.
+is no weather station.

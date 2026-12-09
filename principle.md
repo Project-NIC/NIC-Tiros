@@ -28,14 +28,14 @@ some 20 dB is taken from it — to be measured.
 Landed, the unit sleeps with its RAM kept and wakes once a minute to send its position and listen a
 moment: the transmission dominates. At the common EU power Baker's small cell lasts some days,
 Able's larger one weeks; at the transceiver's top power, a third of that. Off, in the power block's
-ship mode, the cell lasts years. The GNSS's draw, the sensors' in flight and the charging are next.
+ship mode, the cell lasts years.
 
 ## The pad and the flight
 Ready on the pad with everything running and the radio listening, the unit draws some tens of mA:
 half an hour there costs a tenth of Baker's cell; the flight and the descent with the live view, a
 few mAh more. **Landed** (`HAMILTON.md`): the impact's spike and then stillness; the GNSS takes its
-fix and is switched off, the last position sent from then on. An assumption marked in
-`calc/params.py`: the memory's write current.
+fix and is switched off, the last position sent from then on. Not read yet: Able's
+card's write current (`calc/params.py`).
 
 ## The pressure port and the apogee
 `calc/pressure.py`, its picture `calc/out/apogee.svg` — a sketch, since every rocket and motor
