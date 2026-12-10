@@ -45,6 +45,12 @@ module **1.8–3.6 V**, the SD NAND 2.7–3.6 V — so one system rail of **3.0 
 At +22 dBm the LoRa module's 125 mA and the rest share BUCK1's 200 mA; at +14 dBm (45 mA) with
 room.
 
+**The charger never decides alone:** after a reset the nPM1300 does not charge until the firmware
+enables it, and its end is 3.60 V until set, the normal one and the warm one alike (nPM1300
+PS v1.1, 6.2.1, 6.2.14.12, 6.2.14.13). A cell run flat and put on the cable is charged only once
+the firmware has started and set the end by `CELL`: 3.50 V, or 4.10 V for `CELL lipo` alone —
+that setting given wrongly to a LiFePO4 cell is the one way to overcharge it.
+
 ## Order numbers — for drawing in EasyEDA
 
 As Strelka's rule: **JLCPCB's basic parts first, then the preferred extended**; a part named by its
