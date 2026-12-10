@@ -13,7 +13,7 @@ P0. **To check against Nordic's QFN52 reference layout** before the board is dra
 | P2.04 | 4 | memory SDI (MISO) | SPI00 |
 | P2.05 | 5 | memory CS | SPI00 |
 | P2.00 | 52 | LoRa NRESET | out |
-| P2.03 | 3 | GNSS RESET_N | out |
+| P2.03 | 3 | the memory's regulator, its enable | out, high for on |
 | P1.03 · clock | 13 | motion SCK | SPI20 |
 | P1.02 | 12 | motion SDO (MOSI) → the sensor's data input, SDI | SPI20 (the pin's NFC use, NFC2, switched off) |
 | P1.01 | 11 | motion SDI (MISO) ← the sensor's data output, SDO | SPI20 (the pin's NFC use, NFC1, switched off) |
@@ -52,8 +52,10 @@ GPIO they carry 5 pF each and leak a little into each other while at different l
 **Count:** P2 six of six, P1 twenty of twenty, P0 six of six; serial instances seven of seven. **Not
 on the processor:** the LEDs and the magnet's Hall switch (the nPM1300's own pins, as NIC-Strelka's
 boards); the rails switched through the nPM1300 over I2C — its load switch 1 for the GNSS, its
-load switch 2 for the sensors, its GPIO1 on the enable of the memory's regulator; the regulator
-of the processor and LoRa always on ([`parts.md`](parts.md), *The power tree*).
+load switch 2 for the sensors; the regulator of the processor and LoRa always on
+([`parts.md`](parts.md), *The power tree*). **The GNSS's RESET_N is left open:** it has its
+own pull-up and is to be left open for normal operation (the MIA-M10Q integration manual,
+UBX-21028173 R05, 3.2.3.1); the receiver is started anew by its rail.
 **Able's card is found by its answer**; the socket's card-detect switch is not wired, P0.04 being
 the LoRa module's RF_SW. The humidity sensor has no interrupt; the GNSS's EXTINT, not needed, left
 open.

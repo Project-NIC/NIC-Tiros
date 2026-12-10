@@ -40,7 +40,7 @@ the ship mode, the gauge and the light, and switches two rails by its **two load
 | rail | feeds | switched |
 |---|---|---|
 | regulator A, 3.0 V, from VSYS | the processor, the LoRa module (asleep 1.62 µA, so left on), the nPM1300's VDDIO; the inputs of both load switches | always on — its enable on VSYS |
-| regulator B, 3.0 V, from VSYS | **the memory** alone, with its lines' pull-ups — SD NAND or Able's card: a card in SPI mode may draw **up to 100 mA** (ATP's spec, §4.2), more than a load switch should carry | by its enable, driven by the nPM1300's GPIO1 over I2C — the processor has no pin left (`PINS.md`); off from a reset; on at a start, from ARM to the landing and while a file is open, off 5 s after |
+| regulator B, 3.0 V, from VSYS | **the memory** alone, with its lines' pull-ups — SD NAND or Able's card: a card in SPI mode may draw **up to 100 mA** (ATP's spec, §4.2), more than a load switch should carry | by its enable, on the processor's P2.03 (`PINS.md`); off from a reset, the regulator holding its enable low until the pin is driven; on at a start, from ARM to the landing and while a file is open, off 5 s after |
 | load switch 1, from regulator A | **the GNSS** (~15 mA acquiring, its Table 16) | off in on and, landed, between its tries (`GNSS_TRY_S`, `GNSS_EVERY_MIN`) — each try a cold start of 28 s; or the GNSS kept in software standby (120 nA at VCC) for a hot one of 1 s: to be tried |
 | load switch 2, from regulator A | the motion, field, pressure and air sensors, with the pull-ups of their two I2C buses | off in on, and landed unless the record goes on (`REC_LANDED`) |
 | the cell | on a JST SH, three pins — plus, NTC, minus — as Strelka's boards | the charge's end set for LiFePO4 |
@@ -51,8 +51,11 @@ At +22 dBm the LoRa module's 125 mA, the GNSS's 15 mA and the rest stay within r
 **The regulators** (TI TPS7A20, SBVS338H, its 5.3 to 5.5): input 1.6–6.0 V; 300 mA, limited at
 360 mA at the least; the output within ±1.5 %; at most 140 mV lost at 300 mA; 6.5 µA with no
 load, 0.07 µA disabled; the enable high above 0.9 V and low under 0.3 V, held low inside by
-500 kΩ; a disabled output discharged through 150 Ω; started in 750 µs, 1150 µs at most; 1 µF at
-the input and 1 µF at the output of each. **From the cell** the nPM1300 passes to VSYS through
+500 kΩ; a disabled output discharged through 150 Ω; started in 750 µs, 1150 µs at most. Each
+has 1 µF at its input, against the sheet's 0.47 µF effective at the least (5.3, note 2);
+regulator A 1 µF and 100 nF at its output; the memory's rail 1 µF and 100 nF at Able's slot,
+2.2 µF and 100 nF at Baker's SD NAND, whose reference design asks 2.2 µF (CSNP1GCR01-BOW
+V1.1, 6). **From the cell** the nPM1300 passes to VSYS through
 160 mΩ (PS v1.1, 6.2.12, RONCHARGER): at 3.10 V, where the firmware switches off, and a full
 300 mA the rail still stands above 2.9 V, and no part asks more than 2.8 V. **On the cable** the
 regulators lose 2 V: the card's 100 mA is 0.2 W in regulator B, some 33 °C over the board
@@ -80,9 +83,10 @@ field's 10 ms, the barometer's 2 ms (BMP585 DS003), the air's 1 ms (SHT4x V7.3).
 **The nPM1300 with its bucks unused** is wired as its specification's minimal configuration
 (PS v1.1, 9.3.3, figure 58): PVDD, VOUT1 and VOUT2 on VSYS, SW1 and SW2 open, PVSS1 and PVSS2 to
 ground, VSET1 and VSET2 to ground — under 100 Ω a buck is off from power-on, and the pins are
-not to float (6.3). 10 µF and 1 µF at VSYS, 1 µF at VBUS, 2.2 µF at the cell, 100 nF at VDDIO
-(its table 42). Its GPIO1 is an input pulled down from a reset and a logic output once the
-firmware sets it, at VDDIO's level (6.6).
+not to float (6.3). Its capacitors are the specification's (table 42): 1 µF at VBUS, 1 µF at
+VBUSOUT, 10 µF at VSYS, 2.2 µF at the cell, 100 nF at VDDIO — and 100 nF more at VBUS and at
+VSYS, as NIC-Strelka's boards. VBUSOUT feeds the processor's VBUS pin, 10 µF at that pin, as
+theirs. The nPM1300's GPIO pins that are not used are left open.
 
 **The charger never decides alone:** after a reset the nPM1300 does not charge until the firmware
 enables it, and its end is 3.60 V until set, the normal one and the warm one alike (nPM1300
