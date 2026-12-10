@@ -17,7 +17,7 @@ struct setting_def {
 	const char *const *words; /* a word's choices; its default is words[(int)def] */
 };
 
-#define SETTINGS_COUNT 41
+#define SETTINGS_COUNT 44
 #define TEXT_MAX 8
 
 struct settings {

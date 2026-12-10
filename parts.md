@@ -38,7 +38,7 @@ module **1.8–3.6 V**, the SD NAND 2.7–3.6 V — so one system rail of **3.0 
 |---|---|---|
 | BUCK1, 3.0 V | the processor, the LoRa module (asleep 1.62 µA, so left on); the inputs of both load switches | always on |
 | BUCK2, 3.0 V | **the memory** — SD NAND or Able's card: a card in SPI mode may draw **up to 100 mA** (ATP's spec, §4.2), more than a load switch should carry | off asleep, as in Strelka |
-| load switch 1 (as an LDO or a switch) | **the GNSS** (~15 mA acquiring, its Table 16) | off after the landing's fix, or the GNSS kept in software standby (120 nA at VCC) for a 1 s hot start against a 28 s cold one |
+| load switch 1 (as an LDO or a switch) | **the GNSS** (~15 mA acquiring, its Table 16) | off in on and, landed, between its tries (`GNSS_TRY_S`, `GNSS_EVERY_MIN`) — each try a cold start of 28 s; or the GNSS kept in software standby (120 nA at VCC) for a hot one of 1 s: to be tried |
 | load switch 2 | the motion, field, pressure and air sensors | off when landed |
 | the cell | on a JST SH, three pins — plus, NTC, minus — as Strelka's boards | the charge's end set for LiFePO4 |
 

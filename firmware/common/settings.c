@@ -38,6 +38,7 @@ const struct setting_def setting_defs[SETTINGS_COUNT] = {
 	N("APOGEE_M", 3, 1, 100, 1),
 	N("LAND_G", 3.0f, 1.1f, 100, 1),
 	N("LAND_STILL_S", 10, 2, 600, 1),
+	N("LAND_QUIET_S", 60, 10, 3600, 1),
 	W("HEIGHT_BY", 0, W_HEIGHT),
 	N("IDLE_OFF_MIN", 10, 1, 1440, 1),
 	N("SESSION_MAX_S", 0, 60, 86400, 1),
@@ -62,6 +63,8 @@ const struct setting_def setting_defs[SETTINGS_COUNT] = {
 	N("TABLE_RSSI", -40, -90, -20, 0),
 	W("BEACON_SECRET", 0, W_ONOFF),
 	W("GNSS_OFF", 0, W_ONOFF),
+	N("GNSS_TRY_S", 60, 10, 600, 0),
+	N("GNSS_EVERY_MIN", 60, 1, 1440, 1),
 	W("HEATER", 0, W_HEATER),
 	W("CELL", 0, W_CELL),
 };

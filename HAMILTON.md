@@ -16,11 +16,11 @@ the record (`RECORD.md`, `EVENT`) and the phase in every radio frame (`RADIO.md`
 | # | the state | what runs | what it records |
 |---|---|---|---|
 | — | **off** | nothing: the nPM1300's ship mode, as NIC-Strelka's — 370 nA (nPM1300 PS v1.1); no radio, no listening. Woken by a magnet held to the case (the Hall switch on its SHPHLD pin) or by the cable's 5 V | nothing |
-| 0 | **on** | awake, the sensors asleep; the radio listening all the time on channel B for ARM, TABLE_GET, LOG_GET, OFF (`RADIO.md`, *When a unit listens*) | nothing |
+| 0 | **on** | awake, the sensors asleep, the GNSS off; the radio listening all the time on channel B for ARM, TABLE_GET, LOG_GET, OFF (`RADIO.md`, *When a unit listens*) | nothing |
 | 1 | **ready** | the sensors, the GNSS; the live view if `LIVE_READY_HZ`; listening all the time | the ring: the last `PRE_S` seconds in RAM, or at `REC_READY` |
 | 2 | **climb** — the flight up to its top, or the whole flight if no top is looked for | everything; the live view, listening `LISTEN_MS` after each frame | at `REC_CLIMB`, the ring written first |
 | 3 | **descent** — after the top | everything; the live view, listening `LISTEN_MS` after each frame | at `REC_DESC` |
-| 4 | **landed** | the GNSS until a fix within `BEACON_ACC_M`, then off; the beacon, listening `LISTEN_MS` after each, the radio asleep between | at `REC_LANDED`, 0: the file closed |
+| 4 | **landed** | the GNSS for a try of `GNSS_TRY_S` — off sooner at a fix within `BEACON_ACC_M` — and again every `GNSS_EVERY_MIN`; the sensors asleep unless it records; the beacon, listening `LISTEN_MS` after each, the radio asleep between | at `REC_LANDED`, 0: the file closed |
 
 ## The changes
 
@@ -33,6 +33,7 @@ the record (`RECORD.md`, `EVENT`) and the phase in every radio frame (`RADIO.md`
 | ready | climb | **a launch:** the acceleration departs from 1 g by `LAUNCH_G` (any axis, any way — a rocket's motor, a plane's run, a hand's throw) for `LAUNCH_MS`, **then confirmed** by the height rising `LAUNCH_UP_M` within `LAUNCH_UP_S`; not confirmed, a bump: still ready. Or START | event 2 launched, **at the step the acceleration first departed** — found in the ring |
 | climb | descent | **the top:** the height `APOGEE_M` below its highest | event 3 apogee, at the highest point's step |
 | climb, descent | landed | **a landing:** the impact's spike over `LAND_G`, then still — the acceleration near 1 g, the pressure steady — for `LAND_STILL_S` | event 4 landed, at the spike's step (with no spike looked for, the stillness's first) |
+| climb, descent | landed | **a landing with no blow** — a tree, a soft fall: no spike come, still and the height steady for `LAND_QUIET_S`, the height known | event 4 landed, at the stillness's first step |
 | climb, descent | landed | STOP, `SESSION_MAX_S` reached, or the cell empty — the file closed in good order | event 4 landed |
 | ready | ready | `SESSION_MAX_S` with no launch: the session given up, the ring dropped | event 17 of the session's end |
 | landed | ready | ARM again — a new session, a new file | event 1 armed |
@@ -88,12 +89,17 @@ Belka and a Tiros are handled alike; one magnet, A, where Strelka's Belka has tw
   already used.
 
 **Finding,** in landed: the beacon every 5 s for `BEACON_FAST_MIN`, then every `BEACON_EVERY_S`;
-Ham's POWER and PING answered (`RADIO.md`); the sliding hour's account kept.
+Ham's POWER and PING answered (`RADIO.md`); the sliding hour's account kept. The beacon tells
+one place, the last fix within `BEACON_ACC_M`: a worse one is not written over it, so with the
+sky hidden on the ground the place told is the descent's last good one. The GNSS is not left
+running: a try at the landing, then one every `GNSS_EVERY_MIN` — a unit carried away tells its
+new place at the next try that sees the sky.
 
 **Every condition is a setting, and 0 switches it off**: a condition
 off is not looked for — `LAUNCH_UP_M 0` launches on the acceleration alone, `APOGEE_M 0` has no
-descent, `LAND_G 0` lands on stillness alone; all off, a flight starts by START and ends by STOP
-or the time. Nothing for rockets, nothing for planes: the same conditions, other numbers.
+descent, `LAND_G 0` lands on stillness alone, `LAND_QUIET_S 0` never without the spike; all off,
+a flight starts by START and ends by STOP or the time. Nothing for rockets, nothing for planes:
+the same conditions, other numbers.
 **The height** from `HEIGHT_BY`: the barometer, the GNSS, or either. **The times are back-dated**:
 the 3 s ring holds the moment the acceleration first departed, so the confirmation comes later
 and the launch's time is still the true one.

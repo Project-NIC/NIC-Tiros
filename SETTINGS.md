@@ -54,6 +54,7 @@ starts by START and ends by STOP or the time.
 | `APOGEE_M` | 3 | 0, 1–100 m | the top: the height this far below its highest |
 | `LAND_G` | 3.0 | 0, 1.1–100 g | the impact's spike … |
 | `LAND_STILL_S` | 10 | 0, 2–600 s | … then still this long: landed |
+| `LAND_QUIET_S` | 60 | 0, 10–3600 s | no spike come — a tree, a soft fall: still and the height steady this long: landed; 0 never |
 | `HEIGHT_BY` | baro | baro, gnss, either | where the height comes from |
 | `IDLE_OFF_MIN` | 10 | 0, 1–1440 min | awake and not ready, nothing heard this long: off (the ship mode); 0 never |
 | `SESSION_MAX_S` | 0 | 0, 60–86 400 s | a session's longest time, 0 none |
@@ -87,7 +88,9 @@ starts by START and ends by STOP or the time.
 
 | name | default | range | what |
 |---|---|---|---|
-| `GNSS_OFF` | on | on, off | the GNSS off once a fix within `BEACON_ACC_M` is had after the landing |
+| `GNSS_OFF` | on | on, off | landed, the GNSS off but for its tries (the two below); off: it stays on |
+| `GNSS_TRY_S` | 60 | 10–600 s | a try: the GNSS on this long from the landing, off sooner at a fix within `BEACON_ACC_M` |
+| `GNSS_EVERY_MIN` | 60 | 0, 1–1440 min | a try again this often while landed — a unit carried away tells its new place; 0 never |
 | `HEATER` | auto | auto, off | the humidity sensor's heater against dew |
 | `CELL` | lfp | lfp, lipo | the cell's kind — the charge's end set by it (3.50 V / 4.10 V); never guessed |
 

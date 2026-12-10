@@ -212,7 +212,7 @@ TABLE_GET, the unit sends its own the same way.
 | 12–… | the text, up to 200 B | `NAME value` lines, as `PARAMS.TXT` — never the password, which is not a setting |
 | last 4 | the tag | AES-CCM |
 
-The 41 settings of today are some 540 B by default: three pieces, some 0.5 s at SF7/250; a hundred
+The 44 settings of today are some 590 B by default: three pieces, some 0.5 s at SF7/250; a hundred
 some 1.5 kB, eight pieces.
 
 ## 6 A piece of the boot log — a unit to the Ham that asked, up to 208 B, channel B

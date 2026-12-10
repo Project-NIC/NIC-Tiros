@@ -91,6 +91,11 @@ for tx in p.TX_DBM:
     for unit, mah in p.CELL_MAH.items():
         out("energy", f"landed, beacon/min at +{tx} dBm, {unit} {mah} mAh",
             f"{avg_ua:.0f} µA average → {mah*1000/avg_ua/24:.0f} days")
+    if tx == 14:    # … and with the GNSS's tries, each its full time, acquiring
+        try_ua = avg_ua + p.GNSS_ACQ_MA * 1000 * p.GNSS_TRY_S / (p.GNSS_EVERY_MIN * 60)
+        for unit, mah in p.CELL_MAH.items():
+            out("energy", f"landed, the same and a GNSS try of {p.GNSS_TRY_S} s every {p.GNSS_EVERY_MIN} min, {unit} {mah} mAh",
+                f"{try_ua:.0f} µA average → {mah*1000/try_ua/24:.0f} days")
 sleep_ua = p.MCU_SLEEP_UA + p.PMIC_QUIESCENT_UA + p.RADIO_SLEEP_UA
 out("energy", "on, asleep between packets", f"{sleep_ua:.1f} µA → Baker's cell lasts {p.CELL_MAH['Baker']*1000/sleep_ua/24/365:.1f} years")
 off_ua = p.SHIP_UA + p.HALL_UA

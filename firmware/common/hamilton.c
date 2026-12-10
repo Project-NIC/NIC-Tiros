@@ -138,6 +138,7 @@ enum ham_state ham_tick(struct hamilton *h, const struct settings *s, const stru
 	case ST_CLIMB:
 	case ST_DESCENT: {
 		float apo = S(s, "APOGEE_M"), lg = S(s, "LAND_G"), still_s = S(s, "LAND_STILL_S");
+		float quiet_s = S(s, "LAND_QUIET_S");
 		float smax = S(s, "SESSION_MAX_S");
 
 		if (in->command == CMD_STOP || in->cell_empty ||
@@ -164,8 +165,12 @@ enum ham_state ham_tick(struct hamilton *h, const struct settings *s, const stru
 			}
 			break;
 		}
-		if (still_s <= 0 || (lg > 0 && !h->spiked)) {
-			break;           /* no stillness looked for, or the spike not yet come */
+		/* the spike come, or none looked for: still for LAND_STILL_S. No spike — a tree, a soft
+		 * fall: still and the height steady for LAND_QUIET_S, the height known. */
+		int blow = lg <= 0 || h->spiked;
+		float need_s = blow ? still_s : quiet_s;
+		if (need_s <= 0 || (!blow && isnan(in->height_m))) {
+			break;           /* no stillness looked for, or neither the spike nor the quiet */
 		}
 		int steady = isnan(in->height_m) || !h->still ||
 			     fabsf(in->height_m - h->still_ref_m) <= STEADY_M;
@@ -174,8 +179,8 @@ enum ham_state ham_tick(struct hamilton *h, const struct settings *s, const stru
 				h->still = 1;
 				h->still_since = t;
 				h->still_ref_m = in->height_m;
-			} else if (t - h->still_since >= (uint32_t)(still_s * 1000.0f)) {
-				to_landed(h, o, lg > 0 ? h->spike_t : h->still_since);
+			} else if (t - h->still_since >= (uint32_t)(need_s * 1000.0f)) {
+				to_landed(h, o, lg > 0 && h->spiked ? h->spike_t : h->still_since);
 			}
 		} else {
 			h->still = 0;

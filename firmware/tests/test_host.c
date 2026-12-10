@@ -363,6 +363,45 @@ static void test_bump(void)
 	CHECK(!launched && h.state == ST_READY);
 }
 
+/* A landing with no blow: a rocket caught in a tree hangs still at 8 m — landed after
+ * LAND_QUIET_S, not before; with LAND_QUIET_S 0, or the height not known, never. */
+static int quiet_run(const char *tab, int height_known, uint32_t *landed_ms)
+{
+	struct settings s;
+	struct hamilton h;
+	struct ham_out o;
+	int bad;
+
+	settings_defaults(&s);
+	if (tab && settings_take(&s, tab, strlen(tab), &bad) != TABLE_TAKEN) {
+		return -100;
+	}
+	ham_init(&h, 0);
+	*landed_ms = 0;
+	for (uint32_t ms = 0; ms < 200000; ms++) {
+		float t = ms / 1000.0f - 5.0f;                       /* started at 5 s, 3 s of motor */
+		float acc = t > 0 && t < 3 ? 6.0f : t >= 3 && t < 8 ? 0.0f : 1.0f;
+		float hgt = t <= 0 ? 0 : t < 8 ? 15.0f * t : t < 30 ? 120.0f - 5.09f * (t - 8) : 8.0f;
+		struct ham_input in = { ms, acc, height_known ? hgt : NAN, ms == 10 ? CMD_ARM : ms == 5000 && !height_known ? CMD_START : 0, 0, 0 };
+		ham_tick(&h, &s, &in, &o);
+		if (o.event == EV_LANDED && !*landed_ms) {
+			*landed_ms = ms;
+		}
+	}
+	return h.state;
+}
+
+static void test_quiet(void)
+{
+	uint32_t at;
+
+	CHECK(quiet_run(NULL, 1, &at) == ST_LANDED);
+	printf("  a tree: hung still from 35.0 s, landed told at %.1f s\n", at / 1000.0);
+	CHECK(at >= 94500 && at <= 95500);                   /* LAND_QUIET_S, 60 s, after the stillness began */
+	CHECK(quiet_run("LAND_QUIET_S 0\n", 1, &at) == ST_DESCENT && !at);
+	CHECK(quiet_run(NULL, 0, &at) != ST_LANDED && !at);
+}
+
 static void test_all_off(void)
 {
 	struct settings s;
@@ -568,6 +607,7 @@ int main(void)
 	test_rocket();
 	test_plane();
 	test_bump();
+	test_quiet();
 	test_all_off();
 	test_idle_off();
 	test_airtime();

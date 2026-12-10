@@ -79,6 +79,8 @@ GNSS_ACQ_MA = 13 + 2.4      # acquisition, GPS+GAL+BDS (the default), VCC + V_IO
 GNSS_TRACK_MA = 10 + 2.4    # continuous tracking, the same (Table 16)
 GNSS_TTFF_COLD_S = 28       # §1.2, Table 2, the default constellations
 GNSS_TTFF_HOT_S = 1
+GNSS_TRY_S = 60             # landed: a try this long (SETTINGS.md) …
+GNSS_EVERY_MIN = 60         # … this often
 PAD_WAIT_MIN = 30           # a wait on the pad — an assumption, not a requirement
 DESCENT_MIN = 2             # parachute from some hundreds of metres at 4–5 m/s (the design's notes)
 
