@@ -52,15 +52,17 @@ the firmware has started and set the end by `CELL`: 3.50 V, or 4.10 V for `CELL 
 that setting given wrongly to a LiFePO4 cell is the one way to overcharge it.
 
 **A cell run flat:** on the cable the unit runs whatever the cell's state — the cable's 5 V
-feeds the system (nPM1300 PS v1.1, 6.1) — so it starts, shows its disk and charges. Under 2.9 V
-the cell is charged at a tenth of the current, 10 mA here, for 10 min at most; not above 2.9 V
-by then, the charger stops with an error, cleared by taking the cable out and putting it in
-again (6.2.4, 6.2.7, 6.2.12). The firmware switches the unit off under 3.10 V held 10 s
+feeds the system (nPM1300 PS v1.1, 6.1) — so it starts, shows its disk and charges. Between
+2.1 and 2.9 V the cell is charged at a tenth of the current, 10 mA here, for 10 min at most; not
+above 2.9 V by then, the charger stops with an error, cleared by taking the cable out and putting
+it in again (6.2.4, 6.2.7, 6.2.12). Under 2.1 V, its lowest for charging, the charger does not
+charge and reports the cell low (6.2.12, VBATLOW; BCHGERRREASON); the SDK's driver can allow it
+(`vbatlow-charge-enable`), not set here. The firmware switches the unit off under 3.10 V held 10 s
 (`HAMILTON.md`, *The cell empty*), and off it draws some 2 µA (`calc/out/numbers.md`): a unit
 left empty for months may still run its cell down past repair — the cell is then changed, on its
 connector. **Open:** the nPM1300 has no under-voltage cut-off of its own and counts on the
 cell's protection (6.2.2); whether the cells chosen carry one, and the voltage below which each
-is harmed, are not read in their sheets yet.
+is harmed, are not read in their sheets yet; with them, whether charging under 2.1 V is allowed.
 
 ## Order numbers — for drawing in EasyEDA
 
