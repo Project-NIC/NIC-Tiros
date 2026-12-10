@@ -40,7 +40,7 @@ the ship mode, the gauge and the light, and switches two rails by its **two load
 | rail | feeds | switched |
 |---|---|---|
 | regulator A, 3.0 V, from VSYS | the processor, the LoRa module (asleep 1.62 µA, so left on), the nPM1300's VDDIO; the inputs of both load switches | always on — its enable on VSYS |
-| regulator B, 3.0 V, from VSYS | **the memory** alone, with its lines' pull-ups — SD NAND or Able's card: a card in SPI mode may draw **up to 100 mA** (ATP's spec, §4.2), more than a load switch should carry | by its enable, driven by the nPM1300's GPIO1 over I2C — the processor has no pin left (`PINS.md`); off from a reset until the firmware switches it on |
+| regulator B, 3.0 V, from VSYS | **the memory** alone, with its lines' pull-ups — SD NAND or Able's card: a card in SPI mode may draw **up to 100 mA** (ATP's spec, §4.2), more than a load switch should carry | by its enable, driven by the nPM1300's GPIO1 over I2C — the processor has no pin left (`PINS.md`); off from a reset; on at a start, from ARM to the landing and while a file is open, off 5 s after |
 | load switch 1, from regulator A | **the GNSS** (~15 mA acquiring, its Table 16) | off in on and, landed, between its tries (`GNSS_TRY_S`, `GNSS_EVERY_MIN`) — each try a cold start of 28 s; or the GNSS kept in software standby (120 nA at VCC) for a hot one of 1 s: to be tried |
 | load switch 2, from regulator A | the motion, field, pressure and air sensors, with the pull-ups of their two I2C buses | off in on, and landed unless the record goes on (`REC_LANDED`) |
 | the cell | on a JST SH, three pins — plus, NTC, minus — as Strelka's boards | the charge's end set for LiFePO4 |
@@ -63,6 +63,12 @@ line stands above the supply of the part it goes to while both are on. With a ra
 processor's lines to its parts are held low or let go, never high, and the pull-ups hang on the
 part's own switched rail — the two I2C buses' on load switch 2's output, the memory's on
 regulator B's.
+
+**The memory's regulator off:** the file system and the card are let go first, then the bus's
+pins and the chip select, then the regulator; 10 ms are left for its rail to fall, and on again
+the card is begun anew, 5 ms after the regulator — its start and a millisecond of steady supply
+— and the file system mounted. A card that does not start is asked once at an arming, not again
+in the flight.
 
 **A load switch off** pulls its rail down through 2 kΩ; **on**, the rail rises under the
 switch's soft start, 1.8 ms into 10 µF (nPM1300 PS v1.1, 6.4.1). The field sensor wants its
