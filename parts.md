@@ -42,7 +42,7 @@ the ship mode, the gauge and the light, and switches two rails by its **two load
 | regulator A, 3.0 V, from VSYS | the processor, the LoRa module (asleep 1.62 µA, so left on), the nPM1300's VDDIO; the inputs of both load switches | always on — its enable on VSYS |
 | regulator B, 3.0 V, from VSYS | **the memory** alone, with its lines' pull-ups — SD NAND or Able's card: a card in SPI mode may draw **up to 100 mA** (ATP's spec, §4.2), more than a load switch should carry | by its enable, driven by the nPM1300's GPIO1 over I2C — the processor has no pin left (`PINS.md`); off from a reset until the firmware switches it on |
 | load switch 1, from regulator A | **the GNSS** (~15 mA acquiring, its Table 16) | off in on and, landed, between its tries (`GNSS_TRY_S`, `GNSS_EVERY_MIN`) — each try a cold start of 28 s; or the GNSS kept in software standby (120 nA at VCC) for a hot one of 1 s: to be tried |
-| load switch 2, from regulator A | the motion, field, pressure and air sensors, with the pull-ups of their two I2C buses | off when landed |
+| load switch 2, from regulator A | the motion, field, pressure and air sensors, with the pull-ups of their two I2C buses | off in on, and landed unless the record goes on (`REC_LANDED`) |
 | the cell | on a JST SH, three pins — plus, NTC, minus — as Strelka's boards | the charge's end set for LiFePO4 |
 
 At +22 dBm the LoRa module's 125 mA, the GNSS's 15 mA and the rest stay within regulator A's
@@ -63,6 +63,13 @@ line stands above the supply of the part it goes to while both are on. With a ra
 processor's lines to its parts are held low or let go, never high, and the pull-ups hang on the
 part's own switched rail — the two I2C buses' on load switch 2's output, the memory's on
 regulator B's.
+
+**A load switch off** pulls its rail down through 2 kΩ; **on**, the rail rises under the
+switch's soft start, 1.8 ms into 10 µF (nPM1300 PS v1.1, 6.4.1). The field sensor wants its
+supply risen within 5 ms (MMC5983MA Rev A, *Supply Voltage Rise Time*), so the capacitors on the
+sensors' rail stay about that size. From the rail on the firmware waits 45 ms before a word to
+the sensors: the motion sensor's 40 ms from power to valid data (DS14623 Rev 3, table 4), the
+field's 10 ms, the barometer's 2 ms (BMP585 DS003), the air's 1 ms (SHT4x V7.3).
 
 **The nPM1300 with its bucks unused** is wired as its specification's minimal configuration
 (PS v1.1, 9.3.3, figure 58): PVDD, VOUT1 and VOUT2 on VSYS, SW1 and SW2 open, PVSS1 and PVSS2 to

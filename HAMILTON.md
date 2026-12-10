@@ -16,11 +16,11 @@ the record (`RECORD.md`, `EVENT`) and the phase in every radio frame (`RADIO.md`
 | # | the state | what runs | what it records |
 |---|---|---|---|
 | — | **off** | nothing: the nPM1300's ship mode, as NIC-Strelka's — 370 nA (nPM1300 PS v1.1); no radio, no listening. Woken by a magnet held to the case (the Hall switch on its SHPHLD pin) or by the cable's 5 V | nothing |
-| 0 | **on** | awake, the sensors asleep, the GNSS off; the radio listening all the time on channel B for ARM, TABLE_GET, LOG_GET, OFF (`RADIO.md`, *When a unit listens*) | nothing |
+| 0 | **on** | awake, the sensors and the GNSS off; the radio listening all the time on channel B for ARM, TABLE_GET, LOG_GET, OFF (`RADIO.md`, *When a unit listens*) | nothing |
 | 1 | **ready** | the sensors, the GNSS; the live view if `LIVE_READY_HZ`; listening all the time | the ring: the last `PRE_S` seconds in RAM, or at `REC_READY` |
 | 2 | **climb** — the flight up to its top, or the whole flight if no top is looked for | everything; the live view, listening `LISTEN_MS` after each frame | at `REC_CLIMB`, the ring written first |
 | 3 | **descent** — after the top | everything; the live view, listening `LISTEN_MS` after each frame | at `REC_DESC` |
-| 4 | **landed** | the GNSS for a try of `GNSS_TRY_S` — off sooner at a fix within `BEACON_ACC_M` — and again every `GNSS_EVERY_MIN`; the sensors asleep unless it records; the beacon, listening `LISTEN_MS` after each, the radio asleep between | at `REC_LANDED`, 0: the file closed |
+| 4 | **landed** | the GNSS for a try of `GNSS_TRY_S` — off sooner at a fix within `BEACON_ACC_M` — and again every `GNSS_EVERY_MIN`; the sensors off unless it records; the beacon, listening `LISTEN_MS` after each, the radio asleep between | at `REC_LANDED`, 0: the file closed |
 
 ## The changes
 
