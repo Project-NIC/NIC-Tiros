@@ -86,7 +86,7 @@ ground, VSET1 and VSET2 to ground — under 100 Ω a buck is off from power-on, 
 not to float (6.3). Its capacitors are the specification's (table 42): 1 µF at VBUS, 1 µF at
 VBUSOUT, 10 µF at VSYS, 2.2 µF at the cell, 100 nF at VDDIO — and 100 nF more at VBUS and at
 VSYS, as NIC-Strelka's boards. VBUSOUT feeds the processor's VBUS pin, 10 µF at that pin, as
-theirs. The nPM1300's GPIO pins that are not used are left open.
+theirs. Its GPIO0 is the interrupt to the processor (`PINS.md`); GPIO1 to GPIO4 are left open.
 
 **The charger never decides alone:** after a reset the nPM1300 does not charge until the firmware
 enables it, and its end is 3.60 V until set, the normal one and the warm one alike (nPM1300

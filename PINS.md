@@ -35,7 +35,7 @@ P0. **To check against Nordic's QFN52 reference layout** before the board is dra
 | P1.20, P1.21 | 48, 49 | the 32.768 kHz crystal | XL1, XL2 |
 | P0.06 · clock | 27 | power SCL | I2C30, the nPM1300 alone |
 | P0.07 · clock | 28 | power SDA | I2C30 |
-| P0.08 | 29 | the nPM1300's interrupt | in, GPIOTE30 |
+| P0.08 | 29 | the nPM1300's interrupt, from its GPIO0 | in, GPIOTE30 |
 | P0.09 | 30 | pressure INT | in |
 | P0.03 · clock | 25 | field INT | in |
 | P0.04 · clock | 26 | LoRa RF_SW — the module's pin 1, high to receive, low to send (as Seeed's kit drives it) | out |
