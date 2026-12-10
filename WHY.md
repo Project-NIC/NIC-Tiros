@@ -127,6 +127,9 @@ system output instead, TI TPS7A2030, and the bucks and their two coils are left 
 - **What it costs:** 6.5 µA more while the unit is on; nothing in efficiency on a LiFePO4 cell,
   which stands a few tenths of a volt over 3.0 V, and some tenth on a lithium-polymer one; on
   the cable 2 V lost as heat in the regulators, 0.2 W with a card writing.
-- **A buck as a switch,** set aside: its input is on the cell's and the cable's side, so
-  passing it through would put the cell's voltage or 5 V on the rail; making 3.0 V of it needs
-  the coil and is the buck again.
+- **A buck as a switch,** set aside. Fed as the specification draws it, from the cell's and
+  the cable's side, it would pass the cell's voltage or 5 V to the rail. Fed from behind a
+  regulator it would stand in dropout, its upper transistor on, and lose 100 mV at 1 mA and some
+  300 mV at 200 mA (PS v1.1, 6.3.6 and figure 35): the memory's 100 mA would be left near 2.8 V,
+  the SD NAND's least being 2.7 V. The specification gives a buck no input but VSYS, and its
+  output goes through the coil either way.
