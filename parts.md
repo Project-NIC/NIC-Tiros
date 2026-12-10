@@ -9,7 +9,8 @@ sheet is not read. No pins here ([`PINS.md`](PINS.md)).
 | block | part | package | meets | sheet |
 |---|---|---|---|---|
 | processor | **Nordic nRF54LM20A** | QFN52, 6 × 6 mm | USB high-speed for the readout; sleep 4.3 µA with all RAM; 7 serial interfaces, 10 clock pins for the buses; −40 to +85 °C | read |
-| power | **Nordic nPM1300** | QFN32, 5 × 5 mm | charging from the contact's 5 V (USB or any), 32–800 mA; dynamic power path (a weak source taken as it comes); the rails, the cell's gauge, LEDs, load switches; IQ 0.8 µA | read |
+| power | **Nordic nPM1300** | QFN32, 5 × 5 mm | charging from the contact's 5 V (USB or any), 32–800 mA; dynamic power path (a weak source taken as it comes); the cell's gauge, LEDs, two load switches; **its two bucks not used**; IQ 0.8 µA | read |
+| the 3.0 V | two **TI TPS7A2030** (TPS7A2030PDQNR), linear regulators | X2SON, 1 × 1 mm | 300 mA each; 3.0 V ±1.5 %; at most 140 mV lost at 300 mA; 6.5 µA with no load, 0.07 µA disabled; input 1.6–6.0 V, so the cable's 5 V taken | read |
 | wake | **TI DRV5032ZE** (as NIC-Strelka's), or the AJ at 9.5 mT for a weaker magnet — a Hall switch, open-drain, on the nPM1300's SHPHLD | SOT-23 / X2SON | a magnet held to the sealed case wakes the unit from the ship mode (370 nA); 1.6 µA typical at 3 V, 20 Hz; no glass to break — a reed (Coto CT05, 100 G) weighed, `WHY.md` | read (NIC-Strelka's sheet) |
 | contact | **M8, D-coded, four poles** (IEC 61076-2-104), a panel socket, **male on the unit** — Baker and Able alike, one cable | Ø 8 mm thread; some Ø 10–13 mm over its nut, 15–20 mm deep with its solder cups | USB 2.0 (VBUS, D+, D−, GND) and any 5 V; IP67 mated, capped when not; screwed on; soldered from inside and potted | **all plastic** — body and coupling nut; the pins **brass, gold-plated** or otherwise finished, **no iron or steel** beside the magnetometer (the nickel under the gold a few µm); to be found among the makers' parts |
 | motion | **ST LSM6DSV320X** | LGA-14 | ±16 g and ±320 g at once, gyro ±4000 °/s, to 7.68 kHz, FIFO 4.5 KB; 0.8 mA | read |
@@ -27,23 +28,48 @@ sheet is not read. No pins here ([`PINS.md`](PINS.md)).
 | cell, Baker | **LiFePO4, a cylindrical 10440** — (Ø 10 × 44 mm, AAA-sized, some 200 mAh as sellers give it), a steel can that bears the shocks better than a pouch; a narrow pouch if one is offered (LTOPOW's list has none under 25 mm wide) | — | Baker's energy (`calc/`); its steel can a soft-iron mass, kept from the magnetometer and calibrated | **to choose**, its sheet to read |
 | clocks | a 32 MHz crystal (the nRF54LM20 needs it), a 32.768 kHz one | 2016, 2012 | the radio's clock; the time between GNSS fixes | read — below |
 
-## The power tree — proposed, as NIC-Strelka's Belka's and Kryska's
+## The power tree — proposed
 
-From the sheets: the nPM1300 has **two 200 mA bucks** and **two load switches of 100 mA (or 50 mA
-LDOs)**, each switched by the processor over I2C or by the nPM1300's GPIOs (its PS v1.1); the
-magnetometer needs **2.8–3.6 V** (MMC5983MA, its specifications), the GNSS **1.76–3.6 V**, the LoRa
-module **1.8–3.6 V**, the SD NAND 2.7–3.6 V — so one system rail of **3.0 V**.
+The nPM1300 charges the cell, puts the cable's 5 V or the cell on its system output VSYS, keeps
+the ship mode, the gauge and the light, and switches two rails by its **two load switches of
+100 mA** (its PS v1.1, 6.4). **Its two bucks are not used and no coil stands beside it:** the
+3.0 V is made from VSYS by **two linear regulators, TI TPS7A2030**. The magnetometer needs
+**2.8–3.6 V** (MMC5983MA, its specifications), the GNSS **1.76–3.6 V**, the LoRa module
+**1.8–3.6 V**, the SD NAND 2.7–3.6 V — so one voltage, **3.0 V**, on every rail.
 
 | rail | feeds | switched |
 |---|---|---|
-| BUCK1, 3.0 V | the processor, the LoRa module (asleep 1.62 µA, so left on); the inputs of both load switches | always on |
-| BUCK2, 3.0 V | **the memory** — SD NAND or Able's card: a card in SPI mode may draw **up to 100 mA** (ATP's spec, §4.2), more than a load switch should carry | off asleep, as in Strelka |
-| load switch 1 (as an LDO or a switch) | **the GNSS** (~15 mA acquiring, its Table 16) | off in on and, landed, between its tries (`GNSS_TRY_S`, `GNSS_EVERY_MIN`) — each try a cold start of 28 s; or the GNSS kept in software standby (120 nA at VCC) for a hot one of 1 s: to be tried |
-| load switch 2 | the motion, field, pressure and air sensors | off when landed |
+| regulator A, 3.0 V, from VSYS | the processor, the LoRa module (asleep 1.62 µA, so left on), the nPM1300's VDDIO; the inputs of both load switches | always on — its enable on VSYS |
+| regulator B, 3.0 V, from VSYS | **the memory** alone, with its lines' pull-ups — SD NAND or Able's card: a card in SPI mode may draw **up to 100 mA** (ATP's spec, §4.2), more than a load switch should carry | by its enable, driven by the nPM1300's GPIO1 over I2C — the processor has no pin left (`PINS.md`); off from a reset until the firmware switches it on |
+| load switch 1, from regulator A | **the GNSS** (~15 mA acquiring, its Table 16) | off in on and, landed, between its tries (`GNSS_TRY_S`, `GNSS_EVERY_MIN`) — each try a cold start of 28 s; or the GNSS kept in software standby (120 nA at VCC) for a hot one of 1 s: to be tried |
+| load switch 2, from regulator A | the motion, field, pressure and air sensors, with the pull-ups of their two I2C buses | off when landed |
 | the cell | on a JST SH, three pins — plus, NTC, minus — as Strelka's boards | the charge's end set for LiFePO4 |
 
-At +22 dBm the LoRa module's 125 mA and the rest share BUCK1's 200 mA; at +14 dBm (45 mA) with
-room.
+At +22 dBm the LoRa module's 125 mA, the GNSS's 15 mA and the rest stay within regulator A's
+300 mA; the memory's 100 mA is regulator B's alone.
+
+**The regulators** (TI TPS7A20, SBVS338H, its 5.3 to 5.5): input 1.6–6.0 V; 300 mA, limited at
+360 mA at the least; the output within ±1.5 %; at most 140 mV lost at 300 mA; 6.5 µA with no
+load, 0.07 µA disabled; the enable high above 0.9 V and low under 0.3 V, held low inside by
+500 kΩ; a disabled output discharged through 150 Ω; started in 750 µs, 1150 µs at most; 1 µF at
+the input and 1 µF at the output of each. **From the cell** the nPM1300 passes to VSYS through
+160 mΩ (PS v1.1, 6.2.12, RONCHARGER): at 3.10 V, where the firmware switches off, and a full
+300 mA the rail still stands above 2.9 V, and no part asks more than 2.8 V. **On the cable** the
+regulators lose 2 V: the card's 100 mA is 0.2 W in regulator B, some 33 °C over the board
+(166.1 °C/W, its 5.4), a +22 dBm frame's 125 mA 0.25 W in regulator A while the frame lasts.
+
+**No part is fed through its lines:** every rail is 3.0 V from the same kind of regulator, so no
+line stands above the supply of the part it goes to while both are on. With a rail off, the
+processor's lines to its parts are held low or let go, never high, and the pull-ups hang on the
+part's own switched rail — the two I2C buses' on load switch 2's output, the memory's on
+regulator B's.
+
+**The nPM1300 with its bucks unused** is wired as its specification's minimal configuration
+(PS v1.1, 9.3.3, figure 58): PVDD, VOUT1 and VOUT2 on VSYS, SW1 and SW2 open, PVSS1 and PVSS2 to
+ground, VSET1 and VSET2 to ground — under 100 Ω a buck is off from power-on, and the pins are
+not to float (6.3). 10 µF and 1 µF at VSYS, 1 µF at VBUS, 2.2 µF at the cell, 100 nF at VDDIO
+(its table 42). Its GPIO1 is an input pulled down from a reset and a logic output once the
+firmware sets it, at VDDIO's level (6.6).
 
 **The charger never decides alone:** after a reset the nPM1300 does not charge until the firmware
 enables it, and its end is 3.60 V until set, the normal one and the warm one alike (nPM1300
@@ -87,7 +113,7 @@ ones in parallel, a capacitor chosen by what it keeps at its working voltage (St
 | contact | **M8 D-coded four-pole male panel socket, all plastic, brass gold-plated pins** — the maker's part to be found against that | the chosen maker's | panel-mounted and hand-wired, not placed by JLCPCB |
 | GNSS socket | a U.FL receptacle (Hirose U.FL-R-SMT-1 or its LCSC equal) | — | in EasyEDA |
 | cell | **JST SM03B-SRSS-TB** (SH, 3 pins, side entry) | NIC-Strelka's boards | its LCSC equal, as there |
-| coils for the bucks | as Strelka's: the MLP2016 power inductor | NIC-Strelka's boards | as there |
+| the 3.0 V regulators, two | **TI TPS7A2030PDQNR** (X2SON-4, 1 × 1 mm) | TI SBVS338H | Strelka's code, in its pages |
 | crystal 32 MHz | SMD **2016**, **CL 8 pF**, total tolerance **±40 ppm** | the nRF54LM20 datasheet v1.0, §10.3, the reference BOM (X1) | in EasyEDA |
 | crystal 32.768 kHz | SMD **2012**, **CL 9 pF**, total tolerance **±20 ppm** | the same (X2) | in EasyEDA |
 | the processor's own DC/DC coil | **4.7 µH** as the reference asks (its L1: 0603, 120 mA, 0.65 Ω) — **in a larger case, lower DC resistance** (the least voltage lost), e.g. 0805–1008 or the MLP2016 class | the same (L1) | in EasyEDA |

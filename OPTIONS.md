@@ -19,8 +19,9 @@ in [`parts.md`](parts.md), the sums in [`calc/`](calc/), the reasons in [`WHY.md
 
 ## Power
 - ✔ Nordic nPM1300; off is its ship mode, woken by a magnet on a Hall switch (as NIC-Strelka's);
-  charged through the one sealed contact — USB or any 5 V. Its rails: BUCK1 the
-  processor and LoRa, BUCK2 the memory, one load switch the GNSS, the other the sensors.
+  charged through the one sealed contact — USB or any 5 V. Its bucks not used: the 3.0 V from
+  two linear regulators, TI TPS7A2030 — one always on for the processor and LoRa, one with an
+  enable for the memory; of the nPM1300's load switches one the GNSS, the other the sensors.
 - ○ a solar add-on module on the same 5 V (an MPPT current source capped at 5.1 V).
 - ✗ the nPM1304 (hardly at JLCPCB); a panel straight on the input (cut off above 5.5 V); a
   supercapacitor (a hundredth of the energy).

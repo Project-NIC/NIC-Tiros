@@ -107,3 +107,26 @@ blinked the light orange. All of it is out:
 **What holds:** a unit is found by its position over the radio, by Ham's arrow and by the
 signal's strength; its light shows its state and nothing else. Sound and a flash for the last
 metres are the work of a separate device tied to the model, none of the unit's.
+
+## The nPM1300's bucks set aside: two linear regulators
+
+The 3.0 V was to come from the nPM1300's two bucks. It comes from two linear regulators on its
+system output instead, TI TPS7A2030, and the bucks and their two coils are left out
+(`parts.md`, *The power tree*).
+
+- **The voltage is the same on every rail:** a regulator holds its output within ±1.5 %, a buck
+  of the nPM1300 within ±5 % with 50 mV of ripple in its saving mode, or 5 mV in the quiet mode
+  that costs more current (PS v1.1, 6.3.6). Rails that differ feed a part through its lines.
+- **Less is lost near the cell's end:** at most 140 mV at 300 mA, less at the currents drawn
+  here, so the rail holds further down the cell.
+- **More current in one place:** 300 mA a regulator against a buck's 200 mA, which the LoRa
+  module's 125 mA at +22 dBm shared with everything else.
+- **Two coils fewer** and one switching source fewer beside the magnetometer and the radios'
+  inputs — the processor's own converter and its coil stay; two parts of 1 × 1 mm in the
+  coils' place.
+- **What it costs:** 6.5 µA more while the unit is on; nothing in efficiency on a LiFePO4 cell,
+  which stands a few tenths of a volt over 3.0 V, and some tenth on a lithium-polymer one; on
+  the cable 2 V lost as heat in the regulators, 0.2 W with a card writing.
+- **A buck as a switch,** set aside: its input is on the cell's and the cable's side, so
+  passing it through would put the cell's voltage or 5 V on the rail; making 3.0 V of it needs
+  the coil and is the buck again.

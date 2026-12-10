@@ -85,9 +85,10 @@ for d in p.DISTANCE_M + (200,):
         f"1M {m['LE 1 Mbit/s']:.0f} dB; lying in grass Coded {m['LE Coded 125 kbit/s']-p.BLE_GROUND_LOSS_DB:.0f} dB")
 
 # energy when landed
+asleep_ua = p.MCU_SLEEP_UA + p.PMIC_QUIESCENT_UA + p.RADIO_SLEEP_UA + p.LDO_ON_UA + p.LDO_OFF_UA
 for tx in p.TX_DBM:
     per_beacon_mas = p.LORA_TX_MA[tx] * t12 + p.LORA_RX_MA * p.LISTEN_S
-    avg_ua = (p.MCU_SLEEP_UA + p.PMIC_QUIESCENT_UA + p.RADIO_SLEEP_UA) + per_beacon_mas * 1000 / p.BEACON_EVERY_S
+    avg_ua = asleep_ua + per_beacon_mas * 1000 / p.BEACON_EVERY_S
     for unit, mah in p.CELL_MAH.items():
         out("energy", f"landed, beacon/min at +{tx} dBm, {unit} {mah} mAh",
             f"{avg_ua:.0f} µA average → {mah*1000/avg_ua/24:.0f} days")
@@ -96,7 +97,7 @@ for tx in p.TX_DBM:
         for unit, mah in p.CELL_MAH.items():
             out("energy", f"landed, the same and a GNSS try of {p.GNSS_TRY_S} s every {p.GNSS_EVERY_MIN} min, {unit} {mah} mAh",
                 f"{try_ua:.0f} µA average → {mah*1000/try_ua/24:.0f} days")
-sleep_ua = p.MCU_SLEEP_UA + p.PMIC_QUIESCENT_UA + p.RADIO_SLEEP_UA
+sleep_ua = asleep_ua
 out("energy", "on, asleep between packets", f"{sleep_ua:.1f} µA → Baker's cell lasts {p.CELL_MAH['Baker']*1000/sleep_ua/24/365:.1f} years")
 off_ua = p.SHIP_UA + p.HALL_UA
 out("energy", "off: the ship mode and the Hall switch", f"{off_ua:.2f} µA → Baker's cell lasts {p.CELL_MAH['Baker']*1000/off_ua/24/365:.0f} years, its own self-discharge apart")

@@ -52,6 +52,8 @@ MARGIN_DB = 10
 # --- energy -----------------------------------------------------------------------------------
 MCU_SLEEP_UA = 4.3          # System ON idle, GRTC on, all 512 KB RAM kept (nRF54LM20 datasheet v1.0, p. 1)
 PMIC_QUIESCENT_UA = 0.8     # IQBAT, on the cell, no BUCK load (nPM1300 PS v1.1, Table 4)
+LDO_ON_UA = 6.5             # the always-on 3.0 V regulator, no load (TI TPS7A20, SBVS338H, 5.5, IGND)
+LDO_OFF_UA = 0.07           # the memory's regulator, disabled (the same, ISHDN)
 RADIO_SLEEP_UA = 1.62       # the Wio-SX1262 module asleep, its TCXO and switch with it (Seeed's sheet V1.0)
 LORA_TX_MA = {14: 45, 22: 125}   # 14: SX1262 optimal settings (Semtech rev 1.2, Table 3-6); 22: the Wio module (Seeed V1.0)
 LORA_RX_MA = 5.3            # LoRa 125 kHz, Rx boosted, DC-DC (SX1261/2 datasheet rev 1.2, Table 3-5)

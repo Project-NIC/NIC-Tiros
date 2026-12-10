@@ -51,8 +51,9 @@ GPIO they carry 5 pF each and leak a little into each other while at different l
 
 **Count:** P2 six of six, P1 twenty of twenty, P0 six of six; serial instances seven of seven. **Not
 on the processor:** the LEDs and the magnet's Hall switch (the nPM1300's own pins, as NIC-Strelka's
-boards); the rails switched by the nPM1300 over I2C — BUCK1 3.0 V for the processor and LoRa,
-BUCK2 3.0 V for the memory, load switch 1 for the GNSS, load switch 2 for the sensors
-([`parts.md`](parts.md), *The power tree*). **Able's card is found by its answer**; the socket's
-card-detect switch is not wired, P0.04 being the LoRa module's RF_SW. The humidity sensor has no
-interrupt; the GNSS's EXTINT, not needed, left open.
+boards); the rails switched through the nPM1300 over I2C — its load switch 1 for the GNSS, its
+load switch 2 for the sensors, its GPIO1 on the enable of the memory's regulator; the regulator
+of the processor and LoRa always on ([`parts.md`](parts.md), *The power tree*).
+**Able's card is found by its answer**; the socket's card-detect switch is not wired, P0.04 being
+the LoRa module's RF_SW. The humidity sensor has no interrupt; the GNSS's EXTINT, not needed, left
+open.
