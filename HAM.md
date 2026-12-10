@@ -53,7 +53,7 @@ window the same wider: **a bar at the top** — Ham's name, the set, how it is r
 |---|---|---|
 | **Field** | every unit of the set as a card: its name and number, the phase in colour, the cell, the signal both ways (Ham hears it, it hears Ham), the fix and its age, how long since it was heard | ARM, DISARM, START, STOP, OFF — each unit's and the set's at once; **STOP and OFF held for a second** (gloved, out of doors, a touch in passing ends nothing); the unit's answer beside the button — done, refused, out of range |
 | **Flight** | the unit chosen: **the height above the start and the vertical speed in large figures**, the highest, the acceleration, the roll, the frames lost; the height drawn as it comes; the events with their times (launched, apogee — the next file begins, landed); the map when fixes are sent | — |
-| **Find** | the arrow or the map (below); the last fix with its kind, satellites, accuracy and age | **copy** the coordinates, **open in maps** (the phone's own map application, which knows where the phone is); BEEP, PING, the power stepped down; a tone rising with the signal |
+| **Find** | the arrow or the map (below); the last fix with its kind, satellites, accuracy and age | **copy** the coordinates, **open in maps** (the phone's own map application, which knows where the phone is); PING, the power stepped down; a tone rising with the signal |
 | **Record** | the oscilloscope (above) over the files of a session — **the files of the phases laid on one time line**, as they join; the channels as coloured chips switched on and off; the events as dashed lines | drag to scroll; pinch or the wheel to zoom the time, with Shift the values; − + on each axis and *whole*; CSV, GPX, ULog |
 | **Unit** | its table of settings with each one's range, a value out of it red; whether its CRC is Ham's; its boot log | read the table, send it **whole** (a profile, named — "rocket C6", "glider"); LOG_GET; download the set's `TIROS.SET`, draw a new set (held) |
 | *setting up* | Ham's network and its lock — reached from *Unit* | the Wi-Fi's name and password given over the cable or Bluetooth (below); the page's password |
@@ -78,8 +78,7 @@ antenna — or the arrow drawn on its box — pointing ahead, and one walks.
   and colour the signal's strength**, with *near — far* beside it, the number and a tone whose
   pitch rises with it, as the fox hunters' receivers do. One turns until the arrow is longest, and
   walks. Or **the arrow on the map**, marking the unit's last fix. The two to choose between.
-- Near the unit Ham lowers its power step by step (POWER); BEEP for the last metres; PING for a
-  quick answer.
+- Near the unit Ham lowers its power step by step (POWER); PING for a quick answer.
 
 **The map,** for getting near — by car, by bike, on foot: **OpenStreetMap's tiles, or ČÚZK's WMS
 for Czechia — the orthophoto, the base map (ZTM), ZABAGED's planimetry, and ZABAGED's contours

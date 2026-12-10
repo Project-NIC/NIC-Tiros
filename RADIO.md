@@ -173,7 +173,7 @@ world.
 | 3 START | — | start recording now |
 | 4 STOP | — | end the session |
 | 5 POWER | i8 dBm | set the sending power — for finding |
-| 6 BEEP | u8 seconds | the buzzer |
+| 6 | — | not used |
 | 7 PING | — | answer at once — for finding by signal |
 | 8 TABLE_GET | — | send the whole table of settings — channel B only |
 | 9 LOG_GET | u8 how many records, 0 all | send the boot log (`BOOTLOG.md`) — channel B |
@@ -212,7 +212,7 @@ TABLE_GET, the unit sends its own the same way.
 | 12–… | the text, up to 200 B | `NAME value` lines, as `PARAMS.TXT` — never the password, which is not a setting |
 | last 4 | the tag | AES-CCM |
 
-The 42 settings of today are some 550 B by default: three pieces, some 0.5 s at SF7/250; a hundred
+The 41 settings of today are some 540 B by default: three pieces, some 0.5 s at SF7/250; a hundred
 some 1.5 kB, eight pieces.
 
 ## 6 A piece of the boot log — a unit to the Ham that asked, up to 208 B, channel B

@@ -88,7 +88,6 @@ starts by START and ends by STOP or the time.
 | name | default | range | what |
 |---|---|---|---|
 | `GNSS_OFF` | on | on, off | the GNSS off once a fix within `BEACON_ACC_M` is had after the landing |
-| `BUZZER` | on | on, off | a beep once landed |
 | `HEATER` | auto | auto, off | the humidity sensor's heater against dew |
 | `CELL` | lfp | lfp, lipo | the cell's kind — the charge's end set by it (3.50 V / 4.10 V); never guessed |
 

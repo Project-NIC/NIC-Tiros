@@ -87,3 +87,23 @@ unit is on and hears ARM. What stops holding below: nothing drawn yet.
 **Able is now the big unit** — the plane's, the long records on a card, in Gemini — **and Baker
 the small one**, the rocket's, in Mercury. Every page, script and sum turned with them; the boards,
 the parts and the firmware are as they were.
+
+## No sound and no finding light on the unit
+
+A buzzer was named for the last metres, a setting for it and a command, BEEP, that sounded it and
+blinked the light orange. All of it is out:
+
+- **What fits is quiet.** A sounder of 12 mm driven from the cell gives 85 dBA at 10 cm at the
+  least (Same Sky CEM-1203(42), its datasheet rev. 1.05: 3.5 V, 35 mA, Ø 12 × 8.5 mm, 1.5 g), and
+  sound falls 20 dB with every tenfold distance: some 45 dB at 10 m. A beeper sold for rockets
+  gives 108 dB at 10 cm by raising its cell's voltage to 12 V (Lucid Technologies RB02, its
+  user's manual of 17 Oct 2024).
+- **It would sit behind walls.** The unit is sealed in its housing, and the housing lies in the
+  model's body. That beeper is tied to the recovery cord, thrown out with the parachute, and
+  lies outside once down.
+- **A hole and a magnet.** A sounder wants a sound hole under a membrane in the housing, and a
+  magnetic one holds a permanent magnet beside the magnetometer.
+
+**What holds:** a unit is found by its position over the radio, by Ham's arrow and by the
+signal's strength; its light shows its state and nothing else. Sound and a flash for the last
+metres are the work of a separate device tied to the model, none of the unit's.

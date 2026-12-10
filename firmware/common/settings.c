@@ -62,7 +62,6 @@ const struct setting_def setting_defs[SETTINGS_COUNT] = {
 	N("TABLE_RSSI", -40, -90, -20, 0),
 	W("BEACON_SECRET", 0, W_ONOFF),
 	W("GNSS_OFF", 0, W_ONOFF),
-	W("BUZZER", 0, W_ONOFF),
 	W("HEATER", 0, W_HEATER),
 	W("CELL", 0, W_CELL),
 };

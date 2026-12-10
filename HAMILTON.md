@@ -20,7 +20,7 @@ the record (`RECORD.md`, `EVENT`) and the phase in every radio frame (`RADIO.md`
 | 1 | **ready** | the sensors, the GNSS; the live view if `LIVE_READY_HZ`; listening all the time | the ring: the last `PRE_S` seconds in RAM, or at `REC_READY` |
 | 2 | **climb** — the flight up to its top, or the whole flight if no top is looked for | everything; the live view, listening `LISTEN_MS` after each frame | at `REC_CLIMB`, the ring written first |
 | 3 | **descent** — after the top | everything; the live view, listening `LISTEN_MS` after each frame | at `REC_DESC` |
-| 4 | **landed** | the GNSS until a fix within `BEACON_ACC_M`, then off; the beacon, listening `LISTEN_MS` after each, the radio asleep between; the buzzer | at `REC_LANDED`, 0: the file closed |
+| 4 | **landed** | the GNSS until a fix within `BEACON_ACC_M`, then off; the beacon, listening `LISTEN_MS` after each, the radio asleep between | at `REC_LANDED`, 0: the file closed |
 
 ## The changes
 
@@ -71,8 +71,8 @@ Belka and a Tiros are handled alike; one magnet, A, where Strelka's Belka has tw
   says; only a start from ship mode asks for the magnet or the cable. The boot log keeps why
   (`BOOTLOG.md`).
 - **The light, red and green from the PMIC,** Strelka's patterns: a blink of 50 ms every 10 s on
-  and waiting; two blinks every 5 s ready or recording; red blinks under 20 %; orange fast blinks
-  sought (BEEP); on the cable the PMIC's own — green charging, dark charged, red its fault.
+  and waiting; two blinks every 5 s ready or recording; red blinks under 20 %; on the cable the
+  PMIC's own — green charging, dark charged, red its fault.
 - **The charge and the gauge** as Strelka's: LiFePO4 to 3.50 V, or by `CELL` a lithium-polymer
   cell to 4.10 V (`SETTINGS.md`); no charge under 0 °C; Nordic's fuel gauge, its state kept
   through the off and once an hour.
@@ -88,7 +88,7 @@ Belka and a Tiros are handled alike; one magnet, A, where Strelka's Belka has tw
   already used.
 
 **Finding,** in landed: the beacon every 5 s for `BEACON_FAST_MIN`, then every `BEACON_EVERY_S`;
-Ham's POWER, BEEP and PING answered (`RADIO.md`); the sliding hour's account kept.
+Ham's POWER and PING answered (`RADIO.md`); the sliding hour's account kept.
 
 **Every condition is a setting, and 0 switches it off**: a condition
 off is not looked for — `LAUNCH_UP_M 0` launches on the acceleration alone, `APOGEE_M 0` has no
