@@ -51,7 +51,7 @@ keeping the one (`RECORD.md`, *A file per phase*): a rocket two files, a plane (
 
 ## Finding the phases
 
-The machine and its conditions: `HAMILTON.md`. **0 switches a condition off**; all off, a flight
+The machine and its conditions: `hamilton/`. **0 switches a condition off**; all off, a flight
 starts by START and ends by STOP or the time.
 
 | name | default | range | what |

@@ -111,7 +111,7 @@ above 2.9 V by then, the charger stops with an error, cleared by taking the cabl
 it in again (6.2.4, 6.2.7, 6.2.12). Under 2.1 V, its lowest for charging, the charger does not
 charge and reports the cell low (6.2.12, VBATLOW; BCHGERRREASON); the SDK's driver can allow it
 (`vbatlow-charge-enable`), not set here. The firmware switches the unit off under 3.10 V held 10 s
-(`HAMILTON.md`, *The cell empty*), and off it draws some 2 µA (`calc/out/numbers.md`): a unit
+(`hamilton/`, *The cell empty*), and off it draws some 2 µA (`calc/out/numbers.md`): a unit
 left empty for months may still run its cell down past repair — the cell is then changed, on its
 connector. **Open:** the nPM1300 has no under-voltage cut-off of its own and counts on the
 cell's protection (6.2.2); whether the cells chosen carry one, and the voltage below which each
@@ -188,13 +188,13 @@ A wire need not be straight: it may follow the inside of the body, or be folded 
 **Seeed's XIAO ESP32-S3 & Wio-SX1262 kit** — one bought board, chosen for simplicity: an SX1262 as
 the units', a U.FL/IPEX socket for the 868 MHz antenna, Wi-Fi, a cell charged by the board itself
 (100 mA), USB-C; Meshtastic runs on it, so it is known in the field. The rest is software
-([`HAM.md`](HAM.md)), a box and a good antenna. The S3 is an older chip, but Ham stands beside the
-phone: no 5 GHz, no newer Wi-Fi is wanted. **Why not the newer ESP32-C5:** no board was found
+([`ham/`](ham/README.md)), a box and a good antenna. The S3 is an older chip, but Ham stands beside
+the phone: no 5 GHz, no newer Wi-Fi is wanted. **Why not the newer ESP32-C5:** no board was found
 with the LoRa built on it sensibly; the S3's kit is bought whole — the power brought to it, the
 board put in a neat box, its two antennas (868 MHz and Wi-Fi) clicked on, nothing else done.
-**Others will do as well** — new chips bring new
-boards (an ESP32-C5 or C6 with an SX1262: LilyGO's T-LoRa C6, M5Stack's Unit C6L, Heltec's
-RadioCore RCC6); any board with an SX1262 at 868 MHz, an antenna socket and a cell's charger.
+**Others will do as well** — new chips bring new boards (an ESP32-C5 or C6 with an SX1262: LilyGO's
+T-LoRa C6, M5Stack's Unit C6L, Heltec's RadioCore RCC6); any board with an SX1262 at 868 MHz, an
+antenna socket and a cell's charger.
 
 ## Open
 

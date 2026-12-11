@@ -10,7 +10,7 @@ host** before any board exists; the nRF Connect SDK's project on Zephyr (target
 |---|---|---|
 | `common/frames.[ch]` | every radio frame encoded byte for byte, and read back as Ham reads them, its size asserted by the tests | `RADIO.md` |
 | `common/settings.[ch]` | the 44 settings, their defaults and ranges; a table taken whole or not at all; the text form and its CRC-32; the table kept through a restart, `PARAMS.TXT` at a start (`settings_pack`, `settings_unpack`, `settings_file`) | `SETTINGS.md` |
-| `common/hamilton.[ch]` | the machine of states: the launch back-dated to the departure, confirmed by the height; the top; the landing by a spike and stillness; every condition 0-off; OFF, idle, the session's limit | `HAMILTON.md` |
+| `common/hamilton.[ch]` | the machine of states: the launch back-dated to the departure, confirmed by the height; the top; the landing by a spike and stillness; every condition 0-off; OFF, idle, the session's limit | `hamilton/` |
 | `common/bootnames.[ch]` | Hamilton's names for the boot log — its steps, RESETREAS's and the nPM1300's bits, the phase — and its text, a start a line; the record of 64 B and its line are NIC-SDK's `bootlog/bootlog.[ch]` | `BOOTLOG.md` |
 | `common/airtime.[ch]` | LoRa's time on air (Semtech's 6.1.4, the same figures as `calc/airtime.py`) and channel A's sliding hour: at most 10 %, 30 s kept for a flight, the live view in flight never refused | `RADIO.md` |
 | `common/lastfix.[ch]` | the beacon's last good fix: a worse one never replaces it; its age and accuracy | `RADIO.md`, 1 |

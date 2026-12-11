@@ -21,9 +21,13 @@ in [`PRINCIPLE.md`](PRINCIPLE.md).
   [`PINS.md`](PINS.md)),
 - the radio and its frames ([`RADIO.md`](RADIO.md)), the record ([`RECORD.md`](RECORD.md)), the
   settings ([`SETTINGS.md`](SETTINGS.md)), the boot log ([`BOOTLOG.md`](BOOTLOG.md)), the units'
-  states ([`HAMILTON.md`](HAMILTON.md)) and Ham, the receiver ([`HAM.md`](HAM.md)),
+  states ([`hamilton/`](hamilton/README.md)) and Ham, the receiver ([`ham/`](ham/README.md)),
 - the firmware's core in plain C: the frames, the settings, the machine, the boot log, airtime, the
-  last fix, the record; `make test` on a computer ([`firmware/`](firmware/README.md)).
+  last fix, the record; `make test` on a computer ([`firmware/`](firmware/README.md)),
+- the units' drivers, their logic, the time line and the Zephyr project
+  ([`hamilton/FIRMWARE.md`](hamilton/FIRMWARE.md)), and Ham's core, its page and its ESP-IDF
+  project ([`ham/FIRMWARE.md`](ham/FIRMWARE.md)); `make test` on a computer, built for the
+  boards and not run on them.
 
 ## What is open
 

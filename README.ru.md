@@ -86,12 +86,12 @@ Baker и Able — одна и та же идея: **узкая плата, ан�
 | [`PARTS.md`](PARTS.md) | детали против требований, которым они отвечают |
 | [`PINS.md`](PINS.md) | выводы процессора, для рисования платы |
 | [`MUF.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/MUF.md), [`RECORD.md`](RECORD.md) | формат записи и профиль Tiros в нём |
-| [`HAMILTON.md`](HAMILTON.md) | состояния прошивки и что переводит устройство между ними |
+| [`hamilton/`](hamilton/README.md) | состояния прошивки и что переводит устройство между ними; драйверы, логика устройства и проект для Zephyr ([`FIRMWARE.md`](hamilton/FIRMWARE.md), `make test`) |
 | [`SETTINGS.md`](SETTINGS.md) | каждая настройка, её значение по умолчанию и диапазон |
 | [`RADIO.md`](RADIO.md) | каналы, кадры и ключ радио, байт за байтом |
 | [`BOOTLOG.md`](BOOTLOG.md) | журнал последних запусков |
 | [`firmware/`](firmware/README.md) | ядро Hamilton на чистом C, проверенное на компьютере: кадры, настройки, состояния, запись (`make test`) |
-| [`HAM.md`](HAM.md), [`ham/mockup.html`](ham/mockup.html) | Ham, приёмник: что он делает и его страница, страница, которую можно прощёлкать |
+| [`ham/`](ham/README.md), [`ham/mockup.html`](ham/mockup.html) | Ham, приёмник: что он делает и его страница, страница, которую можно прощёлкать; его ядро, страница и проект для ESP-IDF ([`FIRMWARE.md`](ham/FIRMWARE.md), `make test`) |
 | [`OPTIONS.md`](OPTIONS.md) | дерево того, что выбрано и что ещё взвешивалось |
 | [`WHY.md`](WHY.md) | что было принято, а потом оставлено, и почему |
 | [`NAMES.md`](NAMES.md) | имена и откуда они |

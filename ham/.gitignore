@@ -1,0 +1,7 @@
+tests/test_ham
+tests/ham_sim
+tests/fly
+tests/states.jsonl
+tests/*.MUFT
+tests/*.png
+tests/muf_view.wasm

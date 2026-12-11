@@ -63,8 +63,8 @@ are another device.
 ## The states
 
 - **The launch given by START, the motion as a fallback:** set aside. The launch, the top and the
-  landing are the unit's own finding ([`HAMILTON.md`](HAMILTON.md)), each condition a setting that
-  0 switches off, START and STOP beside them.
+  landing are the unit's own finding ([`hamilton/`](hamilton/README.md)), each condition a setting
+  that 0 switches off, START and STOP beside them.
 - **Profiles in the firmware:** set aside. One machine and one default table; a rocket's or a
   plane's way is the user's own table.
 - **A stored unit listening on the radio now and then:** set aside. No one leaves a unit asleep to

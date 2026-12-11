@@ -80,7 +80,7 @@ for both sides (`firmware/common/listen.c`).
   deletes; its light green 2 s, or red 2 s for a file refused. Hams 2–4 the same way. The key
   never goes on the air. **Ham's password**, at least twelve characters, guards Ham's page,
   checked by a challenge and its answer and never sent, Ham keeping its SHA-256 — as Strelka's
-  Povodok does (`HAM.md`).
+  Povodok does (`ham/`).
 - **Signed: commands, answers, the table's pieces and the beacon** — 4 B more at the end, the
   tag of **AES-CCM** (the nRF54's CRACEN, as Strelka signs its frames); the head is signed with
   them. A frame whose tag fails is dropped without an answer.

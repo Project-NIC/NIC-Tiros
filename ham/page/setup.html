@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ham — setting up</title>
+<!-- NIC-Tiros — Ham's Wi-Fi given over Bluetooth LE (ham/README.md, *How a phone or a computer reaches Ham*).
+     Web Bluetooth wants a secure page: this one is opened over HTTPS from the project's pages, or
+     from the file — Chrome and Edge on Android, Windows, macOS; an iPhone takes the USB cable. -->
+<style>
+:root { --bg:#f6f7f9; --card:#fff; --ink:#1b1e23; --mute:#6b7280; --line:#dde1e6; --acc:#1f6feb; --bad:#c62828; --ok:#1a7f37; }
+@media (prefers-color-scheme: dark) { :root { --bg:#111418; --card:#1b1f25; --ink:#e6e8eb; --mute:#9aa3ad; --line:#2c323a; --acc:#4c8dff; } }
+* { box-sizing:border-box; } body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.4 system-ui, sans-serif; }
+main { max-width:520px; margin:0 auto; padding:16px; } h1 { font-size:20px; margin:4px 0 12px; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; margin-bottom:12px; }
+.mute { color:var(--mute); font-size:13px; } label { display:block; font-size:13px; color:var(--mute); margin:10px 0 4px; }
+input { width:100%; padding:10px; font:inherit; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); }
+button { margin-top:12px; border:1px solid var(--acc); background:var(--acc); color:#fff; border-radius:8px; padding:12px 16px; font:inherit; width:100%; }
+#out { white-space:pre-line; } .bad { color:var(--bad); } .ok { color:var(--ok); }
+</style>
+</head>
+<body>
+<main>
+<h1>Give Ham your network</h1>
+<div class="card">
+  <p class="mute">Your phone's hotspot at <b>2.4 GHz</b> (an iPhone: <i>Maximise Compatibility</i>), or your Wi-Fi at home.
+  Ham joins it, and its page opens as <b>ham.local</b> — the phone keeps its internet and its map.</p>
+  <label for="ssid">network name</label><input id="ssid" autocomplete="off">
+  <label for="pass">its password</label><input id="pass" type="password">
+  <label for="pw">Ham's password <span class="mute">(none yet on a new Ham: leave it empty)</span></label><input id="pw" type="password" autocomplete="current-password">
+  <button id="go">connect to Ham over Bluetooth</button>
+  <p id="out" class="mute"></p>
+</div>
+<p class="mute" id="nobt" hidden>This browser has no Web Bluetooth — Chrome or Edge on Android, Windows or macOS has it. On an iPhone: Ham on the USB cable, and its page at 192.168.7.1.</p>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const SVC = "7f1a0000-6e69-4354-8972-6f7348616d00", CH = n => `7f1a00${n}-6e69-4354-8972-6f7348616d00`;
+function sha256(bytes) {
+  const K = new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+  const H = new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);
+  const l = bytes.length, n = ((l + 9 + 63) >> 6) << 6, m = new Uint8Array(n), W = new Uint32Array(64);
+  m.set(bytes); m[l] = 0x80; const dv = new DataView(m.buffer); dv.setUint32(n - 4, l * 8); dv.setUint32(n - 8, Math.floor(l / 0x20000000));
+  const r = (x, k) => (x >>> k) | (x << (32 - k));
+  for (let o = 0; o < n; o += 64) {
+    for (let i = 0; i < 16; i++) W[i] = dv.getUint32(o + 4 * i);
+    for (let i = 16; i < 64; i++) W[i] = (W[i-16] + (r(W[i-15],7) ^ r(W[i-15],18) ^ (W[i-15] >>> 3)) + W[i-7] + (r(W[i-2],17) ^ r(W[i-2],19) ^ (W[i-2] >>> 10))) >>> 0;
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      const t1 = (h + (r(e,6) ^ r(e,11) ^ r(e,25)) + ((e & f) ^ (~e & g)) + K[i] + W[i]) >>> 0;
+      const t2 = ((r(a,2) ^ r(a,13) ^ r(a,22)) + ((a & b) ^ (a & c) ^ (b & c))) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    [a, b, c, d, e, f, g, h].forEach((v, i) => H[i] = (H[i] + v) >>> 0);
+  }
+  return Array.from(H, v => v.toString(16).padStart(8, "0")).join("");
+}
+const utf8 = s => new TextEncoder().encode(s), say = (t, c) => { $("out").textContent = t; $("out").className = c || "mute"; };
+if (!navigator.bluetooth) { $("nobt").hidden = false; $("go").disabled = true; }
+$("go").onclick = async () => {
+  try {
+    say("choose your Ham…");
+    const dev = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: "Ham" }], optionalServices: [SVC] });
+    say(`connecting to ${dev.name}…`);
+    const svc = await (await dev.gatt.connect()).getPrimaryService(SVC);
+    const ch = {}; for (const n of ["01", "02", "03", "04", "05", "06"]) ch[n] = await svc.getCharacteristic(CH(n));
+    const nonce = new TextDecoder().decode(await ch["01"].readValue());
+    if ($("pw").value) await ch["02"].writeValueWithResponse(utf8(sha256(utf8(nonce + sha256(utf8($("pw").value))))));
+    await ch["03"].writeValueWithResponse(utf8($("ssid").value));
+    await ch["04"].writeValueWithResponse(utf8($("pass").value));
+    await ch["05"].writeValueWithResponse(utf8("1"));
+    $("pass").value = "";
+    say("given — Ham joins…");
+    let where = "";
+    for (let i = 0; i < 15 && !/^\d/.test(where); i++) { await new Promise(r => setTimeout(r, 1000)); where = new TextDecoder().decode(await ch["06"].readValue()); }
+    dev.gatt.disconnect();
+    const ip = where.split(" ")[0];
+    if (/^\d/.test(ip)) { say(`Ham is on your network: http://ham.local or http://${ip}`, "ok"); $("out").innerHTML += `<br><a href="http://${ip}/">open Ham's page</a>`; }
+    else say("Ham has the network but has not joined yet — the hotspot on, at 2.4 GHz?", "bad");
+  } catch (e) { say(/AUTHEN|security|Authentication/i.test(e.message) ? "Ham's password refused" : e.message, "bad"); }
+};
+</script>
+</body>
+</html>

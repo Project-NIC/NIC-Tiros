@@ -84,12 +84,12 @@ Stránky jsou anglicky.
 | [`PARTS.md`](PARTS.md) | součástky proti požadavkům, které plní |
 | [`PINS.md`](PINS.md) | piny procesoru, pro kreslení desky |
 | [`MUF.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/MUF.md), [`RECORD.md`](RECORD.md) | formát záznamu a profil Tirose v něm |
-| [`HAMILTON.md`](HAMILTON.md) | stavy firmwaru a co jednotku mezi nimi posouvá |
+| [`hamilton/`](hamilton/README.md) | stavy firmwaru a co jednotku mezi nimi posouvá; ovladače, logika jednotky a projekt pro Zephyr ([`FIRMWARE.md`](hamilton/FIRMWARE.md), `make test`) |
 | [`SETTINGS.md`](SETTINGS.md) | každé nastavení, jeho výchozí hodnota a rozsah |
 | [`RADIO.md`](RADIO.md) | kanály, rámce a klíč rádia, bajt po bajtu |
 | [`BOOTLOG.md`](BOOTLOG.md) | záznam posledních startů |
 | [`firmware/`](firmware/README.md) | jádro Hamiltonu v čistém C, otestované na počítači: rámce, nastavení, stavy, záznam (`make test`) |
-| [`HAM.md`](HAM.md), [`ham/mockup.html`](ham/mockup.html) | Ham, přijímač: co dělá a jeho stránka, stránka na proklikání |
+| [`ham/`](ham/README.md), [`ham/mockup.html`](ham/mockup.html) | Ham, přijímač: co dělá a jeho stránka, stránka na proklikání; jeho jádro, stránka a projekt pro ESP-IDF ([`FIRMWARE.md`](ham/FIRMWARE.md), `make test`) |
 | [`OPTIONS.md`](OPTIONS.md) | strom toho, co bylo vybrané a co dalšího se vážilo |
 | [`WHY.md`](WHY.md) | co se vzalo a potom opustilo, a proč |
 | [`NAMES.md`](NAMES.md) | jména a odkud pocházejí |

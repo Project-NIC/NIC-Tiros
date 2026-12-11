@@ -1,0 +1,5 @@
+tests/test_drivers
+tests/test_sx1262
+tests/test_unit
+tests/test_timeline
+tests/test_bootrun

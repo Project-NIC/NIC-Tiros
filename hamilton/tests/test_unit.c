@@ -1,0 +1,262 @@
+/* NIC-Tiros — a unit and a Ham on one made-up field: the unit's logic (unit.c) and Ham's core
+ * (ham/core) talking over an air that carries a frame only to a radio listening on its
+ * channel and in its mode. A table sent and read back, ARM, a rocket's flight in the live view,
+ * the landing, the beacons on A, a POWER held for the next beacon; the files per phase; TIROS.SET. */
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+#include "unit.h"
+#include "ham.h"
+
+int ccm_openssl(const uint8_t key[16], const uint8_t nonce[NONCE_LEN], const uint8_t *aad, size_t aad_len,
+		const uint8_t *in, uint8_t *out, size_t len, uint8_t tag[4], int encrypt);
+
+static int failed, passed;
+#define CHECK(c) do { if (c) passed++; else { failed++; printf("FAIL %s:%d  %s\n", __FILE__, __LINE__, #c); } } while (0)
+
+static const uint8_t KEY[16] = "a-set-key-16-B!";
+static struct unit unit;
+static struct ham ham;
+static uint32_t now;
+static int off, end_why, files[3], file_rates[4], nfiles, to_ham, to_unit, lost_air;
+
+/* Ham listens as ham_listen says: B in the live view's mode, or A in the beacon's */
+static int ham_hears(const struct radio_use *m)
+{
+	enum ham_listen l = ham_listen(&ham, now);
+	return l == HAM_LISTEN_BEACON ? m->freq_hz == CHANNEL_A_HZ && m->sf == 12 && m->bw_khz == 125
+				      : m->freq_hz == CHANNEL_B_HZ && m->sf == 7 && m->bw_khz == 250;
+}
+
+static int u_send(void *ctx, const uint8_t *frame, size_t len, const struct radio_use *m)
+{
+	uint8_t f[256];
+	(void)ctx;
+	if (!ham_hears(m)) { lost_air++; return 0; }       /* sent, not heard */
+	memcpy(f, frame, len);
+	ham_rx(&ham, f, len, -70, 7, now);
+	to_ham++;
+	return 0;
+}
+static void u_file(void *ctx, enum recfile_act a, unsigned index, uint32_t hz)
+{
+	(void)ctx;
+	files[a == RF_END ? 2 : a == RF_NEXT ? 1 : 0]++;
+	if (a == RF_END) end_why = (int)index;
+	if (nfiles < 4 && a != RF_END) file_rates[nfiles++] = (int)hz;
+}
+static void u_off(void *ctx) { (void)ctx; off = 1; }
+static int events_seen;
+/* a second unit, for why a file ends: nothing of it on the air */
+static int f2_begin, f2_end, f2_why, p_sensors = -1, p_gnss = -1;
+static void u2_parts(void *ctx, int sensors, int gnss) { (void)ctx; p_sensors = sensors; p_gnss = gnss; }
+static int u2_send(void *ctx, const uint8_t *frame, size_t len, const struct radio_use *m)
+{
+	(void)ctx; (void)frame; (void)len; (void)m;
+	return 0;
+}
+static void u2_file(void *ctx, enum recfile_act a, unsigned index, uint32_t hz)
+{
+	(void)ctx; (void)hz;
+	if (a == RF_END) { f2_end++; f2_why = (int)index; } else { f2_begin++; }
+}
+static void u_event(void *ctx, uint8_t e, uint32_t t) { (void)ctx; (void)t; events_seen |= 1 << e; }
+static uint32_t kept_crc;
+static void u_table(void *ctx, const struct settings *s) { (void)ctx; kept_crc = settings_crc(s); }
+static unsigned u_log(void *ctx, uint8_t *out, unsigned n)
+{
+	(void)ctx;
+	struct bootlog r;
+	unsigned k = n < 2 ? n : 2;
+	bootlog_new(&r, 212, 1u << 0);
+	r.fw[1] = 7; r.cell_mv = 4020; r.temp_c = 21; r.took_10ms = 84;
+	for (unsigned i = 0; i < k; i++) { r.number = 212 - i; bootlog_pack(&r, out + i * BOOTLOG_BYTES); }
+	return k;
+}
+
+/* Ham sends: on B in the live view's mode, or — when it holds it — in the mode of the frame it heard */
+static int ham_send(const uint8_t *frame, size_t len, const struct radio_use *m)
+{
+	uint8_t f[256];
+	struct radio_use um;
+	if (!unit_listening(&unit, now, &um) || um.freq_hz != m->freq_hz || um.sf != m->sf || um.bw_khz != m->bw_khz) {
+		lost_air++;
+		return -1;
+	}
+	memcpy(f, frame, len);
+	unit_rx(&unit, f, len, -66, now);
+	to_unit++;
+	return 0;
+}
+static const struct radio_use LIVE_B = { CHANNEL_B_HZ, 7, 250, 1, 0 }, BEACON_A = { CHANNEL_A_HZ, 12, 125, 0, 100 };
+
+static float rocket(float t, float *acc)
+{
+	const float burn = 0.5f, a = 8.0f * 9.81f, g = 9.81f;
+	float v_b = a * burn, h_b = 0.5f * a * burn * burn, t_top = burn + v_b / g, h_top = h_b + v_b * v_b / (2 * g);
+	if (t < 0) { *acc = 1.0f; return 0; }
+	if (t < burn) { *acc = 9.0f; return 0.5f * a * t * t; }
+	if (t < t_top) { *acc = 0.0f; float u = t - burn; return h_b + v_b * u - 0.5f * g * u * u; }
+	if (t < t_top + 1.0f) { *acc = 0.0f; return h_top - 0.5f * g * (t - t_top) * (t - t_top); }
+	float fall = h_top - 4.9f - 3.0f * (t - t_top - 1.0f);
+	if (fall > 0) { *acc = 1.0f; return fall; }
+	*acc = -fall / 3.0f < 0.02f ? 6.0f : 1.0f;
+	return 0;
+}
+
+int main(void)
+{
+	static const struct unit_io io = { u_send, u_file, u_off, u_log, u_event, u_table, 0, 0 };
+	static uint8_t fr[PIECES_MAX][HAM_FRAME_MAX];
+	size_t lens[PIECES_MAX], k, n;
+	uint8_t f[64];
+	uint32_t crc;
+	char text[3300];
+
+	unit_init(&unit, 4711, KEY, 1, ccm_openssl, &io, 0, 0);
+	ham_start(&ham, 4711, KEY, ADDR_HAM_MASTER, ccm_openssl);
+
+	/* the unit on the pad, heard by nothing yet: a table sent whole — the live view before the start on */
+	const char *tab = "LIVE_READY_HZ 2\nREC_DESC 100\n";
+	k = ham_table_frames(&ham, 1, tab, strlen(tab), fr, lens, &crc);
+	for (size_t i = 0; i < k; i++) ham_send(fr[i], lens[i], &LIVE_B);
+	CHECK(settings_get(&unit.s, "LIVE_READY_HZ") == 2);
+	CHECK(ham.unit[1].have_answer && ham.unit[1].answer.command == ANSWER_TABLE_RECEIVED &&
+	      ham.unit[1].answer.result == RESULT_DONE && ham.unit[1].answer.table_crc == settings_crc(&unit.s));
+	CHECK(kept_crc == settings_crc(&unit.s));             /* the table taken is kept */
+	/* a table out of range: refused, the old one kept */
+	k = ham_table_frames(&ham, 1, "LIVE_READY_HZ 3\n", 16, fr, lens, &crc);
+	CHECK(k == 1);
+	fr[0][12] = '9';                         /* spoilt after signing: the tag fails, no answer */
+	ham.unit[1].have_answer = 0;
+	ham_send(fr[0], lens[0], &LIVE_B);
+	CHECK(!ham.unit[1].have_answer && settings_get(&unit.s, "LIVE_READY_HZ") == 2);
+	/* read back */
+	n = ham_command(&ham, f, 1, CMD_TABLE_GET, 0, 0);
+	ham_send(f, n, &LIVE_B);
+	CHECK(ham_table_text(&ham, 1, text, sizeof text) > 0 && strstr(text, "LIVE_READY_HZ 2"));
+	/* the boot log */
+	n = ham_command(&ham, f, 1, CMD_LOG_GET, 1, 0);
+	ham_send(f, n, &LIVE_B);
+	{
+		uint8_t recs[2 * BOOTLOG_BYTES];
+		struct bootlog b;
+		CHECK(ham_bootlog_records(&ham, 1, recs, 2) == 2 && !bootlog_unpack(recs, &b) && b.number == 212 &&
+		      !bootlog_unpack(recs + BOOTLOG_BYTES, &b) && b.number == 211 && b.cell_mv == 4020);
+	}
+
+	/* ARM */
+	n = ham_command(&ham, f, 1, CMD_ARM, 0, 0);
+	ham_send(f, n, &LIVE_B);
+	CHECK(unit.h.state == ST_READY && ham.unit[1].answer.command == CMD_ARM && ham.unit[1].answer.result == RESULT_DONE);
+	/* a replay of the same ARM: dropped */
+	ham.unit[1].have_answer = 0;
+	ham_send(f, n, &LIVE_B);
+	CHECK(!ham.unit[1].have_answer);
+
+	/* the flight: launched at 10 s by the acceleration, 1 ms ticks for 3 minutes */
+	int power_sent = 0, ham_beacons = 0;
+	float top = 0;
+	for (now = 1000; now < 180000; now++) {
+		float t = now / 1000.0f - 10.0f, acc, hgt = rocket(t, &acc);
+		struct unit_in in = { acc, hgt, (int32_t)lrintf(101325.0f * powf(1 - 2.25577e-5f * hgt, 5.25588f) * 64), 120, 3950, 0,
+				      now % 100 == 0, { 491951234 + (int32_t)(t > 0 ? t * 100 : 0), 166078901, (int16_t)(300 + hgt), 3, 11 }, 3.0f };
+		if (hgt > top) top = hgt;
+		uint32_t before = ham.unit[1].frames;
+		unit_tick(&unit, &in, now);
+		if (ham.unit[1].frames > before && ham.last_sender == 1 && ham.unit[1].phase == PHASE_LANDED && ham.unit[1].have_beacon)
+			ham_beacons++;
+		/* a POWER asked 20 s after the landing: Ham holds it for the unit's next frame */
+		if (unit.h.state == ST_LANDED && now - unit.landed_ms == 20000) {
+			CHECK(ham_held(&ham, 1, now) && ham_listen(&ham, now) == HAM_LISTEN_BEACON);
+			power_sent = -1;
+		}
+		if (power_sent == -1 && ham.unit[1].frames > before) {       /* its beacon heard: within its LISTEN_MS */
+			n = ham_command(&ham, f, 1, CMD_POWER, 1, 8);
+			power_sent = ham_send(f, n, &BEACON_A) == 0;
+		}
+	}
+	printf("  the top %.1f m; Ham's highest %.1f m; %d frames to Ham, %d to the unit, %d unheard; %d beacons heard\n",
+	       top, ham.unit[1].alt_max_m, to_ham, to_unit, lost_air, ham_beacons);
+	CHECK(fabsf(ham.unit[1].alt_max_m - top) < 1.5f);                         /* the live view's height */
+	CHECK(unit.h.state == ST_LANDED && ham.unit[1].phase == PHASE_LANDED);
+	CHECK((ham.unit[1].events & 0x0F) == 0x0F);                                /* armed, launched, apogee, landed */
+	CHECK((events_seen & 0x1C) == 0x1C);                                       /* launched, apogee, landed to the record */
+	CHECK(ham.unit[1].have_fix && ham.unit[1].fix.kind == 3);
+	CHECK(ham_beacons >= 10);                                                  /* every 5 s at first, on A, hidden, heard */
+	CHECK(power_sent == 1 && unit.power_dbm == 8 && ham.unit[1].answer.command == CMD_POWER);
+	CHECK(files[0] == 1 && files[1] == 1 && files[2] == 1 && file_rates[0] == 1000 && file_rates[1] == 100);
+	CHECK(end_why == 16);                                                      /* landed and reported */
+	CHECK(unit.duty.n > 0 && duty_used_us(&unit.duty, now) < 360000000u);     /* the hour's 10 % on A */
+
+	/* TIROS.SET */
+	{
+		uint16_t set; uint8_t key[16], num;
+		const char *ok = "set = 4711\r\nkey = 612D7365742D6B65792D31362D422100\r\nnumber = 7\r\n";
+		CHECK(tiros_set_parse(ok, strlen(ok), &set, key, &num) == 0 && set == 4711 && num == 7 && !memcmp(key, KEY, 16));
+		CHECK(tiros_set_parse("set = 4711\nnumber = 7\n", 22, &set, key, &num) == -1);                 /* no key */
+		const char *bad = "set = 4711\nkey = 612D7365742D6B65792D31362D4221\nnumber = 7\n";
+		CHECK(tiros_set_parse(bad, strlen(bad), &set, key, &num) == -1);                                /* a short key */
+	}
+	/* why a file ends (RECORD.md, The end): a second unit recording while ready */
+	{
+		static struct unit u2;
+		static const struct unit_io io2 = { u2_send, u2_file, u_off, u_log, 0, 0, u2_parts, 0 };
+		struct unit_in still = { 1.0f, 0.0f, 101325 * 64, 0, 3950, 0, 0, { 0 }, 0.0f };
+		uint32_t t2 = 0;
+
+		unit_init(&u2, 4711, KEY, 2, ccm_openssl, &io2, 0, 0);
+		u2.s.v[settings_index("REC_READY")] = 50;
+		u2.s.v[settings_index("SESSION_MAX_S")] = 60;
+		unit_tick(&u2, &still, ++t2);
+		CHECK(u2.h.state == ST_ON && p_sensors == 0 && p_gnss == 0);                      /* on: the parts asleep */
+		n = ham_command(&ham, f, 2, CMD_ARM, 0, 0);
+		unit_rx(&u2, f, n, -60, t2);
+		unit_tick(&u2, &still, ++t2);
+		CHECK(u2.h.state == ST_READY && f2_begin == 1 && f2_end == 0 && p_sensors == 1 && p_gnss == 1);
+		while (t2 < 61000) unit_tick(&u2, &still, ++t2);
+		CHECK(u2.h.state == ST_READY && f2_end == 1 && f2_why == 17 && f2_begin == 2);  /* the wait given up */
+		n = ham_command(&ham, f, 2, CMD_DISARM, 0, 0);
+		unit_rx(&u2, f, n, -60, t2);
+		unit_tick(&u2, &still, ++t2);
+		CHECK(u2.h.state == ST_ON && f2_end == 2 && f2_why == 1);                         /* a command */
+		n = ham_command(&ham, f, 2, CMD_ARM, 0, 0);
+		unit_rx(&u2, f, n, -60, t2);
+		unit_tick(&u2, &still, ++t2);
+		n = ham_command(&ham, f, 2, CMD_START, 0, 0);
+		unit_rx(&u2, f, n, -60, t2);
+		while (u2.h.state != ST_LANDED && t2 < 200000) unit_tick(&u2, &still, ++t2);
+		CHECK(u2.h.state == ST_LANDED && f2_end == 3 && f2_why == 6);                    /* the time set out */
+		/* landed, nothing recorded: the sensors asleep; the GNSS for a try of GNSS_TRY_S, asleep
+		 * after it, woken every GNSS_EVERY_MIN, asleep again at a good fix (hamilton/README.md) */
+		uint32_t l0 = u2.landed_ms;
+		CHECK(p_sensors == 0 && p_gnss == 1);
+		while (t2 < l0 + 59000) unit_tick(&u2, &still, ++t2);
+		CHECK(p_gnss == 1);
+		while (t2 < l0 + 61000) unit_tick(&u2, &still, ++t2);
+		CHECK(p_gnss == 0);                                                              /* the try over, no fix */
+		while (t2 < l0 + 3599000) unit_tick(&u2, &still, ++t2);
+		CHECK(p_gnss == 0);
+		while (t2 < l0 + 3601000) unit_tick(&u2, &still, ++t2);
+		CHECK(p_gnss == 1);                                                              /* woken an hour on */
+		struct unit_in good = still;
+		good.has_fix = 1;
+		good.fix = (struct fix){ 491951234, 166078901, 300, 3, 9 };
+		good.fix_hacc_m = 3.0f;
+		unit_tick(&u2, &good, ++t2);
+		CHECK(p_gnss == 0 && u2.lf.have);                                                /* a good fix: asleep at once */
+		struct radio_use um;
+		while (!unit_listening(&u2, t2, &um) && t2 < 300000) unit_tick(&u2, &still, ++t2);   /* a beacon's window */
+		n = ham_command(&ham, f, 2, CMD_ARM, 0, 0);
+		unit_rx(&u2, f, n, -60, t2);
+		unit_tick(&u2, &still, ++t2);
+		still.cell_empty = 1;
+		unit_tick(&u2, &still, ++t2);
+		CHECK(u2.h.state == ST_OFF && f2_end == 4 && f2_why == 3);                       /* the cell empty */
+	}
+	/* OFF, on the ground */
+	n = ham_command(&ham, f, 1, CMD_OFF, 0, 0);
+	(void)n;
+	printf("%d passed, %d failed\n", passed, failed);
+	return failed != 0;
+}

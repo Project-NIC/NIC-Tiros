@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ham</title>
+<!-- NIC-Tiros — Ham's page (ham/README.md): served by Ham, or opened from the file to read records.
+     Plain HTML and JavaScript, nothing fetched from elsewhere. Ham's API: GET /api/state,
+     POST /api/cmd, POST /api/wifi, GET /api/challenge, POST /api/login, GET /api/log. -->
+<style>
+:root { --bg:#f6f7f9; --card:#fff; --ink:#1b1e23; --mute:#6b7280; --line:#dde1e6; --acc:#1f6feb;
+  --ok:#1a7f37; --warn:#b26b00; --bad:#c62828; --c0:#1f6feb; --c1:#d9480f; --c2:#2b8a3e; --c3:#7048e8; --c4:#c2255c; --c5:#0b7285; }
+@media (prefers-color-scheme: dark) { :root { --bg:#111418; --card:#1b1f25; --ink:#e6e8eb; --mute:#9aa3ad;
+  --line:#2c323a; --acc:#4c8dff; --c0:#4c8dff; --c1:#ff8a50; --c2:#51cf66; --c3:#9775fa; --c4:#f06595; --c5:#3bc9db; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.4 system-ui, sans-serif; padding-bottom:64px; }
+header { position:sticky; top:0; z-index:2; background:var(--card); border-bottom:1px solid var(--line);
+  display:flex; gap:12px; align-items:center; padding:8px 16px; font-size:14px; }
+header b { font-size:16px; } header .r { margin-left:auto; color:var(--mute); }
+nav { position:fixed; bottom:0; left:0; right:0; display:flex; background:var(--card); border-top:1px solid var(--line); z-index:2; }
+nav button { flex:1; border:0; background:none; color:var(--mute); padding:10px 0 12px; font:inherit; font-size:13px; }
+nav button.on { color:var(--acc); font-weight:600; }
+main { max-width:760px; margin:0 auto; padding:12px 16px; }
+section { display:none; } section.on { display:block; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; margin-bottom:12px; }
+.row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.sp { justify-content:space-between; }
+.mute { color:var(--mute); font-size:13px; }
+.badge { border-radius:99px; padding:2px 10px; font-size:13px; font-weight:600; color:#fff; }
+.ph0{background:#6b7280}.ph1{background:var(--warn)}.ph2{background:var(--bad)}.ph3{background:var(--c3)}.ph4{background:var(--ok)}
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:8px; margin:8px 0; }
+.grid div { font-size:13px; color:var(--mute); } .grid b { display:block; font-size:18px; color:var(--ink); }
+.big, .grid b.big { font-size:44px; font-weight:700; line-height:1; } .unit { font-size:16px; color:var(--mute); }
+button.b { border:1px solid var(--line); background:var(--bg); color:var(--ink); border-radius:8px; padding:10px 14px; font:inherit; min-width:44px; touch-action:manipulation; }
+button.b.p { background:var(--acc); border-color:var(--acc); color:#fff; }
+button.b.hold { border-color:var(--bad); color:var(--bad); }
+button.b.holding { background:var(--bad); color:#fff; }
+canvas { width:100%; display:block; background:var(--card); border:1px solid var(--line); border-radius:8px; touch-action:none; }
+.bl { border-top:1px solid var(--line); padding:6px 0; font:12px/1.5 ui-monospace,monospace; overflow-wrap:anywhere; }
+.ev { display:flex; justify-content:space-between; border-top:1px solid var(--line); padding:6px 0; font-size:14px; }
+.chip { border:1px solid var(--line); border-radius:99px; padding:4px 10px; font-size:13px; background:var(--card); color:var(--ink); }
+.chip.on { color:#fff; border-color:transparent; }
+input[type=text], input[type=password], select, textarea { width:100%; padding:10px; font:inherit; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); }
+textarea { font-family:ui-monospace, monospace; font-size:13px; min-height:180px; }
+.off { opacity:.5; } #toast { position:fixed; left:16px; right:16px; bottom:76px; text-align:center; }
+.leaflet-control-layers-toggle { background-image:none !important; display:flex !important; align-items:center; justify-content:center; font-size:20px; color:#333; }
+.leaflet-control-layers-toggle::after { content:"▦"; }
+#toast span { background:var(--ink); color:var(--bg); padding:8px 14px; border-radius:8px; font-size:14px; }
+</style>
+</head>
+<body>
+<header><b>Ham</b><span id="hset" class="mute"></span><span class="r" id="hlink">—</span></header>
+<main>
+
+<section id="login">
+  <div class="card"><b id="ltitle">Ham's password</b>
+    <p class="mute" id="lnote">Checked by a challenge and its answer; the password is never sent.</p>
+    <input type="password" id="pw" autocomplete="current-password" placeholder="12 characters at least">
+    <div class="row" style="margin-top:8px"><button class="b p" id="go">open</button>
+      <button class="b" onclick="show('record')">read a record without Ham</button></div>
+    <p class="mute" id="lerr"></p></div>
+</section>
+
+<section id="field">
+  <div class="row sp" style="margin-bottom:8px">
+    <span class="mute" id="fsum"></span>
+    <span class="row"><button class="b" data-cmd="1" data-t="255">ARM all</button><button class="b hold" data-cmd="2" data-t="255" data-hold>DISARM all</button></span>
+  </div>
+  <div id="units"><p class="mute">No unit heard yet.</p></div>
+  <p class="mute">STOP and OFF are held for a second. Each unit's last answer stands beside its buttons.</p>
+</section>
+
+<section id="flight">
+  <div class="row sp"><select id="fu" style="width:auto"></select><span class="badge ph0" id="fph">—</span></div>
+  <div class="grid" style="grid-template-columns:repeat(2,1fr)">
+    <div>height<b class="big" id="fh">—</b><span class="unit">m above the start</span></div>
+    <div>vertical speed<b class="big" id="fv">—</b><span class="unit">m/s</span></div>
+  </div>
+  <div class="grid">
+    <div>highest<b id="fmax">—</b></div><div>acceleration<b id="fa">—</b></div>
+    <div>roll<b id="fr">—</b></div><div>frames lost<b id="fl">—</b></div>
+  </div>
+  <canvas id="fc" height="200"></canvas>
+  <div class="card" style="margin-top:12px"><b>Events</b><div id="fev"><p class="mute">none yet</p></div></div>
+</section>
+
+<section id="find">
+  <div class="row sp"><select id="du" style="width:auto"></select><span class="mute" id="dago"></span>
+    <span class="row"><button class="chip on" id="m1" style="background:var(--acc)">arrow</button><button class="chip" id="m2">map</button></span></div>
+  <div class="card" id="mapbox" style="display:none;padding:0;overflow:hidden"><div id="map" style="height:320px"></div></div>
+  <div class="card" style="text-align:center" id="arrowbox">
+    <svg viewBox="-60 -110 120 130" width="200" height="210"><path id="arrow" d="M0,-100 L40,-40 L14,-40 L14,10 L-14,10 L-14,-40 L-40,-40 Z" fill="var(--acc)"/></svg>
+    <div class="big" id="rs">—</div><div class="unit">dBm · <span id="near">—</span></div>
+    <p class="mute">Ham under the phone, its antenna ahead; turn slowly — the arrow is longest where the unit is.</p></div>
+  <div class="card"><div class="mute" id="dfixm">no fix yet</div><b id="dfix">—</b>
+    <div class="row" style="margin-top:8px"><button class="b" id="copy">copy</button><a class="b" id="maps" style="text-decoration:none;display:inline-block">open in maps</a></div></div>
+  <div class="row"><button class="b" data-cmd="7" data-sel="du">PING</button>
+    <button class="b" data-cmd="5" data-arg="0" data-sel="du">power 0 dBm</button><label class="chip"><input type="checkbox" id="tone"> tone</label></div>
+</section>
+
+<section id="record">
+  <div class="row sp" style="margin-bottom:8px"><span id="rname" class="mute">no record open</span>
+    <label class="b">open files…<input type="file" id="rfile" accept=".MUFT,.muft,.MUF,.muf" multiple hidden></label></div>
+  <div class="row" id="chans" style="margin-bottom:8px"></div>
+  <canvas id="rc" height="260"></canvas>
+  <div class="row sp" style="margin:8px 0">
+    <span class="row"><span class="mute">time</span><button class="b" data-z="tx-">−</button><button class="b" data-z="tx+">+</button>
+      <span class="mute">value</span><button class="b" data-z="ty-">−</button><button class="b" data-z="ty+">+</button><button class="b" data-z="all">whole</button></span>
+    <span class="mute" id="rwin"></span></div>
+  <div class="row"><button class="b" id="csv">CSV</button><button class="b" id="gpx">GPX</button></div>
+  <p class="mute" id="rinfo"></p>
+</section>
+
+<section id="unit">
+  <div class="row sp" style="margin-bottom:8px"><select id="uu" style="width:auto"></select><span class="mute" id="ucrc"></span></div>
+  <div class="card"><b>Its table of settings</b>
+    <p class="mute">Read from the unit, changed here, sent whole — a unit takes a table only whole, and a value out of its range refuses it all.</p>
+    <textarea id="utab" spellcheck="false" placeholder="NAME value, a line each"></textarea>
+    <div class="row" style="margin-top:8px"><button class="b" id="uread">read from the unit</button><button class="b p" id="usend">send whole</button>
+      <span class="mute" id="ures"></span></div></div>
+  <div class="card"><b>Its boot log</b> <span class="mute">— the last starts as its <code>BOOT.LOG</code> holds them: a start a line, the newest last</span>
+    <div id="ulog"></div><button class="b" id="ulogget" style="margin-top:6px">read the boot log</button></div>
+</section>
+
+<section id="unitv">
+  <div class="card"><b>Ham</b>
+    <p class="mute">Ham joins your network — the phone's hotspot at 2.4 GHz (an iPhone: Maximise Compatibility). Its name and password given here, over the USB cable or this page.</p>
+    <input type="text" id="ssid" placeholder="network name" autocomplete="off">
+    <input type="password" id="wpass" placeholder="its password" style="margin-top:8px">
+    <div class="row" style="margin-top:8px"><button class="b p" id="wifi">give it to Ham</button><span class="mute" id="wres"></span></div></div>
+  <div class="card"><b>The set</b><p class="mute">A unit joins Ham's set by TIROS.SET copied onto its disk on the cable: the set, its key, the unit's number.</p>
+    <div class="row"><input type="text" id="snum" inputmode="numeric" placeholder="the unit's number, 1–63" style="width:12em"><button class="b" id="setdl">download TIROS.SET</button></div></div>
+  <div class="card"><b>Ham's log</b><p class="mute">Every frame heard, as it came: time, signal, bytes.</p>
+    <button class="b" id="logdl">download</button></div>
+</section>
+</main>
+
+<nav>
+  <button data-v="field">Field</button><button data-v="flight">Flight</button>
+  <button data-v="find">Find</button><button data-v="record">Record</button><button data-v="unitv">Ham</button>
+</nav>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id), css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const PH = ["on", "ready", "climb", "descent", "landed"], CMD = { 1:"ARM", 2:"DISARM", 3:"START", 4:"STOP", 5:"POWER", 7:"PING", 10:"OFF", 128:"table" };
+const RES = ["done", "refused", "unknown", "out of range", "pieces missing", "too far"];
+const EV = { 1:"armed", 2:"launched", 4:"apogee", 8:"landed" };       /* the live view's event bits, as the record's */
+const online = location.protocol.startsWith("http");
+let token = "", state = null, page = "field";
+
+function toast(t) { $("toast").innerHTML = `<span>${t}</span>`; clearTimeout(toast.t); toast.t = setTimeout(() => $("toast").innerHTML = "", 2500); }
+function show(v) {
+  page = v;
+  document.querySelectorAll("section").forEach(s => s.classList.toggle("on", s.id === v));
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  if (v === "record") drawRec();
+}
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => show(b.dataset.v));
+
+/* ---- SHA-256: the page's lock; a page from Ham over plain HTTP has no crypto.subtle ---- */
+function sha256(bytes) {
+  const K = new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+  const H = new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);
+  const l = bytes.length, n = ((l + 9 + 63) >> 6) << 6, m = new Uint8Array(n), W = new Uint32Array(64);
+  m.set(bytes); m[l] = 0x80; const dv = new DataView(m.buffer); dv.setUint32(n - 4, l * 8); dv.setUint32(n - 8, Math.floor(l / 0x20000000));
+  const r = (x, k) => (x >>> k) | (x << (32 - k));
+  for (let o = 0; o < n; o += 64) {
+    for (let i = 0; i < 16; i++) W[i] = dv.getUint32(o + 4 * i);
+    for (let i = 16; i < 64; i++) W[i] = (W[i-16] + (r(W[i-15],7) ^ r(W[i-15],18) ^ (W[i-15] >>> 3)) + W[i-7] + (r(W[i-2],17) ^ r(W[i-2],19) ^ (W[i-2] >>> 10))) >>> 0;
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      const t1 = (h + (r(e,6) ^ r(e,11) ^ r(e,25)) + ((e & f) ^ (~e & g)) + K[i] + W[i]) >>> 0;
+      const t2 = ((r(a,2) ^ r(a,13) ^ r(a,22)) + ((a & b) ^ (a & c) ^ (b & c))) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    [a, b, c, d, e, f, g, h].forEach((v, i) => H[i] = (H[i] + v) >>> 0);
+  }
+  return Array.from(H, v => v.toString(16).padStart(8, "0")).join("");
+}
+const utf8 = s => new TextEncoder().encode(s);
+
+/* ---- Ham's API ---- */
+async function api(path, form) {
+  const opt = form ? { method:"POST", body:new URLSearchParams(form) } : {};
+  opt.headers = token ? { "X-Ham-Token": token } : {};
+  const r = await fetch(path, opt);
+  if (r.status === 401) { token = ""; show("login"); throw new Error("locked"); }
+  if (!r.ok) throw new Error(r.status + " " + (await r.text()));
+  return (r.headers.get("content-type") || "").includes("json") ? r.json() : r.text();
+}
+async function login() {
+  try {
+    const { nonce, set_pw } = await api("/api/challenge");
+    if (set_pw) {         /* the first start: a password chosen, its SHA-256 kept by Ham */
+      if ($("pw").value.length < 12) { $("ltitle").textContent = "Choose Ham's password"; $("lnote").textContent = "Twelve characters at least; Ham keeps only its SHA-256."; $("lerr").textContent = $("pw").value ? "too short" : ""; return; }
+      await api("/api/password", { sha: sha256(utf8($("pw").value)) });
+      return login();
+    }
+    const r = await api("/api/login", { answer: sha256(utf8(nonce + sha256(utf8($("pw").value)))) });
+    token = r.token; $("pw").value = ""; $("lerr").textContent = ""; show("field"); poll();
+  } catch (e) { $("lerr").textContent = "refused"; }
+}
+$("go").onclick = login; $("pw").onkeydown = e => { if (e.key === "Enter") login(); };
+
+async function command(target, cmd, arg) {
+  try { await api("/api/cmd", arg === undefined ? { target, cmd } : { target, cmd, arg }); toast(`${CMD[cmd]} sent`); }
+  catch (e) { toast(`${CMD[cmd]}: ${e.message}`); }
+}
+/* a press, or a hold of a second for the commands that end something */
+function wire(root) {
+  root.querySelectorAll("[data-cmd]").forEach(b => {
+    const go = () => command(b.dataset.sel ? +$(b.dataset.sel).value : +b.dataset.t, +b.dataset.cmd, b.dataset.arg);
+    if (b.dataset.hold === undefined) { b.onclick = go; return; }
+    let t;
+    b.onpointerdown = () => { b.classList.add("holding"); t = setTimeout(() => { b.classList.remove("holding"); go(); }, 1000); };
+    b.onpointerup = b.onpointerleave = () => { clearTimeout(t); b.classList.remove("holding"); };
+  });
+}
+wire(document);
+
+/* ---- the state, twice a second ---- */
+const hist = {};      /* per unit: the heights for the flight's graph, and the events seen */
+async function poll() {
+  clearTimeout(poll.t);
+  try { state = await api("/api/state"); render(); $("hlink").textContent = location.host; }
+  catch (e) { $("hlink").textContent = e.message === "locked" ? "locked" : "not reached"; }
+  if (token || !poll.lock) poll.t = setTimeout(poll, 500);
+}
+function fixText(f) { return `${Math.abs(f.lat).toFixed(7)} ${f.lat >= 0 ? "N" : "S"}, ${Math.abs(f.lon).toFixed(7)} ${f.lon >= 0 ? "E" : "W"}`; }
+function ago(ms) { return ms < 2000 ? "now" : ms < 120000 ? (ms / 1000).toFixed(0) + " s ago" : (ms / 60000).toFixed(0) + " min ago"; }
+function units() { return state ? state.units : []; }
+function fillSel(sel) {
+  const v = sel.value, ids = units().map(u => u.id).join();
+  if (sel.dataset.ids !== ids) { sel.innerHTML = units().map(u => `<option value="${u.id}">unit ${u.id}</option>`).join(""); sel.dataset.ids = ids; if (v) sel.value = v; }
+  return units().find(u => u.id === +sel.value);
+}
+function render() {
+  $("hset").textContent = `set ${state.set} · Ham ${state.me - 63}${state.me === 64 ? " (master)" : ""} · ${state.listen || ""}`;
+  const uu = fillSel($("uu"));
+  if (uu && page === "unit") $("ucrc").textContent = uu.answer && uu.answer.cmd === 128 ? `its table ${uu.answer.crc}: ${RES[uu.answer.result]}` : "";
+  const us = units();
+  $("fsum").textContent = `${us.length} unit${us.length === 1 ? "" : "s"} heard`;
+  if (page === "field") {
+    $("units").innerHTML = us.map(u => `<div class="card${u.ago > 30000 ? " off" : ""}">
+      <div class="row sp"><b>unit ${u.id}</b><span class="badge ph${u.phase}">${PH[u.phase] || "?"}</span></div>
+      <div class="grid"><div>cell<b>${(u.cell / 1000).toFixed(2)} V</b></div><div>Ham hears it<b>${u.rssi} dBm</b></div>
+      <div>it hears Ham<b>${u.hears_ham === undefined || u.hears_ham === -128 ? "—" : u.hears_ham + " dBm"}</b></div><div>heard<b>${ago(u.ago)}</b></div></div>
+      <div class="mute">${u.fix ? `fix ${u.fix.kind}D · ${u.fix.sats} sat${u.acc_m !== undefined ? " · ±" + u.acc_m + " m" : ""} · ${ago(u.fix_ago)}` : "no fix"} · ${u.frames} frames, ${u.lost} lost</div>
+      <div class="row" style="margin-top:8px">
+        <button class="b p" data-cmd="${u.phase >= 1 ? 2 : 1}" data-t="${u.id}">${u.phase >= 1 ? "DISARM" : "ARM"}</button>
+        <button class="b" data-cmd="3" data-t="${u.id}">START</button>
+        <button class="b hold" data-cmd="4" data-t="${u.id}" data-hold>STOP</button>
+        <button class="b hold" data-cmd="10" data-t="${u.id}" data-hold>OFF</button>
+        <button class="b" data-unit="${u.id}">table…</button>
+        <span class="mute">${u.answer ? `${CMD[u.answer.cmd] || u.answer.cmd}: ${RES[u.answer.result] || u.answer.result}, ${ago(u.answer.ago)}` : ""}</span></div></div>`).join("") || `<p class="mute">No unit heard yet.</p>`;
+    wire($("units"));
+    $("units").querySelectorAll("[data-unit]").forEach(b => b.onclick = () => { fillSel($("uu")); $("uu").value = b.dataset.unit; show("unit"); });
+  }
+  for (const u of us) {
+    const h = hist[u.id] = hist[u.id] || { alt:[], ev:{}, t0:null };
+    if (u.alt !== undefined) { h.alt.push(u.alt); if (h.alt.length > 600) h.alt.shift(); }
+    if (u.phase <= 1) { h.alt.length = 0; h.ev = {}; h.t0 = null; }
+    if (u.phase >= 2 && h.t0 === null) h.t0 = state.t;
+    for (const [bit, name] of Object.entries(EV)) if (u.events & bit && !h.ev[name]) h.ev[name] = { t:state.t, alt:u.max };
+  }
+  const f = fillSel($("fu"));
+  if (f && page === "flight") {
+    $("fph").textContent = PH[f.phase]; $("fph").className = "badge ph" + f.phase;
+    $("fh").textContent = f.alt !== undefined ? f.alt.toFixed(0) : "—"; $("fv").textContent = f.vs !== undefined ? f.vs.toFixed(1) : "—";
+    $("fmax").textContent = f.max !== undefined ? f.max.toFixed(0) + " m" : "—"; $("fa").textContent = f.acc !== undefined ? f.acc.toFixed(1) + " g" : "—";
+    $("fr").textContent = f.roll !== undefined ? f.roll + " °/s" : "—"; $("fl").textContent = f.lost;
+    const h = hist[f.id];
+    $("fev").innerHTML = Object.entries(h.ev).map(([n, e]) => `<div class="ev"><span>${n}</span><span class="mute">${h.t0 !== null ? "T+" + ((e.t - h.t0) / 1000).toFixed(1) + " s" : ""}${n === "apogee" ? " · " + e.alt.toFixed(0) + " m" : ""}</span></div>`).join("") || `<p class="mute">none yet</p>`;
+    const c = $("fc"), g = c.getContext("2d"), W = c.width = c.clientWidth * devicePixelRatio, H = c.height = 200 * devicePixelRatio;
+    const top = Math.max(50, ...h.alt) * 1.1;
+    g.clearRect(0, 0, W, H); g.strokeStyle = css("--c0"); g.lineWidth = 2 * devicePixelRatio; g.beginPath();
+    h.alt.forEach((y, i) => { const X = i / 600 * W, Y = H - y / top * H; i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.stroke();
+    g.fillStyle = css("--mute"); g.font = 12 * devicePixelRatio + "px system-ui"; g.fillText(top.toFixed(0) + " m", 6, 14 * devicePixelRatio);
+  }
+  const d = fillSel($("du"));
+  if (d && page === "find") {
+    const k = Math.min(1, Math.max(0, (d.rssi + 120) / 70));
+    $("rs").textContent = String(d.rssi).replace("-", "−"); $("near").textContent = k > 0.66 ? "near" : k > 0.33 ? "nearer" : "far";
+    $("dago").textContent = "heard " + ago(d.ago);
+    $("arrow").setAttribute("transform", `scale(1,${0.35 + 0.65 * k})`); $("arrow").setAttribute("fill", `hsl(${10 + 110 * k} 70% 45%)`);
+    if ($("tone").checked && d.ago < 1500) beep(300 + 900 * k);
+    if (d.fix) {
+      track(d);
+      $("dfix").textContent = fixText(d.fix);
+      $("dfixm").textContent = `the last fix · ${d.fix.kind}D, ${d.fix.sats} satellites${d.acc_m !== undefined ? ", ±" + d.acc_m + " m" : ""}, ${ago(d.fix_ago)}`;
+      /* the phone's own map application, which knows where the phone is */
+      $("maps").href = /iPhone|iPad|Mac/.test(navigator.userAgent) ? `https://maps.apple.com/?q=${d.fix.lat},${d.fix.lon}` : `geo:${d.fix.lat},${d.fix.lon}?q=${d.fix.lat},${d.fix.lon}`;
+    }
+  }
+}
+/* ---- the map: OpenStreetMap and ČÚZK's orthophoto, Leaflet carried in Ham; the tiles over the phone's own data ---- */
+let map = null, mapLine = null, mapLast = null; const tracks = {};
+function loadMap() {
+  if (map || !online) return;
+  const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "/leaflet/leaflet.css"; document.head.appendChild(css);
+  const js = document.createElement("script"); js.src = "/leaflet/leaflet.js";
+  js.onload = () => {
+    map = L.map("map", { zoomControl: true });
+    map.attributionControl.setPrefix("Leaflet");     /* the library's name alone, no picture */
+    /* OpenStreetMap's tiles, and ČÚZK's WMS (Czechia): the orthophoto, the base map ZTM, the cadastre over either */
+    const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" });
+    const wms = (url, layers, transparent) => L.tileLayer.wms(url, { layers, format: "image/png", transparent, version: "1.3.0", maxZoom: 20, attribution: "© ČÚZK" });
+    const orto = wms("https://ags.cuzk.cz/arcgis1/services/ORTOFOTO/MapServer/WMSServer", "0", false);
+    const ztm = wms("https://ags.cuzk.cz/arcgis1/services/ZTM/MapServer/WMSServer", "0", false);
+    const kn = wms("https://services.cuzk.cz/wms/wms.asp", "KN", true);
+    /* ZABAGED: of its planimetry's 149 layers the few that find a unit in the field — what it fell into,
+     * what is in the way, how to get there — the areas first, the lines over them; its contours drawn
+     * by ČÚZK from 1:9 450 (zoom 16) */
+    const ZAB = [6, 5, 9, 2, 3, 4, 13, 128, 12, 14, 43,          /* field, meadow, orchard, forest, dwarf pine, scrub, marsh, peat bog, water, rocks, buildings */
+                 50, 48, 49, 91, 107, 56, 57,                     /* streams, steps and drops, gullies, fences, walls, power lines and their pylons */
+                 65, 60, 61, 62, 70, 72, 78];                     /* roads, streets, tracks, footpaths, railways, bridges, footbridges */
+    const zab = wms("https://ags.cuzk.cz/arcgis/services/ZABAGED_POLOHOPIS/MapServer/WMSServer", ZAB.join(","), false);
+    const vrs = wms("https://ags.cuzk.cz/arcgis/services/ZABAGED_VRSTEVNICE/MapServer/WMSServer", "0", true);
+    osm.addTo(map);
+    L.control.layers({ "OpenStreetMap": osm, "ČÚZK orthophoto": orto, "ČÚZK base map": ztm, "ČÚZK ZABAGED": zab },
+                     { "ČÚZK contours (close up)": vrs, "ČÚZK cadastre": kn }).addTo(map);
+    map.setView([49.8, 15.5], 7); drawTrack();
+  };
+  document.head.appendChild(js);
+}
+function track(u) {
+  const t = tracks[u.id] = tracks[u.id] || [], p = [u.fix.lat, u.fix.lon], l = t[t.length - 1];
+  if (!l || l[0] !== p[0] || l[1] !== p[1]) { t.push(p); if (t.length > 2000) t.shift(); }
+  if (map && $("mapbox").style.display !== "none") drawTrack();
+}
+function drawTrack() {
+  const d = units().find(u => u.id === +$("du").value), t = d && tracks[d.id];
+  if (!map || !t || !t.length) return;
+  if (mapLine) mapLine.remove(); if (mapLast) mapLast.remove();
+  mapLine = L.polyline(t, { color: css("--c0"), weight: 3 }).addTo(map);
+  mapLast = L.circleMarker(t[t.length - 1], { radius: 8, color: "#fff", weight: 2, fillColor: css("--bad"), fillOpacity: 1 }).addTo(map);
+  if (!drawTrack.fitted) { map.setView(t[t.length - 1], 16); drawTrack.fitted = true; }
+}
+function findMode(m) { $("arrowbox").style.display = m ? "none" : ""; $("mapbox").style.display = m ? "" : "none";
+  $("m1").className = "chip" + (m ? "" : " on"); $("m1").style.background = m ? "" : "var(--acc)";
+  $("m2").className = "chip" + (m ? " on" : ""); $("m2").style.background = m ? "var(--acc)" : "";
+  if (m) { loadMap(); setTimeout(() => { if (map) { map.invalidateSize(); drawTrack(); } }, 100); } }
+$("m1").onclick = () => findMode(0); $("m2").onclick = () => findMode(1);
+
+/* ---- a unit's table and boot log ---- */
+async function waitFor(path, ok, tries = 40) { for (let i = 0; i < tries; i++) { const r = await api(path); if (ok(r)) return r; await new Promise(z => setTimeout(z, 500)); } return null; }
+$("uread").onclick = async () => { const id = +$("uu").value; $("ures").textContent = "asking…";
+  try { await api("/api/cmd", { target: id, cmd: 8 }); const r = await waitFor("/api/table?unit=" + id, r => r.whole);
+    if (r) { $("utab").value = r.text; $("ures").textContent = "read whole"; } else $("ures").textContent = "no answer"; } catch (e) { $("ures").textContent = e.message; } };
+$("usend").onclick = async () => { const id = +$("uu").value; let t = $("utab").value; if (t && !t.endsWith("\n")) t += "\n";
+  try { await api("/api/table", { target: id, text: t }); $("ures").textContent = "sent — its answer shows its table's CRC"; } catch (e) { $("ures").textContent = e.message.replace(/^\d+ /, "").replace(/[{}"]/g, "").replace("error:", ""); } };
+$("ulogget").onclick = async () => { const id = +$("uu").value; $("ulog").innerHTML = `<p class="mute">asking…</p>`;
+  try { await api("/api/cmd", { target: id, cmd: 9, arg: 0 }); const r = await waitFor("/api/bootlog?unit=" + id, r => r);
+    $("ulog").innerHTML = r ? "" : `<p class="mute">no answer</p>`;
+    for (const l of (r || "").split("\n").filter(Boolean)) { const d = document.createElement("div"); d.className = "bl"; d.textContent = l; $("ulog").append(d); }
+  } catch (e) { $("ulog").innerHTML = `<p class="mute">${e.message}</p>`; } };
+
+let ac; function beep(f) { try { ac = ac || new AudioContext(); const o = ac.createOscillator(); o.frequency.value = f; o.connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.06); } catch (e) {} }
+$("copy").onclick = () => { const t = $("dfix").textContent; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("copied"), () => prompt("copy:", t)); };
+async function fetchSave(path, name) {
+  try { const r = await fetch(path, { headers: { "X-Ham-Token": token } }); if (!r.ok) throw new Error((await r.json()).error || r.status);
+    save(name, await r.text(), "text/plain"); } catch (e) { toast(e.message); } }
+$("setdl").onclick = () => fetchSave("/api/set?number=" + encodeURIComponent($("snum").value), "TIROS.SET");
+$("logdl").onclick = () => fetchSave("/api/log", "HAM.LOG");
+$("wifi").onclick = async () => { try { await api("/api/wifi", { ssid:$("ssid").value, pass:$("wpass").value }); $("wres").textContent = "given — Ham joins and is found as ham.local"; $("wpass").value = ""; } catch (e) { $("wres").textContent = e.message; } };
+
+/* ---- the record: NIC-SDK's muf_view (WebAssembly, `make wasm`), only the window shown decoded ---- */
+const MUF_VIEW = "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gIAAQQAgAmshCSAIQQxsQZm6gIAAaiEKIAMgAmutIQsgBK0hDEEAIQUDQEHQuYCAAEGEzoSAABCYgICAAA0DQQAtAITOhIAAQf8BcSIAQQNGDQMgACAHLQAARw0AQQAtAIXOhIAAIgZFDQBBACgCjM6EgAAiACAGaiACTQ0AIAAgA08NA0EAIQADQCAAIAZB/wFxTw0BAkAgAEEAKAKMzoSAACIIaiIEIAJJDQAgBCADTw0AQdC5gIAAIAcgACAKLQAAbEGszoSAAGogARCdgICAACENAkACQCAJIABqIAhqrSAMfiALgKdBA3QiBEGAzoCAAGoiBisDACIOIA5iDQAgDSAOY0UNAQsgBiANOQMAC0EALQCFzoSAACEGAkACQCAEQYDOgoAAaiIEKwMAIg4gDmINACANIA5kRQ0BCyAEIA05AwALIAVBAWohBQsgAEEBaiEADAALCwsgAEGAzoCAAGpCgICAgICAgPz/ADcDACAAQYDOgoAAakKAgICAgICA/P8ANwMAIABBCGohACAGQX9qIQYMAAsLIAULeAECfyOAgICAAEGABGsiAySAgICAACAAQQhqQQBBoBQQn4CAgAAaIAAgAjYCBCAAIAE2AgBBfyEEAkAgAiADIAERgICAgAAADQAgAxCRgICAAEUNACAAIANBgoCAgAAgABCTgICAACEECyADQYAEaiSAgICAACAECz4BAX9BACEBAkAgABCUgICAAEUNACAAQYCIgIAAQQMQnoCAgAANACAALQAFQQFHDQAgAC0ABEEBRiEBCyABCxUAIAAoAgQgAiAAKAIAEYCAgIAAAAuABQEHfyOAgICAAEGABGsiBCSAgICAACAAIAEtAAM6AAggAEEKaiABLwAGOwEAIABBDGogAS0ACDoAACAAQRBqIAFBCWoQlYCAgAA3AwAgAEEYaiABLwAROwAAIABBGmogAUETai0AADoAACAAQRtqIAEtABc6AAAgAEEgaiABQRhqEJWAgIAANwMAIABBKGogAS0AIDoAACAAQSlqIAEpACE3AAAgAEExaiABQSlqKQAANwAAIABBOWpBADoAACAAIAEtABQiBTYCmAIgACABLQAVIgY2ApwUQX4hBwJAIAVBEksNACAGQcAASw0AIAFBwABqIQdBACEIIAAhBgNAAkAgCCAFSQ0AIABBnAJqIQcgAUHQAWoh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A38BfgJAIAJBIUkNACAAIAEgAvwLACAADwsCQCACRQ0AIAAgAToAACACIABqIgNBf2ogAToAACACQQNJDQAgACABOgACIAAgAToAASADQX1qIAE6AAAgA0F+aiABOgAAIAJBB0kNACAAIAE6AAMgA0F8aiABOgAAIAJBCUkNACAAQQAgAGtBA3EiBGoiBSABQf8BcUGBgoQIbCIDNgIAIAUgAiAEa0F8cSIBaiICQXxqIAM2AgAgAUEJSQ0AIAUgAzYCCCAFIAM2AgQgAkF4aiADNgIAIAJBdGogAzYCACABQRlJDQAgBSADNgIYIAUgAzYCFCAFIAM2AhAgBSADNgIMIAJBcGogAzYCACACQWxqIAM2AgAgAkFoaiADNgIAIAJBZGogAzYCACABIAVBBHFBGHIiAmsiAUEgSQ0AIAOtQoGAgIAQfiEGIAUgAmohAgNAIAIgBjcDGCACIAY3AxAgAiAGNwMIIAIgBjcDACACQSBqIQIgAUFgaiIBQR9LDQALCyAACwwAIAAgARCogICAAAsMACAAIAChIgAgAKMLDQAgAZogASAAGyABogsTACAARAAAAAAAAABwEKKAgIAACxMAIABEAAAAAAAAABAQooCAgAALngkGAX4DfwF+An8Bfgl8IAG9IgJCNIinIgNB/w9xIgRBwndqIQUCQAJAAkAgAL0iBkI0iKciB0GBcGpBgnBJDQBBACEIIAVB/35LDQELAkAgAkIBhiIJQn98Qv////////9vVA0ARAAAAAAAAPA/IQogBkKAgICAgICA+D9RDQIgCVANAgJAAkAgBkIBhiIGQoCAgICAgIBwVg0AIAlCgYCAgICAgHBUDQELIAAgAaAPCyAGQoCAgICAgIDw/wBRDQJEAAAAAAAAAAAgASABoiAGQv/////////v/wBWIAJCf1VzGw8LAkAgBkIBhkJ/fEL/////////b1QNACAAIACiIQoCQCAGQn9VDQAgCpogCiACEKaAgIAAQQFGGyEKCyACQn9VDQJEAAAAAAAA8D8gCqMPC0EAIQgCQCAGQn9VDQACQCACEKaAgIAAIggNACAAEKGAgIAADwsgB0H/D3EhByAGQv///////////wCDIQYgCEEBRkESdCEICwJAIAVB/35LDQBEAAAAAAAA8D8hCiAEQb4HSQ0CIAZCgICAgICAgPg/UQ0CAkAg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";
+let VW = null, files = [], cur = -1;
+async function viewer() {
+  if (VW) return;
+  const read = (i, at) => { const u = files[cur].u, o = i * 512; if (o + 512 > u.length) return 1;
+    new Uint8Array(VW.memory.buffer, at, 512).set(u.subarray(o, o + 512)); return 0; };
+  const w = Uint8Array.from(atob(MUF_VIEW), c => c.charCodeAt(0));
+  VW = (await WebAssembly.instantiate(w, { env:{ view_read:read } })).instance.exports;
+}
+const cstr = p => { const b = new Uint8Array(VW.memory.buffer, p); return new TextDecoder().decode(b.subarray(0, b.indexOf(0))); };
+function use(f) { if (cur !== f) { cur = f; if (VW.view_open(files[f].u.length >> 9) < 0) throw new Error(files[f].file + ": not a MUF file"); } }
+/* a group's k-th value over its steps [a, b) in n columns (one column a step: the values) */
+function env(f, g, k, a, b, n) { use(f);
+  if (b <= a || VW.view_envelope(g, k, a, b, n) < 0) return null;
+  return [new Float64Array(VW.memory.buffer, VW.view_lo(), n).slice(), new Float64Array(VW.memory.buffer, VW.view_hi(), n).slice()]; }
+function vals(f, g, k, a, b) { const out = new Float64Array(Math.max(0, b - a)).fill(NaN);
+  for (let s = a; s < b; s += 4096) { const e = env(f, g, k, s, Math.min(b, s + 4096), Math.min(b, s + 4096) - s); if (e) out.set(e[0], s - a); }
+  return out; }
+const AX = ["x", "y", "z"];
+let rec = null, CH = [], x0 = 0, x1 = 1, YR = {};   /* the value axis: a range per unit — g, Pa, dps each its own */
+$("rfile").onchange = async e => {
+  const fl = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name));
+  try {
+    await viewer();
+    files = await Promise.all(fl.map(async x => ({ file:x.name, u:new Uint8Array(await x.arrayBuffer()) }))); cur = -1;
+    for (const [f, m] of files.entries()) {
+      cur = f; const ng = VW.view_open(m.u.length >> 9);
+      if (ng < 0) throw new Error(m.file + ": not a MUF file");
+      m.start = VW.view_start_s(); m.groups = []; m.steps = {};
+      for (let g = 0; g < ng; g++) { const kind = VW.view_kind(g);
+        if (!(kind in m.steps)) m.steps[kind] = VW.view_steps(g) >>> 0;
+        m.groups.push({ g, kind, name:cstr(VW.view_name(g)), unit:cstr(VW.view_unit(g)), count:VW.view_count(g), rate:VW.view_rate_hz(g) }); }
+      m.title = new TextDecoder().decode(m.u.subarray(33, 49)).replace(/\0+$/, ""); m.unit = m.u[8];   /* the head's name and unit */
+    }
+    /* the files of a session's phases on one time line: each file's start, to its µs, and its fast stream's rate */
+    const t0 = Math.min(...files.map(m => m.start)), chans = {}, events = [], gnss = [];
+    for (const [f, m] of files.entries()) {
+      const off = Math.round((m.start - t0) * 1e6) / 1e6, of = k => m.groups.filter(g => g.kind === k), fast = of(0x10), ev = of(0x13), gn = of(0x12);
+      const rate = fast.length ? fast[0].rate : 1;
+      for (const g of fast) for (let k = 0; k < g.count; k++) {
+        const key = g.name + (g.count > 1 ? " " + (AX[k] || k) : "");
+        (chans[key] = chans[key] || { n:key, unit:g.unit, parts:[] }).parts.push({ f, g:g.g, k, off, rate, n:m.steps[0x10] });
+      }
+      if (ev.length > 1) { const n = m.steps[0x13], ts = vals(f, ev[0].g, 0, 0, n), es = vals(f, ev[1].g, 0, 0, n);
+        for (let i = 0; i < n; i++) if (!isNaN(ts[i])) events.push({ t:off + ts[i] / rate, e:es[i] }); }
+      const ll = gn.find(g => g.name === "GNSS_LL"), hh = gn.find(g => g.name === "GNSS_H");
+      if (ll) { const n = m.steps[0x12], la = vals(f, ll.g, 0, 0, n), lo = vals(f, ll.g, 1, 0, n), h = hh ? vals(f, hh.g, 0, 0, n) : null;
+        for (let i = 0; i < n; i++) if (!isNaN(la[i])) gnss.push({ t:off + i / ll.rate, lat:la[i], lon:lo[i], h:h ? h[i] : 0 }); }
+    }
+    const parts = Object.values(chans).flatMap(c => c.parts);
+    const rate = Math.max(...parts.map(p => p.rate)), dur = Math.max(...parts.map(p => p.off + p.n / p.rate));
+    CH = Object.values(chans).map((c, i) => ({ n:c.n, unit:c.unit, parts:c.parts, on:/^ACC [xyz]$/.test(c.n) ? 1 : 0, col:"--c" + (i % 6) }));
+    rec = { N:Math.ceil(dur * rate - 1e-6), rate, events, gnss, t0, name:files[0].title };
+    $("rname").innerHTML = `<b>${files[0].title || "unit " + files[0].unit}</b> · ${files.map(m => m.file).join(" + ")}`;
+    $("rinfo").textContent = `${files.length} file${files.length > 1 ? "s" : ""} on one time line · ${dur.toFixed(1)} s · fast stream ${[...new Set(files.map(m => (m.groups.find(g => g.kind === 0x10) || {}).rate + " Hz"))].join(", then ")} · ${events.length} events · ${gnss.length} fixes`;
+    $("chans").innerHTML = CH.map((c, i) => `<button class="chip${c.on ? " on" : ""}" data-c="${i}" style="${c.on ? "background:" + css(c.col) : ""}">${c.n}</button>`).join("");
+    document.querySelectorAll("#chans .chip").forEach(b => b.onclick = () => { const c = CH[b.dataset.c]; c.on ^= 1; b.classList.toggle("on"); b.style.background = c.on ? css(c.col) : ""; fitY(); drawRec(); });
+    x0 = 0; x1 = rec.N; fitY(); drawRec();
+  } catch (err) { $("rname").textContent = err.message; }
+};
+/* a channel over the time line's steps [a, b) in W columns, its files' parts each read by its own steps */
+function chEnv(ch, a, b, W) {
+  const lo = new Float64Array(W).fill(NaN), hi = new Float64Array(W).fill(NaN), ta = a / rec.rate, sp = (b - a) / rec.rate / W;
+  for (const p of ch.parts) {
+    const s0 = Math.max(0, Math.floor((ta - p.off) * p.rate)), s1 = Math.min(p.n, Math.ceil((ta + W * sp - p.off) * p.rate));
+    if (s1 <= s0) continue;
+    const X0 = Math.max(0, Math.floor((p.off + s0 / p.rate - ta) / sp)), X1 = Math.min(W, Math.max(X0 + 1, Math.ceil((p.off + s1 / p.rate - ta) / sp)));
+    const e = env(p.f, p.g, p.k, s0, s1, X1 - X0); if (!e) continue;
+    for (let c = 0; c < X1 - X0; c++) { const X = X0 + c, l = e[0][c], h = e[1][c]; if (isNaN(l)) continue;
+      if (!(lo[X] <= l)) lo[X] = l; if (!(hi[X] >= h)) hi[X] = h; }
+  }
+  return [lo, hi];
+}
+function fitY() { YR = {};
+  for (const c of CH) { if (!c.on || !rec) continue; const r = YR[c.unit] = YR[c.unit] || [Infinity, -Infinity], [lo, hi] = chEnv(c, x0, x1, 400);
+    for (let i = 0; i < 400; i++) { if (lo[i] < r[0]) r[0] = lo[i]; if (hi[i] > r[1]) r[1] = hi[i]; } }
+  for (const r of Object.values(YR)) { if (r[0] === Infinity) { r[0] = 0; r[1] = 1; } const m = (r[1] - r[0]) * 0.05 || 1; r[0] -= m; r[1] += m; } }
+function drawRec() {
+  const c = $("rc"), g = c.getContext("2d"), W = c.width = c.clientWidth * devicePixelRatio, H = c.height = 260 * devicePixelRatio;
+  g.clearRect(0, 0, W, H); if (!rec) return;
+  const C = Math.min(W, 4096), cw = W / C, per = (x1 - x0) / W; let Y;
+  g.setLineDash([4, 4]); g.strokeStyle = css("--mute");
+  for (const e of rec.events) { const s = e.t * rec.rate; if (s > x0 && s < x1) { const X = (s - x0) / per; g.beginPath(); g.moveTo(X, 0); g.lineTo(X, H); g.stroke(); } }
+  g.setLineDash([]);
+  g.font = 11 * devicePixelRatio + "px system-ui"; let ly = 0;
+  for (const [unit, r] of Object.entries(YR)) { const c = CH.find(ch => ch.on && ch.unit === unit); if (!c) continue; g.fillStyle = css(c.col);
+    g.fillText(`${+r[1].toPrecision(5)} ${unit}`, 4, (12 + ly) * devicePixelRatio); g.fillText(`${+r[0].toPrecision(5)} ${unit}`, 4, H - (4 + ly) * devicePixelRatio); ly += 13; }
+  for (const ch of CH) { if (!ch.on) continue; const r = YR[ch.unit], [lo, hi] = chEnv(ch, x0, x1, C); Y = v => H - (v - r[0]) / (r[1] - r[0]) * H;
+    g.strokeStyle = g.fillStyle = css(ch.col); g.lineWidth = devicePixelRatio;
+    if (per * cw > 1) { for (let X = 0; X < C; X++)       /* the envelope: the lowest and the highest in the column */
+      if (lo[X] <= hi[X]) g.fillRect(X * cw, Y(hi[X]), Math.max(1, cw), Math.max(1, Y(lo[X]) - Y(hi[X]))); }
+    else { g.beginPath(); let up = false;                   /* the samples themselves, joined */
+      for (let X = 0; X < C; X++) { if (isNaN(lo[X])) continue; up ? g.lineTo((X + 0.5) * cw, Y(lo[X])) : g.moveTo((X + 0.5) * cw, Y(lo[X])); up = true; }
+      g.stroke(); } }
+  $("rwin").textContent = `${(x0 / rec.rate).toFixed(3)} … ${(x1 / rec.rate).toFixed(3)} s`;
+}
+function zoom(kx, ky, cx = 0.5) { if (!rec) return; const w = Math.min(rec.N, Math.max(20, (x1 - x0) * kx)), c = x0 + (x1 - x0) * cx;
+  x0 = Math.max(0, Math.min(rec.N - w, c - w * cx)); x1 = x0 + w;
+  for (const r of Object.values(YR)) { const m = (r[0] + r[1]) / 2, hh = (r[1] - r[0]) / 2 * ky; r[0] = m - hh; r[1] = m + hh; } drawRec(); }
+document.querySelectorAll("[data-z]").forEach(b => b.onclick = () => { const z = b.dataset.z;
+  if (z === "all") { if (rec) { x0 = 0; x1 = rec.N; } fitY(); drawRec(); } else zoom(z === "tx+" ? 0.5 : z === "tx-" ? 2 : 1, z === "ty+" ? 0.5 : z === "ty-" ? 2 : 1); });
+const rc = $("rc"); let drag = null, pinch = null;
+rc.addEventListener("wheel", e => { e.preventDefault(); const k = e.deltaY > 0 ? 1.25 : 0.8, r = rc.getBoundingClientRect(); e.shiftKey ? zoom(1, k) : zoom(k, 1, (e.clientX - r.left) / r.width); }, { passive:false });
+rc.addEventListener("pointerdown", e => { drag = { x:e.clientX, a:x0, b:x1 }; rc.setPointerCapture(e.pointerId); });
+rc.addEventListener("pointermove", e => { if (!drag || pinch || !rec) return; const w = drag.b - drag.a, d = (e.clientX - drag.x) / rc.clientWidth * w;
+  x0 = Math.max(0, Math.min(rec.N - w, drag.a - d)); x1 = x0 + w; drawRec(); });
+rc.addEventListener("pointerup", () => drag = null);
+rc.addEventListener("touchmove", e => { if (e.touches.length !== 2) return; e.preventDefault(); const d = Math.abs(e.touches[0].clientX - e.touches[1].clientX); if (pinch) zoom(pinch / d, 1); pinch = d; }, { passive:false });
+rc.addEventListener("touchend", () => pinch = null);
+function save(name, text, type) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+$("csv").onclick = () => { if (!rec) return; const on = CH.filter(c => c.on).length ? CH.filter(c => c.on) : CH, lines = ["t_s," + on.map(c => `${c.n} [${c.unit}]`).join(",")];
+  const i0 = Math.floor(x0), i1 = Math.min(rec.N, Math.ceil(x1)), cols = on.map(c => { const d = new Float64Array(i1 - i0).fill(NaN);
+    for (const p of c.parts) { const s0 = Math.max(0, Math.floor((i0 / rec.rate - p.off) * p.rate)), s1 = Math.min(p.n, Math.ceil((i1 / rec.rate - p.off) * p.rate) + 1), v = vals(p.f, p.g, p.k, s0, s1);
+      for (let i = i0; i < i1; i++) { const j = Math.floor((i / rec.rate - p.off) * p.rate + 1e-9) - s0; if (j >= 0 && j < v.length && !isNaN(v[j])) d[i - i0] = v[j]; } }
+    return d; });
+  for (let i = i0; i < i1; i++) lines.push((i / rec.rate).toFixed(4) + "," + cols.map(d => isNaN(d[i - i0]) ? "" : +d[i - i0].toPrecision(7)).join(","));
+  save(`${rec.name || "record"}.csv`, lines.join("\n") + "\n", "text/csv"); };
+$("gpx").onclick = () => { if (!rec || !rec.gnss.length) return toast("no fixes in the record");
+  const pts = rec.gnss.map(p => `<trkpt lat="${p.lat.toFixed(7)}" lon="${p.lon.toFixed(7)}"><ele>${p.h.toFixed(1)}</ele><time>${new Date((rec.t0 + p.t) * 1000).toISOString()}</time></trkpt>`).join("\n");
+  save(`${rec.name || "record"}.gpx`, `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="NIC-Tiros Ham" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${rec.name}</name><trkseg>\n${pts}\n</trkseg></trk></gpx>\n`, "application/gpx+xml"); };
+
+/* ---- start: from Ham, the lock first; from a file, the record alone ---- */
+if (online) { show("field"); poll.lock = 1; api("/api/state").then(s => { state = s; render(); poll.lock = 0; poll(); }).catch(() => { show("login");
+  api("/api/challenge").then(c => { if (c.set_pw) { $("ltitle").textContent = "Choose Ham's password"; $("lnote").textContent = "Twelve characters at least; Ham keeps only its SHA-256."; } }).catch(() => {}); }); }
+else { document.querySelectorAll("nav button").forEach(b => { if (b.dataset.v !== "record") b.style.display = "none"; }); show("record"); }
+</script>
+</body>
+</html>

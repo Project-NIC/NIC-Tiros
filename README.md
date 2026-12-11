@@ -86,12 +86,12 @@ The pages are in English.
 | [`PARTS.md`](PARTS.md) | the parts against the requirements they meet |
 | [`PINS.md`](PINS.md) | the processor's pins, for drawing the board |
 | [`MUF.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/MUF.md), [`RECORD.md`](RECORD.md) | the record format and Tiros's profile in it |
-| [`HAMILTON.md`](HAMILTON.md) | the firmware's states and what moves a unit between them |
+| [`hamilton/`](hamilton/README.md) | the firmware's states and what moves a unit between them; the drivers, the unit's logic and the Zephyr project ([`FIRMWARE.md`](hamilton/FIRMWARE.md), `make test`) |
 | [`SETTINGS.md`](SETTINGS.md) | every setting, its default and its range |
 | [`RADIO.md`](RADIO.md) | the radio's channels, frames and key, byte by byte |
 | [`BOOTLOG.md`](BOOTLOG.md) | the log of the last starts |
 | [`firmware/`](firmware/README.md) | Hamilton's core in plain C, tested on a computer: the frames, the settings, the states, the record (`make test`) |
-| [`HAM.md`](HAM.md), [`ham/mockup.html`](ham/mockup.html) | Ham, the receiver: what it does and its page, the page to click through |
+| [`ham/`](ham/README.md), [`ham/mockup.html`](ham/mockup.html) | Ham, the receiver: what it does and its page, the page to click through; its core, its page and its ESP-IDF project ([`FIRMWARE.md`](ham/FIRMWARE.md), `make test`) |
 | [`OPTIONS.md`](OPTIONS.md) | the tree of what was chosen and what else was weighed |
 | [`WHY.md`](WHY.md) | what was taken in and then left, and why |
 | [`NAMES.md`](NAMES.md) | the names, and what they come from |

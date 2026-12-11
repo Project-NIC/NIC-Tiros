@@ -1,4 +1,4 @@
-/* NIC-Tiros — Hamilton's machine of states, as HAMILTON.md sets it out. Every condition is a
+/* NIC-Tiros — Hamilton's machine of states, as hamilton/README.md sets it out. Every condition is a
  * setting and 0 switches it off; nothing is a rocket's or a plane's. */
 #include <math.h>
 #include "frames.h"

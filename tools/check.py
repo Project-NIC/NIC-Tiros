@@ -7,7 +7,9 @@ leads to a file. Prints what is wrong; exits 1 if anything is.
 import os, re, sys
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-pages = sorted(f for f in os.listdir(root) if f.endswith(".md"))
+pages = sorted(f for f in os.listdir(root) if f.endswith(".md")) + [
+    f"{d}/{f}" for d in ("ham", "hamilton") for f in sorted(os.listdir(os.path.join(root, d)))
+    if f.endswith(".md")]
 text = {f: open(os.path.join(root, f), encoding="utf-8").read() for f in pages}
 bad = []
 
@@ -59,7 +61,7 @@ settings = set(re.findall(r"^\| `([A-Z][A-Z0-9_]+)` \|", text["SETTINGS.md"], re
 known = {"PARAMS", "TIME_UTC", "TIME_STP", "TIME_NS", "T_STEP", "EVENT", "PRESS", "PTEMP", "CELL",
          "RSSI", "IMU_T", "GNSS_FIX", "WHO_AM_I", "RESETREAS", "RSTCAUSE", "BOOT", "K_ERR_", "TABLE_GET",
          "LOG_GET", "PARAM_SET", "PARAM_VALUE", "LICENSE"}
-for f in ("README.md", "RADIO.md", "HAMILTON.md", "BOOTLOG.md", "SETTINGS.md"):
+for f in ("README.md", "RADIO.md", "hamilton/README.md", "BOOTLOG.md", "SETTINGS.md"):
     for name in set(re.findall(r"`([A-Z][A-Z0-9_]{2,})`", text[f])):
         if name not in settings and name not in known and not name.startswith("K_ERR"):
             bad.append(f"{f}: `{name}` is not in SETTINGS.md")
@@ -96,7 +98,7 @@ for f, pat, want in (
 # 5. links
 for f, md in text.items():
     for target in re.findall(r"\]\(([^)#:]+)\)", md):
-        if not os.path.exists(os.path.join(root, target)):
+        if not os.path.exists(os.path.join(root, os.path.dirname(f), target)):
             bad.append(f"{f}: the link to {target} leads nowhere")
 
 print("\n".join(bad) if bad else "all good")

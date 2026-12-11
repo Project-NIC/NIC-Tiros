@@ -1,0 +1,210 @@
+/* NIC-Tiros — Goddard's parts on the nRF54LM20-DK, at the pins PINS.md gives the board: the DK's
+ * own LEDs and buttons on some of them are to be checked against its user guide before the parts
+ * are wired to its headers. */
+#include <zephyr/dt-bindings/regulator/npm13xx.h>
+
+/* Each bus has its sleep state — the pins let go — because the build's device power management
+ * asks one of every bus; only the GNSS's UART is ever put to it (gnss.c), while its rail is off. */
+&pinctrl {
+	spi00_tiros: spi00_tiros {
+		group1 { psels = <NRF_PSEL(SPIM_SCK, 2, 1)>, <NRF_PSEL(SPIM_MOSI, 2, 2)>, <NRF_PSEL(SPIM_MISO, 2, 4)>; };
+	};
+	spi00_tiros_sleep: spi00_tiros_sleep {
+		group1 {
+			psels = <NRF_PSEL(SPIM_SCK, 2, 1)>, <NRF_PSEL(SPIM_MOSI, 2, 2)>, <NRF_PSEL(SPIM_MISO, 2, 4)>;
+			low-power-enable;
+		};
+	};
+	spi20_tiros: spi20_tiros {
+		group1 { psels = <NRF_PSEL(SPIM_SCK, 1, 3)>, <NRF_PSEL(SPIM_MOSI, 1, 2)>, <NRF_PSEL(SPIM_MISO, 1, 1)>; };
+	};
+	spi20_tiros_sleep: spi20_tiros_sleep {
+		group1 {
+			psels = <NRF_PSEL(SPIM_SCK, 1, 3)>, <NRF_PSEL(SPIM_MOSI, 1, 2)>, <NRF_PSEL(SPIM_MISO, 1, 1)>;
+			low-power-enable;
+		};
+	};
+	spi21_tiros: spi21_tiros {
+		group1 { psels = <NRF_PSEL(SPIM_SCK, 1, 4)>, <NRF_PSEL(SPIM_MOSI, 1, 5)>, <NRF_PSEL(SPIM_MISO, 1, 6)>; };
+	};
+	spi21_tiros_sleep: spi21_tiros_sleep {
+		group1 {
+			psels = <NRF_PSEL(SPIM_SCK, 1, 4)>, <NRF_PSEL(SPIM_MOSI, 1, 5)>, <NRF_PSEL(SPIM_MISO, 1, 6)>;
+			low-power-enable;
+		};
+	};
+	i2c22_tiros: i2c22_tiros {
+		group1 { psels = <NRF_PSEL(TWIM_SCL, 1, 7)>, <NRF_PSEL(TWIM_SDA, 1, 8)>; };
+	};
+	i2c22_tiros_sleep: i2c22_tiros_sleep {
+		group1 {
+			psels = <NRF_PSEL(TWIM_SCL, 1, 7)>, <NRF_PSEL(TWIM_SDA, 1, 8)>;
+			low-power-enable;
+		};
+	};
+	i2c23_tiros: i2c23_tiros {
+		group1 { psels = <NRF_PSEL(TWIM_SCL, 1, 18)>, <NRF_PSEL(TWIM_SDA, 1, 16)>; };
+	};
+	i2c23_tiros_sleep: i2c23_tiros_sleep {
+		group1 {
+			psels = <NRF_PSEL(TWIM_SCL, 1, 18)>, <NRF_PSEL(TWIM_SDA, 1, 16)>;
+			low-power-enable;
+		};
+	};
+	uart24_tiros: uart24_tiros {
+		group1 { psels = <NRF_PSEL(UART_TX, 1, 15)>, <NRF_PSEL(UART_RX, 1, 19)>; };
+	};
+	uart24_tiros_sleep: uart24_tiros_sleep {
+		group1 {
+			psels = <NRF_PSEL(UART_TX, 1, 15)>, <NRF_PSEL(UART_RX, 1, 19)>;
+			low-power-enable;
+		};
+	};
+	i2c30_tiros: i2c30_tiros {
+		group1 { psels = <NRF_PSEL(TWIM_SCL, 0, 6)>, <NRF_PSEL(TWIM_SDA, 0, 7)>; };
+	};
+	i2c30_tiros_sleep: i2c30_tiros_sleep {
+		group1 {
+			psels = <NRF_PSEL(TWIM_SCL, 0, 6)>, <NRF_PSEL(TWIM_SDA, 0, 7)>;
+			low-power-enable;
+		};
+	};
+};
+
+/* the memory: SPI00 at 32 MHz, an SD card on SPI (the SD NAND speaks as one) */
+&spi00 {
+	status = "okay";
+	pinctrl-0 = <&spi00_tiros>;
+	pinctrl-1 = <&spi00_tiros_sleep>;
+	pinctrl-names = "default", "sleep";
+	cs-gpios = <&gpio2 5 GPIO_ACTIVE_LOW>;
+	sdhc0: sdhc@0 {
+		compatible = "zephyr,sdhc-spi-slot";
+		reg = <0>;
+		spi-max-frequency = <32000000>;
+		mmc {
+			compatible = "zephyr,sdmmc-disk";
+			disk-name = "SD";
+			status = "okay";
+		};
+	};
+};
+
+/* P1.01 and P1.02 are NFC1 and NFC2, NFC from reset, and the DK's board file switches NFCT on:
+ * off here and the pads given to GPIO, or SPI20's data lines to the motion sensor are dead. */
+&nfct {
+	status = "disabled";
+	nfct-pins-as-gpios;
+};
+
+/* the motion sensor on SPI20 */
+&spi20 {
+	status = "okay";
+	pinctrl-0 = <&spi20_tiros>;
+	pinctrl-1 = <&spi20_tiros_sleep>;
+	pinctrl-names = "default", "sleep";
+	cs-gpios = <&gpio1 0 GPIO_ACTIVE_LOW>;
+	imu: imu@0 { compatible = "vnd,spi-device"; reg = <0>; spi-max-frequency = <10000000>; };
+};
+
+/* the LoRa module on SPI21 */
+&spi21 {
+	status = "okay";
+	pinctrl-0 = <&spi21_tiros>;
+	pinctrl-1 = <&spi21_tiros_sleep>;
+	pinctrl-names = "default", "sleep";
+	cs-gpios = <&gpio1 31 GPIO_ACTIVE_LOW>;
+	lora: lora@0 { compatible = "vnd,spi-device"; reg = <0>; spi-max-frequency = <8000000>; };
+};
+
+/* the barometer alone on I2C22; the magnetometer and the humidity sensor on I2C23 */
+&i2c22 {
+	status = "okay";
+	pinctrl-0 = <&i2c22_tiros>;
+	pinctrl-1 = <&i2c22_tiros_sleep>;
+	pinctrl-names = "default", "sleep";
+	clock-frequency = <I2C_BITRATE_FAST>;       /* 400 kHz, as principle.md's buses */
+	baro: baro@47 { compatible = "vnd,i2c-device"; reg = <0x47>; };
+};
+&i2c23 {
+	status = "okay";
+	pinctrl-0 = <&i2c23_tiros>;
+	pinctrl-1 = <&i2c23_tiros_sleep>;
+	pinctrl-names = "default", "sleep";
+	clock-frequency = <I2C_BITRATE_FAST>;
+	mag: mag@30 { compatible = "vnd,i2c-device"; reg = <0x30>; };
+	air: air@44 { compatible = "vnd,i2c-device"; reg = <0x44>; };
+};
+
+/* the GNSS on UART24 */
+&uart24 {
+	status = "okay";
+	pinctrl-0 = <&uart24_tiros>;
+	pinctrl-1 = <&uart24_tiros_sleep>;
+	pinctrl-names = "default", "sleep";
+	current-speed = <38400>;
+};
+
+/* the power on I2C30: the nPM1300 */
+&i2c30 {
+	status = "okay";
+	pinctrl-0 = <&i2c30_tiros>;
+	pinctrl-1 = <&i2c30_tiros_sleep>;
+	pinctrl-names = "default", "sleep";
+	pmic: pmic@6b {
+		compatible = "nordic,npm1300";
+		reg = <0x6b>;
+		host-int-gpios = <&gpio0 8 GPIO_ACTIVE_HIGH>;
+		pmic-int-pin = <0>;                      /* its GPIO0 (PINS.md) */
+		/* its bucks are not used — VSET1 and VSET2 grounded, nothing written to them: the 3.0 V
+		 * comes from two regulators on VSYS, one always on, one enabled by P2.03 (parts.md) */
+		pmic_regulators: regulators {
+			compatible = "nordic,npm1300-regulator";
+			/* switched by their own tasks (pmic_switch_on, pmic_switch_off); off, a rail is pulled
+			 * down through 2 kΩ (PS v1.1, 6.4.1, RLSPD) */
+			ldsw1: LDO1 { regulator-initial-mode = <NPM13XX_LDSW_MODE_LDSW>; active-discharge; };   /* the GNSS */
+			ldsw2: LDO2 { regulator-initial-mode = <NPM13XX_LDSW_MODE_LDSW>; active-discharge; };   /* the sensors */
+		};
+		pmic_charger: charger {
+			compatible = "nordic,npm1300-charger";
+			term-microvolt = <3500000>;          /* LiFePO4 to 3.50 V, as hamilton/README.md */
+			term-warm-microvolt = <3500000>;
+			current-microamp = <100000>;         /* Baker's 200 mAh at 0.5 C; Able's 720 mAh may take 300 mA */
+			dischg-limit-microamp = <1000000>;
+			vbus-limit-microamp = <500000>;
+			thermistor-ohms = <10000>;
+			thermistor-beta = <3380>;
+			charging-enable;
+		};
+	};
+};
+
+/* the boot log: the watchdog, the processor's own temperature */
+&wdt31 { status = "okay"; };
+&temp { status = "okay"; };
+
+/* the DK's console is UART20, the same instance as SPI20 (the motion sensor): off, the log over RTT */
+&uart20 { status = "disabled"; };
+
+/ {
+	chosen {
+		/delete-property/ zephyr,console;
+		/delete-property/ zephyr,shell-uart;
+		/delete-property/ zephyr,uart-mcumgr;
+	};
+	tiros_pins {
+		compatible = "gpio-keys";
+		imu_int1: imu_int1 { gpios = <&gpio1 9 GPIO_ACTIVE_HIGH>; };
+		lora_busy: lora_busy { gpios = <&gpio1 30 GPIO_ACTIVE_HIGH>; };
+		lora_dio1: lora_dio1 { gpios = <&gpio1 29 GPIO_ACTIVE_HIGH>; };
+		gnss_pps: gnss_pps { gpios = <&gpio1 24 GPIO_ACTIVE_HIGH>; };
+		baro_int: baro_int { gpios = <&gpio0 9 GPIO_ACTIVE_HIGH>; };
+		mag_int: mag_int { gpios = <&gpio0 3 GPIO_ACTIVE_HIGH>; };
+	};
+	tiros_outs {
+		compatible = "gpio-leds";
+		lora_reset: lora_reset { gpios = <&gpio2 0 GPIO_ACTIVE_LOW>; };
+		memory_en: memory_en { gpios = <&gpio2 3 GPIO_ACTIVE_HIGH>; };   /* the memory's regulator */
+		lora_rf_sw: lora_rf_sw { gpios = <&gpio0 4 GPIO_ACTIVE_HIGH>; };   /* the module's RF_SW: high to receive */
+	};
+};

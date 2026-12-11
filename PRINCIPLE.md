@@ -71,7 +71,7 @@ which the position's pulse each second ties to true time. No common sample clock
 | **climb**, **descent** | full rate into memory; the live view on the radio |
 | **landed** | the sensors off; the position slowly, robustly, now and then; listening after each packet |
 
-Set out in detail in [`HAMILTON.md`](HAMILTON.md): **the launch, the top and the
+Set out in detail in [`hamilton/`](hamilton/README.md): **the launch, the top and the
 landing** are found by the unit itself, each by conditions that are settings, the radio's START
 and STOP beside them.
 
@@ -110,7 +110,7 @@ ship mode, the cell lasts years.
 ## The pad and the flight
 Ready on the pad with everything running and the radio listening, the unit draws some tens of mA:
 half an hour there costs a tenth of Baker's cell; the flight and the descent with the live view, a
-few mAh more. **Landed** (`HAMILTON.md`): the impact's spike and then stillness; the GNSS takes its
+few mAh more. **Landed** (`hamilton/`): the impact's spike and then stillness; the GNSS takes its
 fix and is switched off, the last position sent from then on. Not read yet: Able's
 card's write current (`calc/params.py`).
 

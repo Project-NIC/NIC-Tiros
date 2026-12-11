@@ -4,13 +4,13 @@
 
 **The firmware's states, and what moves a unit between them.**
 
-↑ [NIC-Tiros](README.md)
+↑ [NIC-Tiros](../README.md)
 
 </div>
 
 ---
 
-<p align="center"><img src="pictures/Hamilton.jpg" width="500" alt="Hamilton"/></p>
+<p align="center"><img src="../pictures/Hamilton.jpg" width="500" alt="Hamilton"/></p>
 
 The firmware of Baker and Able as a machine of states. **Copied from the professionals:** the
 amateur rocketry's flight computers (Altus Metrum's TeleMega: *pad, boost, coast, drogue, main,
@@ -121,5 +121,5 @@ same events in the live view's bits.
 ## Settings
 
 `LAUNCH_G`, `LAUNCH_MS`, `LAUNCH_UP_M`, `LAUNCH_UP_S`, `APOGEE_M`, `LAND_G`, `LAND_STILL_S`,
-`HEIGHT_BY`, `IDLE_OFF_MIN` — their defaults and ranges in [`SETTINGS.md`](SETTINGS.md), *Finding
+`HEIGHT_BY`, `IDLE_OFF_MIN` — their defaults and ranges in [`SETTINGS.md`](../SETTINGS.md), *Finding
 the phases*.

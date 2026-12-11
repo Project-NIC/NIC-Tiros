@@ -1,4 +1,4 @@
-/* NIC-Tiros — Hamilton's machine of states (HAMILTON.md), plain C: fed a tick at a time with what
+/* NIC-Tiros — Hamilton's machine of states (hamilton/README.md), plain C: fed a tick at a time with what
  * the sensors and the radio say, it moves between the states and tells the events, each with
  * the time it truly fell at — a launch back-dated to the moment the acceleration first departed.
  */

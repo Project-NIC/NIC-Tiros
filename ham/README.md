@@ -4,13 +4,13 @@
 
 **The receiver on the ground: what it does, and its page.**
 
-↑ [NIC-Tiros](README.md)
+↑ [NIC-Tiros](../README.md)
 
 </div>
 
 ---
 
-<p align="center"><img src="pictures/Ham.jpg" width="500" alt="Ham"/></p>
+<p align="center"><img src="../pictures/Ham.jpg" width="500" alt="Ham"/></p>
 
 **A bought board and software** (`PARTS.md`, *Ham*): Seeed's XIAO ESP32-S3 & Wio-SX1262 kit — LoRa
 at 868 MHz with an antenna socket, Wi-Fi, a cell and its charger, USB; others as well. Copied from
@@ -54,7 +54,7 @@ so a long record scrolls as a short one does.
 
 ## The page — five views and the setting-up
 
-**A mockup to click through:** [`ham/mockup.html`](ham/mockup.html) — made-up data, opened from the
+**A mockup to click through:** [`ham/mockup.html`](mockup.html) — made-up data, opened from the
 file in any browser; the real page grows from it. Laid out for a phone held upright, a computer's
 window the same wider: **a bar at the top** — Ham's name, the set, how it is reached (Wi-Fi as
 `ham.local`, or the cable), Ham's own cell; **five views at the bottom**, under the thumb.

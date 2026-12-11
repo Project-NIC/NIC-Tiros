@@ -111,10 +111,10 @@ in [`PARTS.md`](PARTS.md), the sums in [`calc/`](calc/), the reasons in [`WHY.md
 ## Firmware — Hamilton
 - ✔ Zephyr, as NIC-Strelka's; the record as one file; USB as a disk; the power, the magnet and
   the light as Strelka's.
-- ✔ One machine of states and one default table ([`HAMILTON.md`](HAMILTON.md)): the launch, the
+- ✔ One machine of states and one default table ([`hamilton/`](hamilton/README.md)): the launch, the
   top and the landing found by conditions that are settings, each off at 0; START and STOP over
   LoRa beside them.
 - ✗ Profiles built into the firmware (a rocket's, a plane's) — a profile is the user's own table.
 - ✔ A log of the last 64 starts ([`BOOTLOG.md`](BOOTLOG.md)).
-- ✔ Ham's page as the application: HTTP, nothing installed, every system ([`HAM.md`](HAM.md)).
+- ✔ Ham's page as the application: HTTP, nothing installed, every system ([`ham/`](ham/README.md)).
 - ○ a position limit stricter than COCOM on what the outputs give, written openly.

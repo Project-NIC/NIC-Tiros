@@ -67,7 +67,7 @@ that gives no answer is written `absent`, one that answers wrongly `wrong`; a fa
 stop the start — a unit without its card still answers on the radio. The start is not kept waiting
 for a computer: `usb` is written in when one lists the unit, after `took`.
 
-On the cable the unit is the disk and starts none of its parts (`HAMILTON.md`): `motion` to
+On the cable the unit is the disk and starts none of its parts (`hamilton/`): `motion` to
 `radio` stay not reached, and `usb` is that run's alone. A unit woken and not switched on, off
 the cable, ends its start after `settings`.
 
