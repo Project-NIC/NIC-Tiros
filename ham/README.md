@@ -101,7 +101,7 @@ application to navigate by. ČÚZK's terms of use to be read.
 The height and the vertical speed are Ham's, from the pressures (`RADIO.md`, 2); the unit sends
 the barometer's own number.
 
-## How a phone or a computer reaches Ham — as NIC-Strelka's Povodok
+## How a phone or a computer reaches Ham
 
 **Ham joins the user's own network** — the phone's hotspot out of doors, the home Wi-Fi at home —
 so the phone keeps its internet and its map; a phone joining a device's own network loses both,
@@ -119,7 +119,7 @@ Then Ham is found on the network as `ham.local` (mDNS), its address told over Bl
 cable as well. Ham's ESP32-S3 hears **2.4 GHz only**: a phone's hotspot set to 2.4 GHz (an
 iPhone's *Maximise Compatibility*).
 
-## The page's lock — as NIC-Strelka's Povodok
+## The page's lock
 
 The user's network with its own password (WPA2), and the page's **password, at least twelve
 characters, checked by a challenge and its answer**, never sent — over the network and over the

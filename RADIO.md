@@ -72,7 +72,7 @@ in the beacon's mode once every unit heard has landed — or a flying one has be
 lost on B and looked for by its beacon on A.** One receiver: no listening interleaved. Written once
 for both sides (`firmware/common/listen.c`).
 
-## The key — as NIC-Strelka, as LoRaWAN
+## The key — as LoRaWAN
 
 - **The set's key, AES-128, drawn at random by Ham** with the set's number, and **given on
   the cable** as NIC-Strelka gives its set: a short text file on the unit's disk, `TIROS.SET` —

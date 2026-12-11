@@ -51,7 +51,7 @@ the record (`RECORD.md`, `EVENT`) and the phase in every radio frame (`RADIO.md`
 | on, ready, landed | **the disk** | the cable in: the unit a USB disk, as Strelka's; recording stopped | — |
 | climb, descent | — | **the cable never stops a flight** | — |
 
-## The power, the magnet and the light — as NIC-Strelka's
+## The power, the magnet and the light
 
 Taken from NIC-Strelka's `FIRMWARE.md` (*The PMIC*, *The magnets and the light*), so that a
 Belka and a Tiros are handled alike; one magnet, A, where Strelka's Belka has two.
