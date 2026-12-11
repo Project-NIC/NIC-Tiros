@@ -207,19 +207,19 @@ antenna socket and a cell's charger.
    published — to be asked of Nordic — for its pins and the unused antenna pin's termination.
 4. The sheets marked "to read".
 
-## The contact — M8, as NIC-Heimdall's field units
+## The contact — M8
 
-**An M8 D-coded four-pole socket**, the industry's small round connector, as Heimdall's field units
-take M8 and M12: cheap, made by many, an O-ring in its face, **soldered from inside and potted**, so
+**An M8 D-coded four-pole socket**, the industry's small round connector:
+cheap, made by many, an O-ring in its face, **soldered from inside and potted**, so
 water past the seal stops at the potting. **Four poles are USB 2.0 exactly** — the data on one of
 the D-coding's two pairs, **1 D+, 3 D−**, the supply on the other, **2 VBUS, 4 GND** — the record
 out, the setting up, the charge and any 5 V (a power bank, the plane's supply). **Screwed on**, it
 does not shake loose when a plane feeds Able in flight.
 
 - **D-coded, not A-coded:** the coding keys a connector, not its pin count — a three-pole plug
-  enters a four-pole socket of the same coding. Heimdall's probes are on M8 A-coded; Tiros's USB on
-  D-coded never meets them, so a laptop's 5 V never reaches a probe's rail.
-- **Male on the unit**, the fed side, as Heimdall's gender rule; the cable female; a cap on the unit
+  enters a four-pole socket of the same coding. Sensors and probes on M8 are mostly A-coded;
+  Tiros's USB on D-coded never mates them, so a laptop's 5 V never reaches a sensor's rail.
+- **Male on the unit**, the fed side; the cable female; a cap on the unit
   when nothing is plugged.
 - **All plastic, nothing magnetic:** the body and the coupling nut plastic, the pins **brass and
   gold-plated** (or otherwise finished) — **no iron, no steel**, the magnetometer being on the same

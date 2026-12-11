@@ -42,9 +42,8 @@ in [`PARTS.md`](PARTS.md), the sums in [`calc/`](calc/), the reasons in [`WHY.md
 - ✗ lithium-polymer (LiFePO4 for the shocks and its safety).
 
 ## Contact
-- ✔ **M8, D-coded, four poles, male on the unit, all plastic with brass gold-plated pins** — as
-  Heimdall's field units' round connectors; screwed on, potted from inside; one cable for both
-  units.
+- ✔ **M8, D-coded, four poles, male on the unit, all plastic with brass gold-plated pins** — the
+  industry's small round connector; screwed on, potted from inside; one cable for both units.
 - ✗ GCT USB4720, a sealed USB-C (not at LCSC or JLCPCB; any phone cable fits, but it is not
   screwed on); ✗ Samtec BRU, Amphenol LTW UC-00PFFP-QS8001.
 - ✗ a magnetic contact (its magnets beside the magnetometer); round connectors with their own

@@ -87,5 +87,5 @@ Build: `. $IDF_PATH/export.sh; cd esp; idf.py build` (NIC-SDK beside the reposit
 - **When a unit listens is written for both** (RADIO.md, *When a unit listens*). Ham follows the
   units at their default channels and modes — a unit set otherwise (`LIVE_CHANNEL A`, another
   `BEACON_MODE`) is not yet followed by Ham's listening.
-- `setup.html` on the project's pages (GitHub Pages, the owner's to switch on) when Ham moves to
+- `setup.html` on the project's pages (GitHub Pages, once switched on) when Ham moves to
   NIC-Tiros.
