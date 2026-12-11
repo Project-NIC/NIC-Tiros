@@ -75,14 +75,14 @@ for both sides (`firmware/common/listen.c`).
 ## The key — as LoRaWAN
 
 - **The set's key, AES-128, drawn at random by Ham** with the set's number, and **given on
-  the cable** as NIC-Strelka gives its set: a short text file on the unit's disk, `TIROS.SET` —
+  the cable**: a short text file on the unit's disk, `TIROS.SET` —
   `set =`, `key =` 32 hex digits, `number =` — which the unit takes, keeps, overwrites and
   deletes; its light green 2 s, or red 2 s for a file refused. Hams 2–4 the same way. The key
   never goes on the air. **Ham's password**, at least twelve characters, guards Ham's page,
-  checked by a challenge and its answer and never sent, Ham keeping its SHA-256 — as Strelka's
-  Povodok does (`ham/`).
+  checked by a challenge and its answer and never sent, Ham keeping its SHA-256
+  (`ham/`).
 - **Signed: commands, answers, the table's pieces and the beacon** — 4 B more at the end, the
-  tag of **AES-CCM** (the nRF54's CRACEN, as Strelka signs its frames); the head is signed with
+  tag of **AES-CCM** (the nRF54's CRACEN); the head is signed with
   them. A frame whose tag fails is dropped without an answer.
 - **The beacon also hidden if set** (`BEACON_SECRET`, on by default): its fields encrypted by the
   same CCM, read only by the set's Hams. Off, anyone may read it, but no one can forge it.

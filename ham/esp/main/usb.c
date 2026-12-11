@@ -1,4 +1,4 @@
-/* NIC-Tiros — Ham on the USB cable as a network adapter (CDC-NCM, as NIC-Strelka's Povodok):
+/* NIC-Tiros — Ham on the USB cable as a network adapter (CDC-NCM):
  * Ham 192.168.7.1, the phone or computer given an address by Ham's DHCP; the page and its API
  * over the cable as over Wi-Fi, ham.local on both — the Wi-Fi's name and password given there.
  * TinyUSB takes the S3's USB from its serial-JTAG: a new firmware goes in with BOOT held. */

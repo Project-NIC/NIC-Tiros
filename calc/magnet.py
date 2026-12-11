@@ -1,5 +1,5 @@
 """NIC-Tiros — what the contact's magnets do to the magnetometer. Run: python3 calc/magnet.py
-A dipole sketch: one magnet, and the Belka-like pair of opposite poles. Writes calc/out/magnet.md."""
+A dipole sketch: one magnet, and a pair of opposite poles. Writes calc/out/magnet.md."""
 import math, os, textwrap
 import params as p
 

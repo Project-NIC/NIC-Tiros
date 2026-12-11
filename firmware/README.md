@@ -1,6 +1,6 @@
 # Hamilton — NIC-Tiros's firmware
 
-As NIC-Strelka's: **the protocol's and the record's code in plain C, compiled and tested on the
+**The protocol's and the record's code in plain C, compiled and tested on the
 host** before any board exists; the nRF Connect SDK's project on Zephyr (target
 `nrf54lm20dk/nrf54lm20a/cpuapp`) around it later.
 

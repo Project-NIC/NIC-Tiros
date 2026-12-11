@@ -25,7 +25,7 @@ the record (`RECORD.md`, `EVENT`) and the phase in every radio frame (`RADIO.md`
 
 | # | the state | what runs | what it records |
 |---|---|---|---|
-| — | **off** | nothing: the nPM1300's ship mode, as NIC-Strelka's — 370 nA (nPM1300 PS v1.1); no radio, no listening. Woken by a magnet held to the case (the Hall switch on its SHPHLD pin) or by the cable's 5 V | nothing |
+| — | **off** | nothing: the nPM1300's ship mode — 370 nA (nPM1300 PS v1.1); no radio, no listening. Woken by a magnet held to the case (the Hall switch on its SHPHLD pin) or by the cable's 5 V | nothing |
 | 0 | **on** | awake, the sensors, the GNSS and the memory off; the radio listening all the time on channel B for ARM, TABLE_GET, LOG_GET, OFF (`RADIO.md`, *When a unit listens*) | nothing |
 | 1 | **ready** | the sensors, the GNSS; the live view if `LIVE_READY_HZ`; listening all the time | the ring: the last `PRE_S` seconds in RAM, or at `REC_READY` |
 | 2 | **climb** — the flight up to its top, or the whole flight if no top is looked for | everything; the live view, listening `LISTEN_MS` after each frame | at `REC_CLIMB`, the ring written first |
@@ -48,13 +48,12 @@ the record (`RECORD.md`, `EVENT`) and the phase in every radio frame (`RADIO.md`
 | ready | ready | `SESSION_MAX_S` with no launch: the session given up, the ring dropped | event 17 of the session's end |
 | landed | ready | ARM again — a new session, a new file | event 1 armed |
 | landed | on | DISARM | |
-| on, ready, landed | **the disk** | the cable in: the unit a USB disk, as Strelka's; recording stopped | — |
+| on, ready, landed | **the disk** | the cable in: the unit a USB disk; recording stopped | — |
 | climb, descent | — | **the cable never stops a flight** | — |
 
 ## The power, the magnet and the light
 
-Taken from NIC-Strelka's `FIRMWARE.md` (*The PMIC*, *The magnets and the light*), so that a
-Belka and a Tiros are handled alike; one magnet, A, where Strelka's Belka has two.
+One magnet, A, held to the case, and the PMIC's own pins for the light.
 
 - **Off is the nPM1300's ship mode,** 370 nA, entered once the cable is out; the magnet held
   96 ms, or the cable, brings the unit back as from power-on. Should the PMIC not take it, the
@@ -65,9 +64,9 @@ Belka and a Tiros are handled alike; one magnet, A, where Strelka's Belka has tw
 |---|---|
 | off, put on | the board starts; the firmware keeps it on only while the magnet is still there — a magnet brushed past does nothing |
 | off, held until the light shows | on |
-| on, a short hold | shows the cell's state, as Strelka's |
+| on, a short hold | shows the cell's state |
 | on, held 6 s | off when let go: the record closed, the ship mode |
-| held 10 s, on or off | the PMIC's own restart, the firmware not asked — the rescue of a unit that hangs in its sealed case; left on, as Strelka's |
+| held 10 s, on or off | the PMIC's own restart, the firmware not asked — the rescue of a unit that hangs in its sealed case; left on |
 
 - **The cable wakes it but does not switch it on:** it idles on the cable — the disk, the charge,
   the PMIC's green while it charges — the magnet switches it on, and the cable leaving takes an
@@ -81,17 +80,17 @@ Belka and a Tiros are handled alike; one magnet, A, where Strelka's Belka has tw
 - **A restart keeps a unit on** — the watchdog's, a lockup's, an update's — as the reset's cause
   says; only a start from ship mode asks for the magnet or the cable. The boot log keeps why
   (`BOOTLOG.md`).
-- **The light, red and green from the PMIC,** Strelka's patterns: a blink of 50 ms every 10 s on
+- **The light, red and green from the PMIC:** a blink of 50 ms every 10 s on
   and waiting; two blinks every 5 s ready or recording; red blinks under 20 %; on the cable the
   PMIC's own — green charging, dark charged, red its fault.
-- **The charge and the gauge** as Strelka's: LiFePO4 to 3.50 V, or by `CELL` a lithium-polymer
+- **The charge and the gauge:** LiFePO4 to 3.50 V, or by `CELL` a lithium-polymer
   cell to 4.10 V (`SETTINGS.md`); no charge under 0 °C; Nordic's fuel gauge, its state kept
   through the off and once an hour.
-- **The cell empty:** under 3.10 V for 10 s (LiFePO4, as Strelka's Belka) — the record closed,
-  its end saying *the cell low*, and **the unit goes off**, as Strelka's: a full cell beacons
+- **The cell empty:** under 3.10 V for 10 s (LiFePO4) — the record closed,
+  its end saying *the cell low*, and **the unit goes off**: a full cell beacons
   for days, and a unit not found in that time is not saved by its last millivolts.
 - **The factory settings** by a file put on the unit's disk on the cable, `TIROS.RST`, taken and
-  deleted as `TIROS.SET` is — one magnet has no second for Strelka's two-magnet hold. Whatever
+  deleted as `TIROS.SET` is — one magnet has no second for a two-magnet hold. Whatever
   the file holds: the set, its key and the unit's number forgotten, the table back to its first
   values, the gauge's state forgotten, and the unit started again, its light green for 2 s. The
   records stay, and with them what names them and what must not run backwards: the session's

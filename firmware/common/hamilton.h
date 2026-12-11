@@ -22,7 +22,7 @@ struct ham_input {
 	float height_m;       /* from HEIGHT_BY; NAN when not known */
 	uint8_t command;      /* a command heard and its tag good, 0 none (frames.h) */
 	int heard;            /* any frame of the set heard this tick */
-	int cell_empty;       /* under the cell's end for 10 s (as NIC-Strelka's) */
+	int cell_empty;       /* under the cell's end for 10 s */
 };
 
 struct ham_out {

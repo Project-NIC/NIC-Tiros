@@ -13,7 +13,9 @@
 <p align="center"><img src="pictures/Goddard.jpg" width="500" alt="Goddard"/></p>
 
 The blocks and what talks to what, over what; then the physics of each block and its rough
-sums. The parts chosen are in [`PARTS.md`](PARTS.md).
+sums. The parts chosen are in [`PARTS.md`](PARTS.md). Much of it — the power, the magnet and the
+light, the firmware's base, the record and the parts' rules — is taken from NIC-Strelka as it is,
+because it suits a small sealed unit and we like it that way.
 
 ## The three units
 

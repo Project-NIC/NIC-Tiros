@@ -43,7 +43,7 @@ Every figure names its maker's document where it is used.
   brought up on the bench; its radio unused, which costs nothing asleep. Its seven serial
   interfaces and ten clock pins were counted against the blocks before it was chosen
   in the parts.
-- **Modules for the processor** — Strelka's 10 × 14 mm module and its antenna's clearance would
+- **Modules for the processor** — a 10 × 14 mm module and its antenna's clearance would
   not fit a 20 mm body: the chip goes on the board bare.
 - **An active GNSS helix (Ø 18 × 50 mm)** — the passive Maxtena M1516HCT is smaller (Ø 13.2 ×
   33 mm as the U.FL one), needs no feed nor current, and its SMA version screws onto a sealed box;
@@ -74,8 +74,8 @@ are another device.
   the Hall switch draws 1.6 µA, but against the ship mode's 370 nA both last years and the cell's
   own self-discharge is the larger; the reed's glass is rated 100 G (CT05) or 30 g for 11 ms
   (MK24), which a rocket's landing may pass, while the Hall switch is solid. **The Hall switch
-  kept,** as NIC-Strelka's; a cheap board's own leakage would swallow the difference anyway. The
-  nPM1300's 10 s hold on SHPHLD is left on, as NIC-Strelka leaves it: the
+  kept;** a cheap board's own leakage would swallow the difference anyway. The
+  nPM1300's 10 s hold on SHPHLD is left on: the
   rescue of a unit that hangs in its sealed case.
 
 ## No sound and no finding light on the unit

@@ -109,7 +109,7 @@ and the systems leave it again. The network's name and password are given to Ham
 **either of two ways**:
 
 - **over the USB cable** — Ham a USB network adapter (CDC-NCM) beside its disk, its page opened over
-  the cable; the way that holds on every system with a USB network — Povodok's tested on an iPhone
+  the cable; the way that holds on every system with a USB network — tested on an iPhone
   with USB-C, Android, Windows, macOS, Linux;
 - **over Bluetooth LE** — from a browser that has Web Bluetooth (Chrome and Edge on Android,
   Windows, macOS). Web Bluetooth wants a secure page: the setting-up page served over HTTPS from the

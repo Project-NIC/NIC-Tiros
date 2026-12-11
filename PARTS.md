@@ -21,7 +21,7 @@ sheet is not read. The pins are in [`PINS.md`](PINS.md).
 | processor | **Nordic nRF54LM20A** | QFN52, 6 × 6 mm | USB high-speed for the readout; sleep 4.3 µA with all RAM; 7 serial interfaces, 10 clock pins for the buses; −40 to +85 °C | read |
 | power | **Nordic nPM1300** | QFN32, 5 × 5 mm | charging from the contact's 5 V (USB or any), 32–800 mA; dynamic power path (a weak source taken as it comes); the cell's gauge, LEDs, two load switches; **its two bucks not used**; IQ 0.8 µA | read |
 | the 3.0 V | two **TI TPS7A2030** (TPS7A2030PDQNR), linear regulators | X2SON, 1 × 1 mm | 300 mA each; 3.0 V ±1.5 %; at most 140 mV lost at 300 mA; 6.5 µA with no load, 0.07 µA disabled; input 1.6–6.0 V, so the cable's 5 V taken | read |
-| wake | **TI DRV5032ZE** (as NIC-Strelka's), or the AJ at 9.5 mT for a weaker magnet — a Hall switch, open-drain, on the nPM1300's SHPHLD | SOT-23 / X2SON | a magnet held to the sealed case wakes the unit from the ship mode (370 nA); 1.6 µA typical at 3 V, 20 Hz; no glass to break — a reed (Coto CT05, 100 G) weighed, `WHY.md` | read (NIC-Strelka's sheet) |
+| wake | **TI DRV5032ZE**, or the AJ at 9.5 mT for a weaker magnet — a Hall switch, open-drain, on the nPM1300's SHPHLD | SOT-23 / X2SON | a magnet held to the sealed case wakes the unit from the ship mode (370 nA); 1.6 µA typical at 3 V, 20 Hz; no glass to break — a reed (Coto CT05, 100 G) weighed, `WHY.md` | read (TI SLVSDC7H) |
 | contact | **M8, D-coded, four poles** (IEC 61076-2-104), a panel socket, **male on the unit** — Baker and Able alike, one cable | Ø 8 mm thread; some Ø 10–13 mm over its nut, 15–20 mm deep with its solder cups | USB 2.0 (VBUS, D+, D−, GND) and any 5 V; IP67 mated, capped when not; screwed on; soldered from inside and potted | **all plastic** — body and coupling nut; the pins **brass, gold-plated** or otherwise finished, **no iron or steel** beside the magnetometer (the nickel under the gold a few µm); to be found among the makers' parts |
 | motion | **ST LSM6DSV320X** | LGA-14 | ±16 g and ±320 g at once, gyro ±4000 °/s, to 7.68 kHz, FIFO 4.5 KB; 0.8 mA | read |
 | magnetometer | **Memsic MMC5983MA** | MMC: LGA 3 × 3 mm; RM3100: three coils + its chip | both ±800 µT. MMC: 40 nT RMS, to 1000 Hz, SET/RESET, −40 to +105 °C. RM3100: 15–30 nT, three axes ~147–533 Hz, −40 to +85 °C | read both |
@@ -53,7 +53,7 @@ the ship mode, the gauge and the light, and switches two rails by its **two load
 | regulator B, 3.0 V, from VSYS | **the memory** alone, with its lines' pull-ups — SD NAND or Able's card: a card in SPI mode may draw **up to 100 mA** (ATP's spec, §4.2), more than a load switch should carry | by its enable, on the processor's P2.03 (`PINS.md`); off from a reset, the regulator holding its enable low until the pin is driven; on at a start, from ARM to the landing and while a file is open, off 5 s after |
 | load switch 1, from regulator A | **the GNSS** (~15 mA acquiring, its Table 16) | off in on and, landed, between its tries (`GNSS_TRY_S`, `GNSS_EVERY_MIN`) — each try a cold start of 28 s; or the GNSS kept in software standby (120 nA at VCC) for a hot one of 1 s: to be tried |
 | load switch 2, from regulator A | the motion, field, pressure and air sensors, with the pull-ups of their two I2C buses | off in on, and landed unless the record goes on (`REC_LANDED`) |
-| the cell | on a JST SH, three pins — plus, NTC, minus — as Strelka's boards | the charge's end set for LiFePO4 |
+| the cell | on a JST SH, three pins — plus, NTC, minus | the charge's end set for LiFePO4 |
 
 At +22 dBm the LoRa module's 125 mA, the GNSS's 15 mA and the rest stay within regulator A's
 300 mA; the memory's 100 mA is regulator B's alone.
@@ -90,13 +90,13 @@ sensors' rail stay about that size. From the rail on the firmware waits 45 ms be
 the sensors: the motion sensor's 40 ms from power to valid data (DS14623 Rev 3, table 4), the
 field's 10 ms, the barometer's 2 ms (BMP585 DS003), the air's 1 ms (SHT4x V7.3).
 
-**The nPM1300 with its bucks unused** is wired as its specification's minimal configuration
-(PS v1.1, 9.3.3, figure 58): PVDD, VOUT1 and VOUT2 on VSYS, SW1 and SW2 open, PVSS1 and PVSS2 to
-ground, VSET1 and VSET2 to ground — under 100 Ω a buck is off from power-on, and the pins are
-not to float (6.3). Its capacitors are the specification's (table 42): 1 µF at VBUS, 1 µF at
-VBUSOUT, 10 µF at VSYS, 2.2 µF at the cell, 100 nF at VDDIO — and 100 nF more at VBUS and at
-VSYS, as NIC-Strelka's boards. VBUSOUT feeds the processor's VBUS pin, 10 µF at that pin, as
-theirs. Its GPIO0 is the interrupt to the processor (`PINS.md`); GPIO1 to GPIO4 are left open.
+**The nPM1300 with its bucks unused** is wired as its specification's minimal configuration (PS
+v1.1, 9.3.3, figure 58): PVDD, VOUT1 and VOUT2 on VSYS, SW1 and SW2 open, PVSS1 and PVSS2 to ground,
+VSET1 and VSET2 to ground — under 100 Ω a buck is off from power-on, and the pins are not to float
+(6.3). Its capacitors are the specification's (table 42): 1 µF at VBUS, 1 µF at VBUSOUT, 10 µF at
+VSYS, 2.2 µF at the cell, 100 nF at VDDIO — and 100 nF more at VBUS and at VSYS. VBUSOUT feeds the
+processor's VBUS pin, 10 µF at that pin. Its GPIO0 is the interrupt to the processor (`PINS.md`);
+GPIO1 to GPIO4 are left open.
 
 **The charger never decides alone:** after a reset the nPM1300 does not charge until the firmware
 enables it, and its end is 3.60 V until set, the normal one and the warm one alike (nPM1300
@@ -119,28 +119,28 @@ is harmed, are not read in their sheets yet; with them, whether charging under 2
 
 ## Order numbers — for drawing in EasyEDA
 
-As Strelka's rule: **JLCPCB's basic parts first, then the preferred extended**; a part named by its
+The rule: **JLCPCB's basic parts first, then the preferred extended**; a part named by its
 maker's number and JLCPCB's (LCSC's) code. Those not found are filled in EasyEDA, which searches
 LCSC itself; no stock or price while a concept. The ICs below are extended parts at best; the
 passives (0402 resistors and capacitors, the ferrites) basic ones, a value missing made of basic
-ones in parallel, a capacitor chosen by what it keeps at its working voltage (Strelka's rules).
+ones in parallel, a capacitor chosen by what it keeps at its working voltage.
 
 | part | maker's number | from | LCSC |
 |---|---|---|---|
 | processor | **nRF54LM20A-QGAA-R7** (QFN52, reel; -R the smaller reel) | its datasheet v1.0 | **C52078754** — listed at LCSC, out of stock on 18 Nov 2026; DigiKey NRF54LM20A-QGAA-R7, 16 weeks |
 | power | **nPM1300-QEAA-R7** (QFN32) | its PS v1.1 | **C7501206** |
-| motion | **LSM6DSV320X** | ST DS14623 | **C26633007** (Strelka's bench) |
+| motion | **LSM6DSV320X** | ST DS14623 | **C26633007** |
 | magnetometer | **MMC5983MA** | Memsic rev A | **C404329** (not the MMC5983MA-B, C17241892) |
 | pressure | **BMP585**, Bosch sales number 0 273 017 038 | its DS003 | **C18184976** |
 | air | **SHT45-AD1F-R2** | Sensirion V7.3 | **C5360602** (JLCPCB's parts list, 18 Nov 2026) |
 | position | **MIA-M10Q-00B** (-01 or -02, the ROM's revision; -01B- another) | u-blox R08 | **C6990279** (the 00B) |
-| memory, Baker | **CSNP1GCR01-BOW** | CS V1.1 | Strelka's code, in its pages |
+| memory, Baker | **CSNP1GCR01-BOW** | CS V1.1 | **C2691593** |
 | memory, Able | a microSD socket, push-push — a basic part if one is | — | in EasyEDA |
 | radio | **Seeed Wio-SX1262**, the IPEX version | Seeed V1.0 | Seeed's own; not at LCSC as far as known |
 | contact | **M8 D-coded four-pole male panel socket, all plastic, brass gold-plated pins** — the maker's part to be found against that | the chosen maker's | panel-mounted and hand-wired, not placed by JLCPCB |
 | GNSS socket | a U.FL receptacle (Hirose U.FL-R-SMT-1 or its LCSC equal) | — | in EasyEDA |
-| cell | **JST SM03B-SRSS-TB** (SH, 3 pins, side entry) | NIC-Strelka's boards | its LCSC equal, as there |
-| the 3.0 V regulators, two | **TI TPS7A2030PDQNR** (X2SON-4, 1 × 1 mm) | TI SBVS338H | Strelka's code, in its pages |
+| cell | **JST SM03B-SRSS-TB** (SH, 3 pins, side entry) | JST's SR/SZ catalog | in EasyEDA |
+| the 3.0 V regulators, two | **TI TPS7A2030PDQNR** (X2SON-4, 1 × 1 mm) | TI SBVS338H | **C5220164** |
 | crystal 32 MHz | SMD **2016**, **CL 8 pF**, total tolerance **±40 ppm** | the nRF54LM20 datasheet v1.0, §10.3, the reference BOM (X1) | in EasyEDA |
 | crystal 32.768 kHz | SMD **2012**, **CL 9 pF**, total tolerance **±20 ppm** | the same (X2) | in EasyEDA |
 | the processor's own DC/DC coil | **4.7 µH** as the reference asks (its L1: 0603, 120 mA, 0.65 Ω) — **in a larger case, lower DC resistance** (the least voltage lost), e.g. 0805–1008 or the MLP2016 class | the same (L1) | in EasyEDA |

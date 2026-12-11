@@ -28,7 +28,7 @@ in [`PARTS.md`](PARTS.md), the sums in [`calc/`](calc/), the reasons in [`WHY.md
 - ✗ Fanstel's BM20M module — too wide for a 20 mm body, and its 2.4 GHz antenna unused.
 
 ## Power
-- ✔ Nordic nPM1300; off is its ship mode, woken by a magnet on a Hall switch (as NIC-Strelka's);
+- ✔ Nordic nPM1300; off is its ship mode, woken by a magnet on a Hall switch;
   charged through the one sealed contact — USB or any 5 V. Its bucks not used: the 3.0 V from
   two linear regulators, TI TPS7A2030 — one always on for the processor and LoRa, one with an
   enable for the memory; of the nPM1300's load switches one the GNSS, the other the sensors.
@@ -37,7 +37,7 @@ in [`PARTS.md`](PARTS.md), the sums in [`calc/`](calc/), the reasons in [`WHY.md
   supercapacitor (a hundredth of the energy).
 
 ## Cell
-- ✔ LiFePO4: Baker a cylindrical 10440; Able LTOPOW LFP103042 (the Belka's).
+- ✔ LiFePO4: Baker a cylindrical 10440; Able LTOPOW LFP103042.
 - ○ a narrow LiFePO4 pouch for Baker, if offered.
 - ✗ lithium-polymer (LiFePO4 for the shocks and its safety).
 
@@ -51,13 +51,13 @@ in [`PARTS.md`](PARTS.md), the sums in [`calc/`](calc/), the reasons in [`WHY.md
   leads (Binder 620 short of −40 °C, Switchcraft EN3, Bulgin PXP).
 
 ## Memory
-- ✔ Baker: CS's SD NAND, soldered (Strelka's). Able: a microSD socket and ATP's industrial card.
+- ✔ Baker: CS's SD NAND, soldered. Able: a microSD socket and ATP's industrial card.
 - ✔ **MUF**, Project-NIC's record format
   ([`MUF.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/MUF.md)), Tiros's profile in
   [`RECORD.md`](RECORD.md): streams at their own rates, everything described in the file, blocks of
   a sector with a CRC.
 - ✔ The ring: the last seconds in RAM, written at the launch (`PRE_S`).
-- ✗ a file a sensor; Strelka's version-4 record as it was; ULog on the unit (ULog is an export).
+- ✗ a file a sensor; an older record format of our own; ULog on the unit (ULog is an export).
 
 ## Motion
 - ✔ ST LSM6DSV320X — low and high range at once, gyro.
@@ -109,8 +109,8 @@ in [`PARTS.md`](PARTS.md), the sums in [`calc/`](calc/), the reasons in [`WHY.md
   magnetometer far from the contact and the cell; some foam for warmth.
 
 ## Firmware — Hamilton
-- ✔ Zephyr, as NIC-Strelka's; the record as one file; USB as a disk; the power, the magnet and
-  the light as Strelka's.
+- ✔ Zephyr; the record as one file; USB as a disk; the power, the magnet and the light
+  ([`hamilton/`](hamilton/README.md#the-power-the-magnet-and-the-light)).
 - ✔ One machine of states and one default table ([`hamilton/`](hamilton/README.md)): the launch, the
   top and the landing found by conditions that are settings, each off at 0; START and STOP over
   LoRa beside them.
