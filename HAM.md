@@ -1,13 +1,23 @@
-# NIC-Tiros — Ham, the receiver on the ground
+<div align="center">
+
+# Ham
+
+**The receiver on the ground: what it does, and its page.**
+
+↑ [NIC-Tiros](README.md)
+
+</div>
+
+---
 
 <p align="center"><img src="pictures/Ham.jpg" width="500" alt="Ham"/></p>
 
-**A bought board and software** (`parts.md`, *Ham*): Seeed's XIAO ESP32-S3 & Wio-SX1262 kit — LoRa
+**A bought board and software** (`PARTS.md`, *Ham*): Seeed's XIAO ESP32-S3 & Wio-SX1262 kit — LoRa
 at 868 MHz with an antenna socket, Wi-Fi, a cell and its charger, USB; others as well. Copied from
 the professionals: the **radiosonde hunters' ESP32 receivers** (rdzTTGOsonde: a LoRa board that
 hears a sonde, shows it on its own web page and a map, and leads the hunter to it), **Meshtastic**
 and **ExpressLRS** (a LoRa device serving its own page over its own Wi-Fi). **No app:** the phone's
-or the computer's browser shows Ham's page (`requirements.md`).
+or the computer's browser shows Ham's page (`REQUIREMENTS.md`).
 
 ## What Ham does
 

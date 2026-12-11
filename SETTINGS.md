@@ -1,4 +1,14 @@
-# NIC-Tiros — the settings
+<div align="center">
+
+# The settings
+
+**Every setting, its default and its range.**
+
+↑ [NIC-Tiros](README.md)
+
+</div>
+
+---
 
 **Every setting of the firmware is open to the user** — set before a flight, kept in the unit.
 The professionals' way, ArduPilot's and PX4's: **named parameters**, each a name, a value and its

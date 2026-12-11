@@ -1,7 +1,17 @@
-# NIC-Tiros — the tree of options
+<div align="center">
+
+# The tree of options
+
+**What was chosen, and what else was weighed.**
+
+↑ [NIC-Tiros](README.md)
+
+</div>
+
+---
 
 Every block, what was chosen, and what else was weighed. **No figures here:** each lives once —
-in [`parts.md`](parts.md), the sums in [`calc/`](calc/), the reasons in [`WHY.md`](WHY.md).
+in [`PARTS.md`](PARTS.md), the sums in [`calc/`](calc/), the reasons in [`WHY.md`](WHY.md).
 ✔ chosen · ○ an alternative that still fits · ✗ set aside.
 
 ## The units
@@ -90,7 +100,7 @@ in [`parts.md`](parts.md), the sums in [`calc/`](calc/), the reasons in [`WHY.md
 - ✗ Wi-Fi on the units; 433 MHz (its EU power); the SX1278 (older); Bluetooth and
   Nordic's ESB on 2.4 GHz (lost in grass after landing).
 - ✔ Antenna 868 MHz: by length, the builder's choice — from a 17 cm dipole to SMD chips
-  ([`parts.md`](parts.md)).
+  ([`PARTS.md`](PARTS.md)).
 
 ## Housing — a recommendation, not a design
 - ✔ Mercury (Baker's, [`pictures/Mercury.jpg`](pictures/Mercury.jpg)) and Gemini (Able's,

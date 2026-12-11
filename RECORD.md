@@ -1,4 +1,14 @@
-# NIC-Tiros — the record: its profile in MUF
+<div align="center">
+
+# The record
+
+**Tiros's profile in NIC-SDK's MUF.**
+
+↑ [NIC-Tiros](README.md)
+
+</div>
+
+---
 
 Tiros writes **MUF**, Project-NIC's format
 ([`MUF.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/MUF.md), its core); this is Tiros's

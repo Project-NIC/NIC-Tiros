@@ -1,8 +1,18 @@
-# NIC-Tiros — parts
+<div align="center">
+
+# The parts
+
+**The parts against the requirements they meet.**
+
+↑ [NIC-Tiros](README.md)
+
+</div>
+
+---
 
 Each part named against the requirement it meets. **Sheet:** where its figures were read (the
 maker's documents), or **to read** — nothing is built on a part whose
-sheet is not read. No pins here ([`PINS.md`](PINS.md)).
+sheet is not read. The pins are in [`PINS.md`](PINS.md).
 
 ## Goddard — Baker and Able
 

@@ -5,15 +5,15 @@ be confirmed in its sheet before anything is built on it — what is not known i
 """
 
 # --- what is recorded (the requirements' orders; ~4000 a second for motion) ---------
-MOTION_HZ = 4000            # requirements.md: up to several thousand a second
+MOTION_HZ = 4000            # REQUIREMENTS.md: up to several thousand a second
 MOTION_BYTES = 18           # low-g accel 6 + high-g accel 6 + gyro 6 (three 16-bit axes each)
-PRESSURE_HZ = 100           # requirements.md: ~a hundred
+PRESSURE_HZ = 100           # REQUIREMENTS.md: ~a hundred
 PRESSURE_BYTES = 6          # pressure 3 + temperature 3
 FIELD_HZ = 200              # a few hundred: the roll, several turns a second (the design's notes)
 FIELD_BYTES = 6
 AIR_HZ = 1                  # humidity and temperature: ~one
 AIR_BYTES = 6
-POSITION_HZ = 10            # requirements.md: one to ten
+POSITION_HZ = 10            # REQUIREMENTS.md: one to ten
 POSITION_BYTES = 32         # time, lat, lon, height, speed, fix, satellites
 RECORD_OVERHEAD = 0.10      # a record's type and stamp, as a share of the payload (rough)
 
@@ -30,7 +30,7 @@ FREQ_MHZ = 868.0
 TX_DBM = (14, 22)           # 14: a common EU setting; 22: the transceiver's top (SX1261/2 datasheet rev 1.2, Table 3-6)
 ANT_UNIT_DBI = 0            # a wire in the body
 ANT_GROUND_DBI = 2          # a ground-plane or small dipole at Ham
-DISTANCE_M = (500, 1000)    # requirements.md: some hundreds of metres to about a kilometre
+DISTANCE_M = (500, 1000)    # REQUIREMENTS.md: some hundreds of metres to about a kilometre
 GROUND_LOSS_DB = 20         # the unit lying in grass — a rough allowance, to be measured
 SENSITIVITY_DBM = {         # SX1262, LoRa 125 kHz, Rx boosted (SX1261/2 datasheet rev 1.2, Table 3-8);
     7: -124, 9: -129, 10: -132, 12: -137,   # SF7 and SF12 from the table, SF9 and SF10 between, ~2.5 dB a step
@@ -57,7 +57,7 @@ LDO_OFF_UA = 0.07           # the memory's regulator, disabled (the same, ISHDN)
 RADIO_SLEEP_UA = 1.62       # the Wio-SX1262 module asleep, its TCXO and switch with it (Seeed's sheet V1.0)
 LORA_TX_MA = {14: 45, 22: 125}   # 14: SX1262 optimal settings (Semtech rev 1.2, Table 3-6); 22: the Wio module (Seeed V1.0)
 LORA_RX_MA = 5.3            # LoRa 125 kHz, Rx boosted, DC-DC (SX1261/2 datasheet rev 1.2, Table 3-5)
-LISTEN_S = 0.1              # the window after each packet (architecture.md)
+LISTEN_S = 0.1              # the window after each packet (PRINCIPLE.md)
 SHIP_UA = 0.37              # nPM1300 ship mode, IQSHIP (nPM1300 PS v1.1)
 HALL_UA = 1.6               # DRV5032ZE/AJ, 20 Hz, on the cell at 3 V, typical (TI SLVSDC7H) — as NIC-Strelka's
 BEACON_EVERY_S = 60         # landed: once a minute
@@ -90,7 +90,7 @@ DESCENT_MIN = 2             # parachute from some hundreds of metres at 4–5 m/
 IMU_MA = 0.8                # 9 axes, combo high-performance (ST DS14623 rev 3, Table "IddHPC9")
 MCU_ACTIVE_MA = 2.6         # CPU running (nRF54LM20 datasheet v1.0, p. 1, CoreMark from RRAM)
 MEMORY_WRITE_MA = 25        # the SD NAND writing: 25 mA at most, 15 typical (CS CSNP1GCR01-BOW V1.1,
-                            # p. 8, operation current); Able's card may draw more (parts.md) — unread
+                            # p. 8, operation current); Able's card may draw more (PARTS.md) — unread
 MEMORY_WRITE_SHARE = 0.3    # share of the time it is busy at ~80 kB/s — an assumption
 LIVE_SHARE = 0.9            # the live view sending most of the time in flight (SF7/250, ~25 a second)
 FLIGHT_AND_DESCENT_MIN = 3
@@ -104,7 +104,7 @@ PORT_L_MM = 1.0             # the wall's thickness
 CHAMBER_CM3 = (2, 20, 100)  # a small chamber round the barometer … a whole bay
 G = 9.81
 SCALE_HEIGHT_M = 8400       # p falls ~1/8400 per metre near the ground
-BARO_NOISE_PA = 1.0         # an order for a small barometer in a fast mode — the BMP585's own figures in parts.md
+BARO_NOISE_PA = 1.0         # an order for a small barometer in a fast mode — the BMP585's own figures in PARTS.md
 
 # --- Able on a long flight ----------------------------------------------
 ABLE_LONG_MAH = 600        # an example cell
@@ -119,7 +119,7 @@ MAGNET_BR_T = 1.3           # N45 remanence, ~1.3 T (a handbook figure — unrea
 MAGNET_PAIR_GAP_MM = 27.2   # the Belka's contact pair is 27.2 mm long, a magnet at each end, poles opposite (NIC-Strelka's contact)
 MAGNET_TEMPCO = -0.0012     # NdFeB, about −0.12 % per K (a handbook figure — unread)
 EARTH_FIELD_UT = 49         # here, roughly
-MAG_RANGE_UT = 800          # the magnetometers' range, ±800 µT (RM3100, MMC5983MA — both read, parts.md)
+MAG_RANGE_UT = 800          # the magnetometers' range, ±800 µT (RM3100, MMC5983MA — both read, PARTS.md)
 MAG_DISTANCE_MM = (15, 20, 30, 50, 70)
 TEMP_SWING_K = 20
 

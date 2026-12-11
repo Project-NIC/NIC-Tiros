@@ -1,4 +1,14 @@
-# NIC-Tiros — the boot log
+<div align="center">
+
+# The boot log
+
+**The log of a unit's last starts.**
+
+↑ [NIC-Tiros](README.md)
+
+</div>
+
+---
 
 **The last 64 starts, kept through power-off**: why the unit started, how each step of the start
 went and how long it took, and how the run ended. **The record of 64 B and its line of text are

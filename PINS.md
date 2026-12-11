@@ -1,4 +1,14 @@
-# NIC-Tiros — the processor's pins
+<div align="center">
+
+# The processor's pins
+
+**The processor's pins, for drawing the board.**
+
+↑ [NIC-Tiros](README.md)
+
+</div>
+
+---
 
 For drawing Goddard's board in EasyEDA. The nRF54LM20A in its **QFN52** (6 × 6 mm): 32 GPIO —
 P0 six, P1 twenty, P2 six; USB, SWD, the antenna and the 32 MHz crystal on pins of their own.
@@ -53,7 +63,7 @@ GPIO they carry 5 pF each and leak a little into each other while at different l
 on the processor:** the LEDs and the magnet's Hall switch (the nPM1300's own pins, as NIC-Strelka's
 boards); the rails switched through the nPM1300 over I2C — its load switch 1 for the GNSS, its
 load switch 2 for the sensors; the regulator of the processor and LoRa always on
-([`parts.md`](parts.md), *The power tree*). **The GNSS's RESET_N is left open:** it has its
+([`PARTS.md`](PARTS.md), *The power tree*). **The GNSS's RESET_N is left open:** it has its
 own pull-up and is to be left open for normal operation (the MIA-M10Q integration manual,
 UBX-21028173 R05, 3.2.3.1); the receiver is started anew by its rail.
 **Able's card is found by its answer**; the socket's card-detect switch is not wired, P0.04 being

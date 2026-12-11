@@ -1,6 +1,16 @@
-# NIC-Tiros — requirements
+<div align="center">
 
-Ranges and orders of magnitude only; no parts. What is not known is marked **open**
+# The requirements
+
+**What is measured, the ranges, the radio, the power, the environment.**
+
+↑ [NIC-Tiros](README.md)
+
+</div>
+
+---
+
+Ranges and orders of magnitude. What is not known is marked **open**
 and is not filled in by guess.
 
 ## The uses
@@ -81,7 +91,7 @@ temperature and humidity ~one; position ~one to ten.
 - **Temperature: the electronics −40 to +85 °C** — the industrial range, every part rated for it.
   Flying in frost is rare, but a dark body on a
   pad in the sun runs far above the air. **The cell is narrower:** a lithium cell is not charged
-  below 0 °C and gives little in deep cold — its own range from its sheet ([`parts.md`](parts.md)).
+  below 0 °C and gives little in deep cold — its own range from its sheet ([`PARTS.md`](PARTS.md)).
 
 ## Not wanted
 

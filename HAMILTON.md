@@ -1,4 +1,14 @@
-# NIC-Tiros — Hamilton's states
+<div align="center">
+
+# Hamilton's states
+
+**The firmware's states, and what moves a unit between them.**
+
+↑ [NIC-Tiros](README.md)
+
+</div>
+
+---
 
 <p align="center"><img src="pictures/Hamilton.jpg" width="500" alt="Hamilton"/></p>
 
@@ -49,7 +59,7 @@ Belka and a Tiros are handled alike; one magnet, A, where Strelka's Belka has tw
 - **Off is the nPM1300's ship mode,** 370 nA, entered once the cable is out; the magnet held
   96 ms, or the cable, brings the unit back as from power-on. Should the PMIC not take it, the
   processor goes into its own System OFF.
-- **The magnet at its mark on the case,** on a Hall switch on the PMIC's SHPHLD (`parts.md`):
+- **The magnet at its mark on the case,** on a Hall switch on the PMIC's SHPHLD (`PARTS.md`):
 
 | the magnet | what it does |
 |---|---|

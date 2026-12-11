@@ -1,25 +1,47 @@
+<div align="center">
+
+<img src="pictures/NIC-Tiros.jpg" width="600" alt="Tiros"/>
+
 ☆ N.I.C. ☆
 
 # NIC-Tiros
 
-<p align="center"><img src="pictures/NIC-Tiros.jpg" width="600" alt="Tiros"/></p>
+**English** · [Čeština](README.cs.md) · [Русский](README.ru.md)
 
-**A small unit that records what a model rocket or a model plane goes through — acceleration,
-rotation, the magnetic field, the air's pressure, temperature and humidity — sends a live view of
-it while it can, and then tells where it is until it is found. Built from ordinary parts, at a
-fraction of what such trackers are sold for. It steers nothing.**
+**A flight recorder that is found again** — a small unit that records what a model rocket or a
+model plane goes through, sends a live view of it while it can, and then tells where it is until
+it is found. Built from ordinary parts, at a fraction of what such trackers are sold for.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-red.svg)](https://opensource.org/licenses/MIT)
 [![License: CERN-OHL-P v2](https://img.shields.io/badge/License-CERN--OHL--P%20v2-red.svg)](https://ohwr.org/cern_ohl_p_v2.txt)
 ![Version: 0.7 — concept](https://img.shields.io/badge/version-0.7%20concept-blue.svg)
 
-> ⚠️ **A concept.** The purpose, the requirements, the architecture, the sums and the parts are
-> settled; of the detail, the radio's frames, the settings, the boot log, the firmware's states and
-> Ham's page are agreed, the antennas and the contact chosen; no board is drawn
-> and nothing is built. The project grows in steps — purpose, requirements, architecture,
-> principle, parts, detail — each begun when the one before it is settled.
+</div>
 
-## The units
+> ⚠️ **Concept 0.7:** the design is settled to its detail — the radio's frames, the settings, the
+> boot log, the firmware's states and Ham's page — and the antennas and the contact are chosen; no
+> board is drawn and nothing is built.
+
+## What it is
+
+**What it does.** A unit that records what it goes through — acceleration, rotation, the magnetic
+field, the air's pressure, temperature and humidity — into its own memory, sends a live view of it
+while it can, and then tells where it is until it is found.
+
+**For whom.** Model rocketeers and model fliers who want to know what their rocket or plane did
+and to find it afterwards.
+
+**How we know it works.**
+- After a flight the whole record is in memory, and the top of a rocket's flight can be read from
+  it.
+- What was sent during the flight reached the ground, and a lost piece of it lost nothing, since
+  the memory holds it all.
+- The unit is found by the position it reports.
+
+**What it is not.** It steers nothing: it measures and reports. It is no guidance of any kind. It
+is no weather station.
+
+## The parts
 
 | unit | for | what sets it apart |
 |---|---|---|
@@ -52,40 +74,41 @@ cable and never sent on the air. Every unit keeps a log of its last 64 starts, s
 not start says why. **Finding it:** the last fix brings you near, and Ham's whip — its own null, or
 your body as a shade — leads you the last metres, a fox hunt. The record leaves over USB, as a disk.
 
-## Files
+## Where to find what
 
-- [`purpose.md`](purpose.md) — what it does, for whom, how we know it works.
-- [`requirements.md`](requirements.md) — what is measured, the ranges, the radio, the power, the
-  environment.
-- [`architecture.md`](architecture.md) — the blocks, the links, the states of a unit.
-- [`principle.md`](principle.md) and [`calc/`](calc/) — the physics and the sums, as scripts; their
-  results in `calc/out/`.
-- [`parts.md`](parts.md) — the parts against the requirements they meet.
-- [`PINS.md`](PINS.md) — the processor's pins, for drawing the board.
-- [`MUF.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/MUF.md) and [`RECORD.md`](RECORD.md)
-  — the record format and Tiros's profile in it.
-- [`HAMILTON.md`](HAMILTON.md) — the firmware's states and what moves a unit between them.
-- [`SETTINGS.md`](SETTINGS.md) — every setting, its default and its range.
-- [`RADIO.md`](RADIO.md) — the radio's channels, frames and key, byte by byte.
-- [`BOOTLOG.md`](BOOTLOG.md) — the log of the last starts.
-- [`firmware/`](firmware/README.md) — Hamilton's core in plain C, tested on a computer: the frames,
-  the settings, the states, the record (`make test`).
-- [`HAM.md`](HAM.md) — Ham, the receiver: what it does and its page;
-  [`ham/mockup.html`](ham/mockup.html) the page to click through.
-- [`OPTIONS.md`](OPTIONS.md) — the tree of what was chosen and what else was weighed.
-- [`WHY.md`](WHY.md) — what was taken in and then left, and why.
-- [`tools/check.py`](tools/check.py) — the consistency check: the byte tables, the settings, the
-  sums and the links agree; run on every change.
+The pages are in English.
 
-## What it is not
+| page | what |
+|---|---|
+| [`STATUS.md`](STATUS.md) | what is closed, what is open, what only a built unit can tell |
+| [`REQUIREMENTS.md`](REQUIREMENTS.md) | what is measured, the ranges, the radio, the power, the environment |
+| [`PRINCIPLE.md`](PRINCIPLE.md), [`calc/`](calc/) | the blocks, the links and the states of a unit; the physics and the sums, as scripts, their results in `calc/out/` |
+| [`PARTS.md`](PARTS.md) | the parts against the requirements they meet |
+| [`PINS.md`](PINS.md) | the processor's pins, for drawing the board |
+| [`MUF.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/MUF.md), [`RECORD.md`](RECORD.md) | the record format and Tiros's profile in it |
+| [`HAMILTON.md`](HAMILTON.md) | the firmware's states and what moves a unit between them |
+| [`SETTINGS.md`](SETTINGS.md) | every setting, its default and its range |
+| [`RADIO.md`](RADIO.md) | the radio's channels, frames and key, byte by byte |
+| [`BOOTLOG.md`](BOOTLOG.md) | the log of the last starts |
+| [`firmware/`](firmware/README.md) | Hamilton's core in plain C, tested on a computer: the frames, the settings, the states, the record (`make test`) |
+| [`HAM.md`](HAM.md), [`ham/mockup.html`](ham/mockup.html) | Ham, the receiver: what it does and its page, the page to click through |
+| [`OPTIONS.md`](OPTIONS.md) | the tree of what was chosen and what else was weighed |
+| [`WHY.md`](WHY.md) | what was taken in and then left, and why |
+| [`NAMES.md`](NAMES.md) | the names, and what they come from |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | how a change comes in |
+| [`tools/check.py`](tools/check.py) | the consistency check: the byte tables, the settings, the sums and the links agree; run on every change |
 
-No guidance of any kind: it has no output that steers. Not a weather station.
+## Open
 
-Software under the MIT licence ([`LICENSE`](LICENSE)); the hardware design under the CERN-OHL-P v2
-([`LICENSE-HW`](LICENSE-HW)).
+What is closed, what is open and what only a built unit can tell is in [`STATUS.md`](STATUS.md). No
+board is drawn and nothing is built. What is not known is marked **open** in the pages, and a part
+whose sheet is not yet read **to read**.
+
+The software under the MIT licence, see [LICENSE](LICENSE); the hardware design, the pages and the
+pictures, under the CERN-OHL-P v2, see [LICENSE-HW](LICENSE-HW).
 
 ## Acknowledgements
 
 To the AI assistant Claude (Anthropic), for its great help with this project.
 
-☆ Viva La Resistánce ☆
+Vive la résistance ! ✊
