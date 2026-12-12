@@ -16,7 +16,7 @@ Baker flew on a Jupiter rocket in 1959 and came back alive, and Ham on Mercury-R
 [Wikipedia](https://en.wikipedia.org/wiki/Ham_(chimpanzee))); TIROS-1, in 1960, was the first
 weather satellite that worked ([Wikipedia](https://en.wikipedia.org/wiki/TIROS-1)).
 
-| name | after | what it is |
+| name | meaning | what it is |
 |---|---|---|
 | **Tiros** | TIROS-1, the first weather satellite that worked, 1960 | the family: a unit that records a flight and says where it is |
 | **Able** | the rhesus monkey flown on a Jupiter rocket in 1959 and recovered alive | the big unit, for a plane or a drone |

@@ -1,6 +1,6 @@
 <div align="center">
 
-# Hamilton's states
+# Hamilton
 
 **The firmware's states, and what moves a unit between them.**
 
