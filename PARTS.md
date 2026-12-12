@@ -121,13 +121,13 @@ is harmed, are not read in their sheets yet; with them, whether charging under 2
 
 The rule: **JLCPCB's basic parts first, then the preferred extended**; a part named by its
 maker's number and JLCPCB's (LCSC's) code. Those not found are filled in EasyEDA, which searches
-LCSC itself; no stock or price while a concept. The ICs below are extended parts at best; the
+LCSC itself; no stock is given. The ICs below are extended parts at best; the
 passives (0402 resistors and capacitors, the ferrites) basic ones, a value missing made of basic
 ones in parallel, a capacitor chosen by what it keeps at its working voltage.
 
 | part | maker's number | from | LCSC |
 |---|---|---|---|
-| processor | **nRF54LM20A-QGAA-R7** (QFN52, reel; -R the smaller reel) | its datasheet v1.0 | **C52078754** — listed at LCSC, out of stock on 18 Nov 2026; DigiKey NRF54LM20A-QGAA-R7, 16 weeks |
+| processor | **nRF54LM20A-QGAA-R7** (QFN52, reel; -R the smaller reel) | its datasheet v1.0 | **C52078754** — listed at LCSC; DigiKey NRF54LM20A-QGAA-R7 |
 | power | **nPM1300-QEAA-R7** (QFN32) | its PS v1.1 | **C7501206** |
 | motion | **LSM6DSV320X** | ST DS14623 | **C26633007** |
 | magnetometer | **MMC5983MA** | Memsic rev A | **C404329** (not the MMC5983MA-B, C17241892) |
