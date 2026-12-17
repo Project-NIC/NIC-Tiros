@@ -101,7 +101,7 @@ static void live_taken(struct ham_unit *u, const struct live *l, uint32_t t_ms)
 	u->live = *l;
 	u->have_live_frame = 1;
 	u->phase = l->phase;
-	u->events |= l->events;
+	u->events = l->events;            /* the unit holds them once set, and begins them anew at an arming */
 	u->cell_mv = l->cell_mv;
 	if (l->has_gnss) {
 		u->fix = l->fix;

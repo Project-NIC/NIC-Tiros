@@ -389,7 +389,7 @@ static void on_pvt(const struct nav_pvt *v, uint64_t pps, int fresh)
 /* ---- the unit's calls ---- */
 static int io_send(void *ctx, const uint8_t *f, size_t len, const struct radio_use *m)
 {
-	struct sx_mode sm = { m->freq_hz, m->sf, m->bw_khz, unit.power_dbm };
+	struct sx_mode sm = { m->freq_hz, m->sf, m->bw_khz, unit_power(&unit, m->freq_hz) };
 	int r;
 	(void)ctx;
 	k_mutex_lock(&radio_lock, K_FOREVER);
@@ -524,7 +524,7 @@ static void radio_thread(void)
 		k_mutex_lock(&radio_lock, K_FOREVER);
 		if (unit_listening(&unit, now_ms(), &m)) {
 			if (m.freq_hz != cur.freq_hz || m.sf != cur.sf || m.bw_khz != cur.bw_khz) {
-				struct sx_mode sm = { m.freq_hz, m.sf, m.bw_khz, unit.power_dbm };
+				struct sx_mode sm = { m.freq_hz, m.sf, m.bw_khz, unit_power(&unit, m.freq_hz) };
 				sx_set(&sx, &sm);
 				cur = m;
 			}

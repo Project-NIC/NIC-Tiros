@@ -75,8 +75,10 @@ struct unit {
 	unsigned file_index;
 	enum ham_state last_state;
 	int by_command;               /* the state changed by a command since the last tick */
+	int heard;                    /* a frame of Ham's, its tag good, since the last tick */
 	int sensors_on, gnss_on;      /* what runs, as last told to the platform; −1 not told yet */
-	int8_t power_dbm;             /* lowered by a Ham's POWER while finding */
+	int power_by_ham;             /* a Ham's POWER holds, until the next arming */
+	int8_t power_dbm;             /* what that POWER set, while finding */
 	int8_t ham_rssi;              /* the last signal heard from a Ham */
 	struct fix last_live_fix;
 	uint32_t last_live_fix_step;
@@ -89,6 +91,9 @@ void unit_init(struct unit *u, uint16_t set, const uint8_t key[16], uint8_t me, 
 void unit_tick(struct unit *u, const struct unit_in *in, uint32_t t_ms);
 /* A frame heard by its radio; taken only when the unit listens (unit_listening). */
 void unit_rx(struct unit *u, uint8_t *frame, size_t len, int16_t rssi_dbm, uint32_t t_ms);
+/* The power a frame goes out at on this channel: the table's TX_DBM, or what a Ham's POWER set
+ * while finding; on channel B never over CHANNEL_B_MAX_DBM. */
+int8_t unit_power(const struct unit *u, uint32_t freq_hz);
 /* Whether the radio should listen now, and how. */
 int unit_listening(const struct unit *u, uint32_t t_ms, struct radio_use *mode);
 

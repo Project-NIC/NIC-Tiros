@@ -77,7 +77,9 @@ enum ham_state ham_tick(struct hamilton *h, const struct settings *s, const stru
 	switch (h->state) {
 	case ST_ON: {
 		float idle = S(s, "IDLE_OFF_MIN");
-		if (in->command == CMD_ARM || (int)S(s, "ARM_BY") == 1) {
+		int waking = !h->woken;  /* ARM_BY: at once on waking, and only then — a DISARM holds */
+		h->woken = 1;
+		if (in->command == CMD_ARM || (waking && (int)S(s, "ARM_BY") == 1)) {
 			to_ready(h, t);
 			emit(o, EV_ARMED, t);
 		} else if (idle > 0 && t - h->last_heard_t >= (uint32_t)(idle * 60000.0f)) {

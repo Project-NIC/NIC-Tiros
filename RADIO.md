@@ -28,6 +28,9 @@ the commands where the field is wide, or for finding a unit fallen far.
 | **A** | 869.40–869.65 MHz, one 250 kHz channel at 869.525 | 500 mW e.r.p. | under 10 % | **by default the beacon after the landing alone**; the live view, commands and answers when set for reach (`LIVE_CHANNEL`, `LINK_CHANNEL`) |
 | **B** | 869.70–870.00 MHz, at 869.85 | 5 mW e.r.p. | none | **by default everything else**: the live view before the start and in flight, commands and answers; the table of settings always — it reaches some 1 km on open ground at SF7, 250 m from grass (`calc/out/numbers.md`) |
 
+**On channel B a unit's radio gives 5 dBm at most,** whatever `TX_DBM` says: 5 mW e.r.p. is
+9.15 dBm e.i.r.p., and the units' best antenna, the dipole puck, peaks at 3.8 dBi (`PARTS.md`).
+
 The Czech rule, ČTÚ's general authorisation VO-R/10/07.2021-8, bands g7 and g8: channel A may be
 the whole band as one channel (its footnote 10), so 250 kHz is allowed. **The 10 % is counted
 within any one hour** (its footnote 6) — a sliding hour, not the clock's: a 20 s flight at 20 live
@@ -143,7 +146,7 @@ channel at once.
 | 14–15 | the acceleration i16, 0.01 g | its magnitude |
 | 16–17 | the roll rate i16, deg/s | about the body's axis |
 | 18 | the phase u8 | as the beacon's |
-| 19 | the events u8, bits | the record's event n as bit n−1: 0 armed, 1 launched, 2 apogee, 3 landed; held once set |
+| 19 | the events u8, bits | the record's event n as bit n−1: 0 armed, 1 launched, 2 apogee, 3 landed; held once set, begun anew at an arming |
 | 20 | the cell u8 | 20 mV a step |
 | 21 | the contents u8, bits | bit 0: the GNSS follows |
 
@@ -182,7 +185,7 @@ world.
 | 2 DISARM | — | back to on, not ready |
 | 3 START | — | start recording now |
 | 4 STOP | — | end the session |
-| 5 POWER | i8 dBm | set the sending power — for finding |
+| 5 POWER | i8 dBm | set the sending power — for finding; it holds until the next arming |
 | 6 | — | not used |
 | 7 PING | — | answer at once — for finding by signal |
 | 8 TABLE_GET | — | send the whole table of settings — channel B only |
@@ -206,7 +209,8 @@ world.
 (`SETTINGS.md`), on the cable or on channel B on site; never on channel A, never in flight. **Over
 the radio three things must hold**: the set's number, channel B, and **Ham
 heard at least as strong as `TABLE_RSSI`** — some −40 dBm, some 10 m in free space at 5 mW, less
-in the field; weaker, the unit answers 5, too far. **On the cable always.** Reading a table
+in the field; weaker, the unit answers 5, too far; on channel A, in flight or landed, 1,
+refused. **On the cable always.** Reading a table
 (TABLE_GET) asks the set's number alone. A safeguard against a mistake, not a lock against a
 stranger. A Ham
 sends it in pieces; the unit takes it only when every piece has come, the CRC-32 agrees and every

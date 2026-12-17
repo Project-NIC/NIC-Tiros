@@ -66,7 +66,7 @@ starts by START and ends by STOP or the time.
 | `LAND_STILL_S` | 10 | 0, 2–600 s | … then still this long: landed |
 | `LAND_QUIET_S` | 60 | 0, 10–3600 s | no spike come — a tree, a soft fall: still and the height steady this long: landed; 0 never |
 | `HEIGHT_BY` | baro | baro, gnss, either | where the height comes from |
-| `IDLE_OFF_MIN` | 10 | 0, 1–1440 min | awake and not ready, nothing heard this long: off (the ship mode); 0 never |
+| `IDLE_OFF_MIN` | 10 | 0, 1–1440 min | awake and not ready, no frame of its Ham's heard this long: off (the ship mode); 0 never |
 | `SESSION_MAX_S` | 0 | 0, 60–86 400 s | a session's longest time, 0 none |
 
 ## The radio
@@ -86,7 +86,7 @@ starts by START and ends by STOP or the time.
 | `BEACON_FAST_MIN` | 10 | 0–120 min | … every 5 s for this long first |
 | `BEACON_MODE` | SF12/125 | SF9–SF12 | its LoRa mode |
 | `BEACON_ACC_M` | 10 | 2–100 m | a fix this good replaces the one the beacon sends; a worse one does not |
-| `TX_DBM` | 14 | 0–14 dBm (22 on a fitting cell) | the power — Ham may lower it while finding |
+| `TX_DBM` | 14 | 0–14 dBm (22 on a fitting cell) | the power; on channel B 5 dBm at most, its 5 mW (`RADIO.md`, *The two channels*) — Ham may lower it while finding, until the next arming |
 | `LISTEN_MS` | 100 | 0–1000 ms | listening after each packet sent |
 | `UNIT` | 1 | 1–63 | the unit's number in its set (Hams are 64–67) |
 | `SET` | — | 1–65 535 | the set's number, given with its key on the cable (`TIROS.SET`, `RADIO.md`) |

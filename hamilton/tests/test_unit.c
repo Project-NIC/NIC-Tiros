@@ -1,7 +1,9 @@
 /* NIC-Tiros — a unit and a Ham on one made-up field: the unit's logic (unit.c) and Ham's core
  * (ham/core) talking over an air that carries a frame only to a radio listening on its
  * channel and in its mode. A table sent and read back, ARM, a rocket's flight in the live view,
- * the landing, the beacons on A, a POWER held for the next beacon; the files per phase; TIROS.SET. */
+ * the landing, the beacons on A, a POWER held for the next beacon; the files per phase; TIROS.SET;
+ * the power by the table and the channel, a table from too far, an idle unit kept awake, a new
+ * session's bits. */
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -19,6 +21,7 @@ static struct unit unit;
 static struct ham ham;
 static uint32_t now;
 static int off, end_why, files[3], file_rates[4], nfiles, to_ham, to_unit, lost_air;
+static int ham_at = -30;          /* how strong the unit hears Ham, dBm: close by, as a table asks */
 
 /* Ham listens as ham_listen says: B in the live view's mode, or A in the beacon's */
 static int ham_hears(const struct radio_use *m)
@@ -84,7 +87,7 @@ static int ham_send(const uint8_t *frame, size_t len, const struct radio_use *m)
 		return -1;
 	}
 	memcpy(f, frame, len);
-	unit_rx(&unit, f, len, -66, now);
+	unit_rx(&unit, f, len, (int16_t)ham_at, now);
 	to_unit++;
 	return 0;
 }
@@ -116,11 +119,21 @@ int main(void)
 	unit_init(&unit, 4711, KEY, 1, ccm_openssl, &io, 0, 0);
 	ham_start(&ham, 4711, KEY, ADDR_HAM_MASTER, ccm_openssl);
 
-	/* the unit on the pad, heard by nothing yet: a table sent whole — the live view before the start on */
-	const char *tab = "LIVE_READY_HZ 2\nREC_DESC 100\n";
+	/* the power: the table's TX_DBM; on channel B its 5 mW at most */
+	CHECK(unit_power(&unit, CHANNEL_A_HZ) == 14 && unit_power(&unit, CHANNEL_B_HZ) == CHANNEL_B_MAX_DBM);
+	/* the unit on the pad, heard by nothing yet: a table sent whole — the live view before the start on.
+	 * From a Ham too far it is not taken, and answered so (RADIO.md, 5) */
+	const char *tab = "LIVE_READY_HZ 2\nREC_DESC 100\nTX_DBM 10\n";
+	k = ham_table_frames(&ham, 1, tab, strlen(tab), fr, lens, &crc);
+	ham_at = -66;
+	for (size_t i = 0; i < k; i++) ham_send(fr[i], lens[i], &LIVE_B);
+	CHECK(settings_get(&unit.s, "LIVE_READY_HZ") == 0 && ham.unit[1].answer.command == ANSWER_TABLE_RECEIVED &&
+	      ham.unit[1].answer.result == RESULT_TOO_FAR);
+	ham_at = -30;
 	k = ham_table_frames(&ham, 1, tab, strlen(tab), fr, lens, &crc);
 	for (size_t i = 0; i < k; i++) ham_send(fr[i], lens[i], &LIVE_B);
 	CHECK(settings_get(&unit.s, "LIVE_READY_HZ") == 2);
+	CHECK(unit_power(&unit, CHANNEL_A_HZ) == 10 && unit_power(&unit, CHANNEL_B_HZ) == CHANNEL_B_MAX_DBM);
 	CHECK(ham.unit[1].have_answer && ham.unit[1].answer.command == ANSWER_TABLE_RECEIVED &&
 	      ham.unit[1].answer.result == RESULT_DONE && ham.unit[1].answer.table_crc == settings_crc(&unit.s));
 	CHECK(kept_crc == settings_crc(&unit.s));             /* the table taken is kept */
@@ -185,9 +198,23 @@ int main(void)
 	CHECK(ham.unit[1].have_fix && ham.unit[1].fix.kind == 3);
 	CHECK(ham_beacons >= 10);                                                  /* every 5 s at first, on A, hidden, heard */
 	CHECK(power_sent == 1 && unit.power_dbm == 8 && ham.unit[1].answer.command == CMD_POWER);
+	CHECK(unit_power(&unit, CHANNEL_A_HZ) == 8);                               /* Ham's POWER holds while finding */
 	CHECK(files[0] == 1 && files[1] == 1 && files[2] == 1 && file_rates[0] == 1000 && file_rates[1] == 100);
 	CHECK(end_why == 16);                                                      /* landed and reported */
 	CHECK(unit.duty.n > 0 && duty_used_us(&unit.duty, now) < 360000000u);     /* the hour's 10 % on A */
+	/* ARM again, landed: a new session — the events' bits anew, Ham's POWER forgotten */
+	{
+		struct unit_in calm = { 1.0f, 0.0f, 101325 * 64, 0, 3950, 0, 0, { 0 }, 0.0f };
+		struct radio_use um;
+		uint32_t until = now + 120000;
+		CHECK((unit.events & 0x0F) == 0x0F);
+		while (!unit_listening(&unit, now, &um) && now < until) unit_tick(&unit, &calm, ++now);   /* a beacon's window */
+		n = ham_command(&ham, f, 1, CMD_ARM, 0, 0);
+		CHECK(ham_send(f, n, &BEACON_A) == 0);
+		unit_tick(&unit, &calm, ++now);
+		CHECK(unit.h.state == ST_READY && unit.events == 0x01);
+		CHECK(unit_power(&unit, CHANNEL_A_HZ) == 10);
+	}
 
 	/* TIROS.SET */
 	{
@@ -253,6 +280,64 @@ int main(void)
 		still.cell_empty = 1;
 		unit_tick(&u2, &still, ++t2);
 		CHECK(u2.h.state == ST_OFF && f2_end == 4 && f2_why == 3);                       /* the cell empty */
+	}
+	/* a third unit, 10 ms ticks. Awake and not ready: any frame of Ham's holds it on — a PING every
+	 * minute for eleven of IDLE_OFF_MIN's ten; then nothing heard, and off */
+	{
+		static struct unit u3;
+		static const struct unit_io io3 = { u2_send, u2_file, u_off, u_log, 0, 0, 0, 0 };
+		struct unit_in calm = { 1.0f, 0.0f, 101325 * 64, 0, 3950, 0, 0, { 0 }, 0.0f };
+		uint32_t t3 = 0;
+
+		unit_init(&u3, 4711, KEY, 3, ccm_openssl, &io3, 0, 0);
+		for (; t3 < 11 * 60000u; t3 += 10) {
+			if (t3 % 60000u == 30000u) {
+				n = ham_command(&ham, f, 3, CMD_PING, 0, 0);
+				unit_rx(&u3, f, n, -60, t3);
+			}
+			unit_tick(&u3, &calm, t3);
+		}
+		CHECK(u3.h.state == ST_ON);
+		for (; t3 < 21 * 60000u; t3 += 10) unit_tick(&u3, &calm, t3);
+		CHECK(u3.h.state == ST_OFF && u3.h.off_by == OFF_ALONE);
+
+		/* ARM_BY auto: ready on waking; a DISARM is done and holds */
+		unit_init(&u3, 4711, KEY, 3, ccm_openssl, &io3, 0, 0);
+		u3.s.v[settings_index("ARM_BY")] = 1;
+		unit_tick(&u3, &calm, t3 = 10);
+		CHECK(u3.h.state == ST_READY && u3.events == 0x01);
+		n = ham_command(&ham, f, 3, CMD_DISARM, 0, 0);
+		unit_rx(&u3, f, n, -60, t3);
+		unit_tick(&u3, &calm, t3 += 10);
+		CHECK(u3.h.state == ST_ON && u3.events == 0);
+
+		/* a table on channel A is not taken, however close its Ham */
+		unit_init(&u3, 4711, KEY, 3, ccm_openssl, &io3, 0, 0);
+		u3.s.v[settings_index("LINK_CHANNEL")] = 0;
+		k = ham_table_frames(&ham, 3, "LAND_G 5\n", 9, fr, lens, &crc);
+		for (size_t i = 0; i < k; i++) unit_rx(&u3, fr[i], lens[i], -30, 0);
+		CHECK(settings_get(&u3.s, "LAND_G") == 3);
+		u3.s.v[settings_index("LINK_CHANNEL")] = 1;
+		k = ham_table_frames(&ham, 3, "LAND_G 5\n", 9, fr, lens, &crc);
+		for (size_t i = 0; i < k; i++) unit_rx(&u3, fr[i], lens[i], -30, 0);
+		CHECK(settings_get(&u3.s, "LAND_G") == 5);
+
+		/* why a file ends, the time set out counted from the launch: armed, launched 590 s on, landed
+		 * by its stillness 10 s later — past SESSION_MAX_S since the arming, and still "landed" */
+		unit_init(&u3, 4711, KEY, 3, ccm_openssl, &io3, 0, 0);
+		u3.s.v[settings_index("REC_READY")] = 50;
+		u3.s.v[settings_index("SESSION_MAX_S")] = 600;
+		u3.s.v[settings_index("LAND_QUIET_S")] = 10;
+		n = ham_command(&ham, f, 3, CMD_ARM, 0, 0);
+		unit_rx(&u3, f, n, -60, 0);
+		for (t3 = 10; u3.h.state != ST_LANDED && t3 < 700000; t3 += 10) {
+			if (t3 == 590000) {
+				n = ham_command(&ham, f, 3, CMD_START, 0, 0);
+				unit_rx(&u3, f, n, -60, t3);
+			}
+			unit_tick(&u3, &calm, t3);
+		}
+		CHECK(u3.h.state == ST_LANDED && t3 < 610000 && f2_why == 16);
 	}
 	/* OFF, on the ground */
 	n = ham_command(&ham, f, 1, CMD_OFF, 0, 0);

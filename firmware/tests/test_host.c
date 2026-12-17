@@ -450,6 +450,21 @@ static void test_idle_off(void)
 	CHECK(h.state == ST_LANDED && o.event == EV_LANDED);
 	ham_tick(&h, &s, &(struct ham_input){ 3, 1.0f, NAN, 0, 0, 1 }, &o);
 	CHECK(h.state == ST_OFF && h.off_by == OFF_CELL && o.event == EV_OFF);
+
+	/* ARM_BY auto: ready at once on waking, and only then — a DISARM holds, and the idle unit goes off */
+	{
+		struct settings a = s;
+		a.v[settings_index("ARM_BY")] = 1;
+		ham_init(&h, 0);
+		ham_tick(&h, &a, &(struct ham_input){ 0, 1.0f, NAN, 0, 0, 0 }, &o);
+		CHECK(h.state == ST_READY && o.event == EV_ARMED);
+		ham_tick(&h, &a, &(struct ham_input){ 1, 1.0f, NAN, CMD_DISARM, 1, 0 }, &o);
+		CHECK(h.state == ST_ON && o.event == EV_DISARMED);
+		ham_tick(&h, &a, &(struct ham_input){ 2, 1.0f, NAN, 0, 0, 0 }, &o);
+		CHECK(h.state == ST_ON && o.event == EV_NONE);
+		ham_tick(&h, &a, &(struct ham_input){ 1 + 10 * 60000u, 1.0f, NAN, 0, 0, 0 }, &o);
+		CHECK(h.state == ST_OFF && h.off_by == OFF_ALONE);
+	}
 }
 
 

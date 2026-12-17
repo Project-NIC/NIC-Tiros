@@ -32,6 +32,7 @@ struct ham_out {
 
 struct hamilton {
 	enum ham_state state;
+	int woken;            /* its first tick on is past: ARM_BY arms on waking only, a DISARM holds */
 	/* the launch */
 	int departing;
 	uint32_t depart_t, launch_t;

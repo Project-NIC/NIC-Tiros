@@ -10,6 +10,10 @@
 
 #define CHANNEL_A_HZ 869525000u
 #define CHANNEL_B_HZ 869850000u
+/* Channel B's 5 mW e.r.p. (RADIO.md, The two channels) at a unit's radio: 7 dBm e.r.p. is 9.15 dBm
+ * e.i.r.p.; less the units' best antenna, the dipole puck's peak of 3.8 dBi (PARTS.md) — 5.35 dBm,
+ * the whole dBm below it. */
+#define CHANNEL_B_MAX_DBM 5
 
 struct radio_use {
 	uint32_t freq_hz;

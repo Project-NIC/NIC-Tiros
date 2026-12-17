@@ -22,7 +22,6 @@ void unit_init(struct unit *u, uint16_t set, const uint8_t key[16], uint8_t me, 
 	u->io = *io;
 	u->count = count;
 	u->last_state = ST_ON;
-	u->power_dbm = (int8_t)S("TX_DBM");
 	u->ham_rssi = -128;
 	u->sensors_on = u->gnss_on = -1;
 	pieces_reset(&u->table_in);
@@ -85,6 +84,25 @@ static void send_pieces(struct unit *u, uint8_t type, const uint8_t *data, size_
 	}
 }
 
+int8_t unit_power(const struct unit *u, uint32_t freq_hz)
+{
+	int p = u->power_by_ham ? u->power_dbm : (int)S("TX_DBM");
+	return (int8_t)(freq_hz == CHANNEL_B_HZ && p > CHANNEL_B_MAX_DBM ? CHANNEL_B_MAX_DBM : p);
+}
+
+/* An event of the machine into the live view's bits. An arming begins a session: the bits anew,
+ * and a Ham's POWER, set while finding, forgotten. */
+static void event_taken(struct unit *u, const struct ham_out *o)
+{
+	if (o->event == EV_ARMED) {
+		u->events = 0;
+		u->power_by_ham = 0;
+	}
+	if (o->event >= EV_ARMED && o->event <= EV_LANDED) {
+		u->events |= (uint8_t)(1u << (o->event - 1));
+	}
+}
+
 int unit_listening(const struct unit *u, uint32_t t_ms, struct radio_use *mode)
 {
 	if (u->h.state == ST_OFF) {
@@ -119,6 +137,7 @@ void unit_rx(struct unit *u, uint8_t *frame, size_t len, int16_t rssi_dbm, uint3
 	}
 	u->ham_count = whole;
 	u->have_ham_count = 1;
+	u->heard = 1;                           /* any frame of Ham's holds an idle unit awake */
 	u->ham_rssi = (int8_t)(rssi_dbm < -128 ? -128 : rssi_dbm);
 
 	if (h.type == FRAME_TABLE) {
@@ -135,15 +154,23 @@ void unit_rx(struct unit *u, uint8_t *frame, size_t len, int16_t rssi_dbm, uint3
 			int bad;
 			size_t n = pieces_join(&u->table_in, text, sizeof(text));
 			struct settings next = u->s;
-			int r = u->h.state >= ST_CLIMB ? -1 : (int)settings_take(&next, text, n, &bad);
-			if (!r) {
+			uint8_t r;
+			/* never in flight, never on channel A; from a Ham close by alone (RADIO.md, 5) */
+			if (u->h.state >= ST_CLIMB || m.freq_hz != CHANNEL_B_HZ) {
+				r = RESULT_REFUSED;
+			} else if (rssi_dbm < (int)S("TABLE_RSSI")) {
+				r = RESULT_TOO_FAR;
+			} else if (settings_take(&next, text, n, &bad)) {
+				r = RESULT_OUT_OF_RANGE;
+			} else {
+				r = RESULT_DONE;
 				u->s = next;                    /* taken whole, or not at all */
 				if (u->io.table) {
 					u->io.table(u->io.ctx, &u->s);
 				}
 			}
 			pieces_reset(&u->table_in);
-			answer(u, ANSWER_TABLE_RECEIVED, r ? (r < 0 ? RESULT_REFUSED : RESULT_OUT_OF_RANGE) : RESULT_DONE, t_ms);
+			answer(u, ANSWER_TABLE_RECEIVED, r, t_ms);
 		}
 		return;
 	}
@@ -154,9 +181,7 @@ void unit_rx(struct unit *u, uint8_t *frame, size_t len, int16_t rssi_dbm, uint3
 		struct ham_input in = { t_ms, 1.0f, NAN, command, 1, 0 };
 		struct ham_out o;
 		ham_tick(&u->h, &u->s, &in, &o);
-		if (o.event >= EV_ARMED && o.event <= EV_LANDED) {
-			u->events |= (uint8_t)(1u << (o.event - 1));
-		}
+		event_taken(u, &o);
 		if (u->h.state != before) {
 			u->by_command = 1;
 		}
@@ -165,6 +190,7 @@ void unit_rx(struct unit *u, uint8_t *frame, size_t len, int16_t rssi_dbm, uint3
 	}
 	case CMD_POWER:
 		u->power_dbm = (int8_t)(len > 11 ? frame[7] : 0);
+		u->power_by_ham = 1;
 		answer(u, command, RESULT_DONE, t_ms);
 		break;
 	case CMD_PING:
@@ -232,15 +258,14 @@ static void parts_follow(struct unit *u, uint32_t t_ms)
 
 void unit_tick(struct unit *u, const struct unit_in *in, uint32_t t_ms)
 {
-	struct ham_input hi = { t_ms, in->accel_g, in->height_m, 0, 0, in->cell_empty };
+	struct ham_input hi = { t_ms, in->accel_g, in->height_m, 0, u->heard, in->cell_empty };
 	struct ham_out o;
 	int by_command = u->by_command;       /* a command heard since the last tick changed the state */
 
 	u->by_command = 0;
+	u->heard = 0;
 	ham_tick(&u->h, &u->s, &hi, &o);
-	if (o.event >= EV_ARMED && o.event <= EV_LANDED) {
-		u->events |= (uint8_t)(1u << (o.event - 1));
-	}
+	event_taken(u, &o);
 	if (o.event && u->io.event) {
 		u->io.event(u->io.ctx, (uint8_t)o.event, o.event_t_ms);
 	}
@@ -258,8 +283,9 @@ void unit_tick(struct unit *u, const struct unit_in *in, uint32_t t_ms)
 	if (u->h.state != u->last_state) {
 		float smax = S("SESSION_MAX_S");
 		int flew = u->last_state == ST_DESCENT || u->last_state == ST_CLIMB;
+		/* the time set out as the machine counts it in a flight: from the launch */
 		unsigned why = by_command ? 1 : in->cell_empty ? 3
-			     : flew && smax > 0 && t_ms - u->h.armed_t >= (uint32_t)(smax * 1000.0f) ? 6 : 16;
+			     : flew && smax > 0 && t_ms - u->h.launch_t >= (uint32_t)(smax * 1000.0f) ? 6 : 16;
 		if (u->h.state == ST_LANDED) {
 			u->landed_ms = t_ms;
 			u->beacon_next_ms = t_ms + 1000;   /* the landing's live frame first, then the beacons */
