@@ -240,6 +240,36 @@ int main(void)
 		n = live(f, 1, 50, PHASE_CLIMB, 0);
 		CHECK(ham_rx(&ham, f, n, -70, 7, 3700000) == HAM_RX_LIVE && ham.unit[1].phase == PHASE_CLIMB);
 		CHECK(ham_listen(&ham, 3710000) == HAM_LISTEN_LIVE && ham_listen(&ham, 3761000) == HAM_LISTEN_BEACON);
+
+		/* a unit forgotten. Unit 1 armed and gone — ready, it would hold Ham on B for good: forgotten,
+		 * it is not in the state, nothing is held for it, and the channel is chosen without it */
+		uint8_t old[64];
+		size_t old_n;
+		unit_count = top(1);
+		h.count = (uint8_t)++unit_count;
+		n = frame_answer_put(f, &h, &a);
+		seal_frame(ccm_openssl, KEY, f, n, unit_count, 0);
+		CHECK(ham_rx(&ham, f, n, -66, 6, 3800000) == HAM_RX_ANSWER && ham.unit[1].phase == PHASE_READY);
+		CHECK(ham_listen(&ham, 3900000) == HAM_LISTEN_LIVE);
+		ham_forget(&ham, 1);
+		CHECK(!ham.unit[1].known && ham_listen(&ham, 3900000) == HAM_LISTEN_BEACON && !ham_held(&ham, 1, 3900000));
+		CHECK(ham_json(&ham, js, sizeof js, 3900000) > 0 && !strstr(js, "\"id\":1,") && strstr(js, "\"id\":5,"));
+		/* unit 5, landed and switched off, forgotten: no unit landed is left, Ham back on B. A beacon
+		 * of it heard before is not taken again — its count stays; its next one makes it known anew */
+		unit_count = top(5);
+		old_n = beacon(old, 5, PHASE_LANDED, 1);
+		memcpy(f, old, old_n);
+		CHECK(ham_rx(&ham, f, old_n, -70, 7, 3900000) == HAM_RX_BEACON);
+		ham_forget(&ham, 5);
+		CHECK(!ham.unit[5].known && ham_listen(&ham, 3910000) == HAM_LISTEN_LIVE);
+		memcpy(f, old, old_n);
+		CHECK(ham_rx(&ham, f, old_n, -70, 7, 3910000) == HAM_RX_BAD_TAG && !ham.unit[5].known);
+		n = beacon(f, 5, PHASE_LANDED, 1);
+		CHECK(ham_rx(&ham, f, n, -70, 7, 3920000) == HAM_RX_BEACON && ham.unit[5].known &&
+		      ham.unit[5].phase == PHASE_LANDED && ham_listen(&ham, 3920000) == HAM_LISTEN_BEACON);
+		ham_forget(&ham, 0);                                                     /* no such unit: nothing done */
+		ham_forget(&ham, HAM_UNITS);
+		CHECK(ham.unit[5].known);
 	}
 
 	printf("%d passed, %d failed\n", passed, failed);

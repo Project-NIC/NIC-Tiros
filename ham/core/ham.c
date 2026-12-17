@@ -250,6 +250,22 @@ int ham_held(const struct ham *h, uint8_t target, uint32_t t_ms)
 	return listen_held((enum phase)u->phase) || landed(u, t_ms);
 }
 
+void ham_forget(struct ham *h, uint8_t id)
+{
+	struct ham_unit *u, was;
+
+	if (id < 1 || id >= HAM_UNITS) {
+		return;
+	}
+	u = &h->unit[id];
+	was = *u;
+	memset(u, 0, sizeof(*u));
+	u->count_signed = was.count_signed;     /* the count stays: a frame heard before is not taken again */
+	u->count_live = was.count_live;
+	u->have_signed = was.have_signed;
+	u->have_live = was.have_live;
+}
+
 int ham_table_check(const char *text, size_t len, int *bad_line)
 {
 	static struct settings s;

@@ -74,7 +74,8 @@ search. **Ham listens on B in the live view's mode while any unit is on the pad 
 in the beacon's mode once every unit heard has landed — or a flying one has been silent a minute,
 lost on B and looked for by its beacon on A.** A unit ready or flying holds Ham on B though it is
 silent — ready, it sends nothing until its launch; one awake and not ready, only while heard in
-the last 5 s. A landed unit that answers ARM or DISARM done is on the pad again from that answer.
+the last 5 s. A landed unit that answers ARM or DISARM done is on the pad again from that answer;
+one that is gone is forgotten on Ham's page, and counted again when it is heard.
 One receiver: no listening interleaved. Written once for both sides
 (`firmware/common/listen.c`).
 

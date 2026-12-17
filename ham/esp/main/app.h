@@ -13,6 +13,8 @@ extern SemaphoreHandle_t g_lock;
 int app_command(uint8_t target, uint8_t command, int has_arg, uint8_t arg);
 /* A table to send whole to a unit (checked before by ham_table_check); 0 queued. */
 int app_table(uint8_t target, const char *text, size_t len);
+/* A unit forgotten until it is heard again (ham_forget); any Ham may forget. */
+void app_forget(uint8_t unit);
 /* The time on Ham's own line, ms. */
 uint32_t app_ms(void);
 /* The network given: kept and joined. */

@@ -194,6 +194,25 @@ static esp_err_t h_cmd(httpd_req_t *r)
 	return json(r, "{\"ok\":true}");
 }
 
+/* A unit forgotten: not counted until it is heard again. */
+static esp_err_t h_forget(httpd_req_t *r)
+{
+	char b[64], v[8];
+	int unit = 0;
+	if (!authed(r)) {
+		return ESP_OK;
+	}
+	if (body(r, b, sizeof(b)) >= 0 && !form(b, "unit", v, sizeof(v))) {
+		unit = atoi(v);
+	}
+	if (unit < 1 || unit >= HAM_UNITS) {
+		httpd_resp_set_status(r, "400 Bad Request");
+		return json(r, "{\"error\":\"the unit's number, 1-63\"}");
+	}
+	app_forget((uint8_t)unit);
+	return json(r, "{\"ok\":true}");
+}
+
 static esp_err_t h_wifi(httpd_req_t *r)
 {
 	char b[300], ssid[33], pass[65];
@@ -339,6 +358,7 @@ int web_start(void)
 		{ "/api/challenge", HTTP_GET, h_challenge, 0 }, { "/api/login", HTTP_POST, h_login, 0 },
 		{ "/api/password", HTTP_POST, h_password, 0 }, { "/api/state", HTTP_GET, h_state, 0 },
 		{ "/api/cmd", HTTP_POST, h_cmd, 0 }, { "/api/wifi", HTTP_POST, h_wifi, 0 },
+		{ "/api/forget", HTTP_POST, h_forget, 0 },
 		{ "/api/log", HTTP_GET, h_log, 0 }, { "/api/set", HTTP_GET, h_set, 0 },
 		{ "/api/table", HTTP_GET, h_table_get, 0 }, { "/api/table", HTTP_POST, h_table_post, 0 },
 		{ "/api/bootlog", HTTP_GET, h_bootlog, 0 }, { "/leaflet/*", HTTP_GET, h_leaflet, 0 },

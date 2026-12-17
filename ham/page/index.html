@@ -6,7 +6,7 @@
 <title>Ham</title>
 <!-- NIC-Tiros — Ham's page (ham/README.md): served by Ham, or opened from the file to read records.
      Plain HTML and JavaScript, nothing fetched from elsewhere. Ham's API: GET /api/state,
-     POST /api/cmd, POST /api/wifi, GET /api/challenge, POST /api/login, GET /api/log. -->
+     POST /api/cmd, POST /api/forget, POST /api/wifi, GET /api/challenge, POST /api/login, GET /api/log. -->
 <style>
 :root { --bg:#f6f7f9; --card:#fff; --ink:#1b1e23; --mute:#6b7280; --line:#dde1e6; --acc:#1f6feb;
   --ok:#1a7f37; --warn:#b26b00; --bad:#c62828; --c0:#1f6feb; --c1:#d9480f; --c2:#2b8a3e; --c3:#7048e8; --c4:#c2255c; --c5:#0b7285; }
@@ -208,15 +208,26 @@ async function command(target, cmd, arg) {
   try { await api("/api/cmd", arg === undefined ? { target, cmd } : { target, cmd, arg }); toast(`${CMD[cmd]} sent`); }
   catch (e) { toast(`${CMD[cmd]}: ${e.message}`); }
 }
-/* a press, or a hold of a second for the commands that end something */
+/* a unit forgotten: Ham counts it no more until it is heard again */
+async function forget(unit) {
+  try { await api("/api/forget", { unit }); delete hist[unit]; toast(`unit ${unit} forgotten`); }
+  catch (e) { toast(`forget: ${e.message}`); }
+}
+/* a press, or a hold of a second for what ends something. One hold at a time, ended by a release
+   anywhere: the cards are drawn anew twice a second, and a button pressed would be gone under the
+   finger with its timer still running — so the cards wait while a hold runs, too */
+let held = null;
+function release() { if (held) { clearTimeout(held.t); held.b.classList.remove("holding"); held = null; } }
+function press(b, go) {
+  if (b.dataset.hold === undefined) { b.onclick = go; return; }
+  b.onpointerdown = () => { release(); b.classList.add("holding"); held = { b, t: setTimeout(() => { release(); go(); }, 1000) }; };
+  b.onpointerleave = release;
+}
+addEventListener("pointerup", release); addEventListener("pointercancel", release);
 function wire(root) {
-  root.querySelectorAll("[data-cmd]").forEach(b => {
-    const go = () => command(b.dataset.sel ? +$(b.dataset.sel).value : +b.dataset.t, +b.dataset.cmd, b.dataset.arg);
-    if (b.dataset.hold === undefined) { b.onclick = go; return; }
-    let t;
-    b.onpointerdown = () => { b.classList.add("holding"); t = setTimeout(() => { b.classList.remove("holding"); go(); }, 1000); };
-    b.onpointerup = b.onpointerleave = () => { clearTimeout(t); b.classList.remove("holding"); };
-  });
+  root.querySelectorAll("[data-cmd]").forEach(b =>
+    press(b, () => command(b.dataset.sel ? +$(b.dataset.sel).value : +b.dataset.t, +b.dataset.cmd, b.dataset.arg)));
+  root.querySelectorAll("[data-forget]").forEach(b => press(b, () => forget(+b.dataset.forget)));
 }
 wire(document);
 
@@ -242,7 +253,7 @@ function render() {
   if (uu && page === "unit") $("ucrc").textContent = uu.answer && uu.answer.cmd === 128 ? `its table ${uu.answer.crc}: ${RES[uu.answer.result]}` : "";
   const us = units();
   $("fsum").textContent = `${us.length} unit${us.length === 1 ? "" : "s"} heard`;
-  if (page === "field") {
+  if (page === "field" && !held) {
     $("units").innerHTML = us.map(u => `<div class="card${u.ago > 30000 ? " off" : ""}">
       <div class="row sp"><b>unit ${u.id}</b><span class="badge ph${u.phase}">${PH[u.phase] || "?"}</span></div>
       <div class="grid"><div>cell<b>${(u.cell / 1000).toFixed(2)} V</b></div><div>Ham hears it<b>${u.rssi} dBm</b></div>
@@ -254,6 +265,7 @@ function render() {
         <button class="b hold" data-cmd="4" data-t="${u.id}" data-hold>STOP</button>
         <button class="b hold" data-cmd="10" data-t="${u.id}" data-hold>OFF</button>
         <button class="b" data-unit="${u.id}">table…</button>
+        <button class="b hold" data-forget="${u.id}" data-hold>forget</button>
         <span class="mute">${u.answer ? `${CMD[u.answer.cmd] || u.answer.cmd}: ${RES[u.answer.result] || u.answer.result}, ${ago(u.answer.ago)}` : ""}</span></div></div>`).join("") || `<p class="mute">No unit heard yet.</p>`;
     wire($("units"));
     $("units").querySelectorAll("[data-unit]").forEach(b => b.onclick = () => { fillSel($("uu")); $("uu").value = b.dataset.unit; show("unit"); });

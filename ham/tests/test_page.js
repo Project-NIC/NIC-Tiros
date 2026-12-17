@@ -41,11 +41,22 @@ const check = (ok, what) => { ok ? passes++ : (fails++, console.log("FAIL", what
     await p.click("#units .card >> text=ARM >> nth=0").catch(() => {});
     await p.click("[data-cmd='1'][data-t='255']"); await p.waitForTimeout(300);
     check(out.includes('"cmd": "1"') && out.includes('"target": "255"'), "ARM all sent");
-    // STOP needs a hold: a short press sends nothing
+    // STOP needs a hold: a short press sends nothing — ten of them, the cards drawn anew meanwhile,
+    // and nothing a second after the last
     const before = out.length;
-    const stop = p.locator("#units [data-cmd='4']").first(); await stop.hover();
-    await p.mouse.down(); await p.waitForTimeout(200); await p.mouse.up(); await p.waitForTimeout(200);
+    for (let i = 0; i < 10; i++) {
+      await p.locator("#units [data-cmd='4']").first().hover();
+      await p.mouse.down(); await p.waitForTimeout(200); await p.mouse.up(); await p.waitForTimeout(170);
+    }
+    await p.waitForTimeout(1300);
     check(out.length === before, "STOP not sent on a touch");
+    // a unit forgotten: a touch does nothing, a hold of a second asks Ham
+    await p.locator("#units [data-forget]").first().hover();
+    await p.mouse.down(); await p.waitForTimeout(200); await p.mouse.up(); await p.waitForTimeout(1300);
+    check(!out.includes("/api/forget"), "a unit not forgotten on a touch");
+    await p.locator("#units [data-forget]").first().hover();
+    await p.mouse.down(); await p.waitForTimeout(1300); await p.mouse.up(); await p.waitForTimeout(300);
+    check(out.includes('/api/forget {"unit": "1"}'), "a unit forgotten after a hold");
     await p.screenshot({ path: path.join(here, "page-field.png") });
     // the flight: unit 1 climbs after 10 s of the replay
     await p.click("nav [data-v='flight']");

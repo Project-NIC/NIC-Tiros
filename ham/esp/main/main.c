@@ -85,6 +85,13 @@ int app_table(uint8_t target, const char *text, size_t len)
 	return xQueueSend(reqs, &r, 0) == pdTRUE ? 0 : -1;
 }
 
+void app_forget(uint8_t unit)
+{
+	xSemaphoreTake(g_lock, portMAX_DELAY);
+	ham_forget(&g_ham, unit);
+	xSemaphoreGive(g_lock);
+}
+
 void app_wifi(const char *ssid, const char *pass)
 {
 	strncpy(g_keep.ssid, ssid, sizeof(g_keep.ssid) - 1);

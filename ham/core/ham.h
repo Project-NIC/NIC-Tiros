@@ -88,6 +88,10 @@ enum ham_listen ham_listen(const struct ham *h, uint32_t t_ms);
 /* Whether a command to target goes now (0) or waits for the unit's next frame (1): a unit in
  * flight or landed listens only LISTEN_MS after each frame it sends (RADIO.md, listen.h). */
 int ham_held(const struct ham *h, uint8_t target, uint32_t t_ms);
+/* A unit forgotten: Ham no longer counts it — not in its state, not in the channel it listens on,
+ * no command held for it — until a frame of it is heard again. Its frames' count stays, so no
+ * frame is taken twice. */
+void ham_forget(struct ham *h, uint8_t id);
 /* A table checked as a unit takes it (settings.c): 0 good, else the table_result and *bad_line. */
 int ham_table_check(const char *text, size_t len, int *bad_line);
 /* A table cut into pieces (RADIO.md, 5), each signed; returns how many, 0 refused. frames[i] holds

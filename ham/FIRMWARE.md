@@ -16,7 +16,7 @@ Built as Hamilton is: **the core in plain C, tested on a computer**, sharing the
 `bootlog.c`, the boot log's record and line; the board's project on ESP-IDF around it; the page
 tested in Chromium against the core.
 
-## The core — `core/ham.[ch]`, 53 checks (`make test`)
+## The core — `core/ham.[ch]`, 62 checks (`make test`)
 
 Every frame heard: the set checked; a signed frame's tag and count — the next round above the unit's
 highest count, a few rounds on after a gap, a late Ham searching the rounds; a hidden beacon opened.
@@ -27,17 +27,21 @@ pad or flying — ready or flying, though it is silent; awake and not ready, whi
 5 s — **A in the beacon's mode once every unit heard has landed** (or a flying one —
 climbing or falling — silent a minute: lost on B, it is looked for on A, no listening interleaved,
 one receiver); a landed unit on the pad again by its answer to ARM or DISARM, its session's bits
-and its highest begun anew; a command to a unit flying or landed **held for its next frame**,
-within its `LISTEN_MS` (RADIO.md, *When a unit listens*; `listen.c`). **A table checked as a unit
-takes it, cut at line ends into signed pieces of 200 B**; a unit's table and boot log joined from
-their pieces. The state as JSON; a log line `t_ms,rssi,snr,hex` for every frame as it came.
+and its highest begun anew; **a unit forgotten** — not counted until it is heard again, its
+frames' count kept, so none is taken twice; a command to a unit flying or landed **held for its
+next frame**, within its `LISTEN_MS` (RADIO.md, *When a unit listens*; `listen.c`). **A table
+checked as a unit takes it, cut at line ends into signed pieces of 200 B**; a unit's table and
+boot log joined from their pieces. The state as JSON; a log line `t_ms,rssi,snr,hex` for every
+frame as it came.
 
-## The page — `page/index.html`, 40 checks; `page/setup.html`, 8 (`make page`)
+## The page — `page/index.html`, 42 checks; `page/setup.html`, 8 (`make page`)
 
 One file, nothing fetched from elsewhere but the map's tiles. **The lock** (a password chosen at the
 first start, at least 12 characters; then a challenge answered with SHA-256 in the page — a page
 over plain HTTP has no `crypto.subtle`). **Field**: each unit's card, ARM/DISARM/START, STOP and OFF
-held a second, the last answer, *table…*. **Flight**: the height and the speed large, the highest,
+held a second, the last answer, *table…*, *forget* held a second — a hold ended by a release
+anywhere, the cards not drawn anew under it. **Flight**: the height and the speed large, the
+highest,
 the graph, the events. **Find**: the arrow by the signal and a tone, or **the map — OpenStreetMap's
 tiles, or ČÚZK's WMS: the orthophoto, the base map (ZTM), ZABAGED's planimetry (25 of its 149
 layers: the ground, water, obstacles, the ways), and ZABAGED's contours (from zoom 16) and the
@@ -53,7 +57,8 @@ blocks. **Ham**: the Wi-Fi given, TIROS.SET for a unit's number, the log. Opened
 Record alone. **`setup.html`** — the Wi-Fi given over Bluetooth LE (Web Bluetooth wants a secure
 page: from the project's pages over HTTPS, or the file); an iPhone takes the cable.
 
-**Ham's API:** `GET /api/state`; `POST /api/cmd` (`target`, `cmd`, `arg`); `GET /api/table?unit=N`,
+**Ham's API:** `GET /api/state`; `POST /api/cmd` (`target`, `cmd`, `arg`); `POST /api/forget`
+(`unit`); `GET /api/table?unit=N`,
 `POST /api/table` (`target`, `text`); `GET /api/bootlog?unit=N` (text: `BOOT.LOG`'s lines, nothing
 until the log is whole); `POST /api/wifi` (`ssid`, `pass`); `GET /api/set?number=N`;
 `GET /api/log`; `GET /api/challenge` (`nonce`, `set_pw`), `POST /api/password` (`sha`),
