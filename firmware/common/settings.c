@@ -55,7 +55,7 @@ const struct setting_def setting_defs[SETTINGS_COUNT] = {
 	N("BEACON_FAST_MIN", 10, 0, 120, 0),
 	W("BEACON_MODE", 3, W_BEACONMODE),
 	N("BEACON_ACC_M", 10, 2, 100, 0),
-	N("TX_DBM", 14, 0, 22, 0),        /* 22 only on a fitting cell — the firmware caps it */
+	N("TX_DBM", 14, 0, 22, 0),        /* the SX1262's top; on the unit's 3.0 V rail a little under it */
 	N("LISTEN_MS", 100, 0, 1000, 0),
 	N("UNIT", 1, 1, 63, 0),
 	{ "SET", KIND_NUMBER, 0, 1, 65535, 1, 1, NULL },

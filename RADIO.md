@@ -192,8 +192,8 @@ world.
 | 5 POWER | i8 dBm | set the sending power — for finding; it holds until the next arming |
 | 6 | — | not used |
 | 7 PING | — | answer at once — for finding by signal |
-| 8 TABLE_GET | — | send the whole table of settings — channel B only |
-| 9 LOG_GET | u8 how many records, 0 all | send the boot log (`BOOTLOG.md`) — channel B |
+| 8 TABLE_GET | — | send the whole table of settings — channel B only; asked on A, answered 1, refused |
+| 9 LOG_GET | u8 how many records, 0 all | send the boot log (`BOOTLOG.md`) — channel B only, as the table |
 | 10 OFF | — | switch off: the ship mode, woken again only by the magnet or the cable |
 
 ## 4 The answer — a unit to the Ham that asked, 17 B
@@ -213,8 +213,8 @@ world.
 (`SETTINGS.md`), on the cable or on channel B on site; never on channel A, never in flight. **Over
 the radio three things must hold**: the set's number, channel B, and **Ham
 heard at least as strong as `TABLE_RSSI`** — some −40 dBm, some 10 m in free space at 5 mW, less
-in the field; weaker, the unit answers 5, too far; on channel A, in flight or landed, 1,
-refused. **On the cable always.** Reading a table
+in the field; weaker, the unit answers 5, too far; on channel A or in flight, 1, refused. **On
+the cable always.** Reading a table
 (TABLE_GET) asks the set's number alone. A safeguard against a mistake, not a lock against a
 stranger. A Ham
 sends it in pieces; the unit takes it only when every piece has come, the CRC-32 agrees and every

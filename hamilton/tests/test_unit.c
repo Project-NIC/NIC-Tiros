@@ -53,9 +53,13 @@ static int events_seen;
 /* a second unit, for why a file ends: nothing of it on the air */
 static int f2_begin, f2_end, f2_why, p_sensors = -1, p_gnss = -1;
 static void u2_parts(void *ctx, int sensors, int gnss) { (void)ctx; p_sensors = sensors; p_gnss = gnss; }
+static int sent2, last2_type, last2_result;       /* what it sent: how many, the last one's type, an answer's result */
 static int u2_send(void *ctx, const uint8_t *frame, size_t len, const struct radio_use *m)
 {
-	(void)ctx; (void)frame; (void)len; (void)m;
+	(void)ctx; (void)len; (void)m;
+	sent2++;
+	last2_type = frame[0];
+	if (frame[0] == FRAME_ANSWER) last2_result = frame[7];
 	return 0;
 }
 static void u2_file(void *ctx, enum recfile_act a, unsigned index, uint32_t hz)
@@ -359,6 +363,46 @@ int main(void)
 			unit_tick(&u3, &calm, t3);
 		}
 		CHECK(u3.h.state == ST_LANDED && t3 < 610000 && f2_why == 16);
+
+		/* landed, a table is taken — never in flight is all (RADIO.md, 5): its beacons on channel B
+		 * here, the table in the window after one */
+		struct radio_use um;
+		uint32_t until = t3 + 120000;
+		u3.s.v[settings_index("BEACON_CHANNEL")] = 1;
+		while (!(unit_listening(&u3, t3, &um) && um.freq_hz == CHANNEL_B_HZ) && t3 < until) unit_tick(&u3, &calm, t3 += 10);
+		k = ham_table_frames(&ham, 3, "LAND_G 5\n", 9, fr, lens, &crc);
+		for (size_t i = 0; i < k; i++) unit_rx(&u3, fr[i], lens[i], -30, t3);
+		CHECK(u3.h.state == ST_LANDED && settings_get(&u3.s, "LAND_G") == 5 && last2_result == RESULT_DONE);
+		/* in flight it is refused, close by and on channel B though it is */
+		n = ham_command(&ham, f, 3, CMD_ARM, 0, 0);
+		unit_rx(&u3, f, n, -60, t3);
+		unit_tick(&u3, &calm, t3 += 10);
+		n = ham_command(&ham, f, 3, CMD_START, 0, 0);
+		unit_rx(&u3, f, n, -60, t3);
+		until = t3 + 10000;
+		do unit_tick(&u3, &calm, t3 += 10); while (!unit_listening(&u3, t3, &um) && t3 < until);
+		k = ham_table_frames(&ham, 3, "LAND_G 7\n", 9, fr, lens, &crc);
+		for (size_t i = 0; i < k; i++) unit_rx(&u3, fr[i], lens[i], -30, t3);
+		CHECK(u3.h.state == ST_CLIMB && um.freq_hz == CHANNEL_B_HZ && settings_get(&u3.s, "LAND_G") == 5 &&
+		      last2_type == FRAME_ANSWER && last2_result == RESULT_REFUSED);
+
+		/* TABLE_GET and LOG_GET: their pieces on channel B only — asked on A, refused in one answer */
+		unit_init(&u3, 4711, KEY, 3, ccm_openssl, &io3, 0, 0);
+		u3.s.v[settings_index("LINK_CHANNEL")] = 0;
+		sent2 = 0;
+		n = ham_command(&ham, f, 3, CMD_TABLE_GET, 0, 0);
+		unit_rx(&u3, f, n, -60, 0);
+		CHECK(sent2 == 1 && last2_type == FRAME_ANSWER && last2_result == RESULT_REFUSED);
+		n = ham_command(&ham, f, 3, CMD_LOG_GET, 1, 0);
+		unit_rx(&u3, f, n, -60, 0);
+		CHECK(sent2 == 2 && last2_type == FRAME_ANSWER && last2_result == RESULT_REFUSED);
+		u3.s.v[settings_index("LINK_CHANNEL")] = 1;
+		n = ham_command(&ham, f, 3, CMD_TABLE_GET, 0, 0);
+		unit_rx(&u3, f, n, -60, 0);
+		CHECK(sent2 > 2 && last2_type == FRAME_TABLE);
+		n = ham_command(&ham, f, 3, CMD_LOG_GET, 1, 0);
+		unit_rx(&u3, f, n, -60, 0);
+		CHECK(last2_type == FRAME_LOG);
 	}
 	/* OFF, on the ground */
 	n = ham_command(&ham, f, 1, CMD_OFF, 0, 0);

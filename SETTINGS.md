@@ -86,7 +86,7 @@ starts by START and ends by STOP or the time.
 | `BEACON_FAST_MIN` | 10 | 0–120 min | … every 5 s for this long first |
 | `BEACON_MODE` | SF12/125 | SF9–SF12 | its LoRa mode |
 | `BEACON_ACC_M` | 10 | 2–100 m | a fix this good replaces the one the beacon sends; a worse one does not |
-| `TX_DBM` | 14 | 0–14 dBm (22 on a fitting cell) | the power; on channel B 5 dBm at most, its 5 mW (`RADIO.md`, *The two channels*) — Ham may lower it while finding, until the next arming |
+| `TX_DBM` | 14 | 0–22 dBm | the power; its top is the SX1262's 22 dBm at 3.3 V, on the unit's 3.0 V rail a little under it — 2 dB less at 2.7 V (Semtech SX1261/2 rev 1.2, Table 3-9); on channel B 5 dBm at most, its 5 mW (`RADIO.md`, *The two channels*) — Ham may lower it while finding, until the next arming |
 | `LISTEN_MS` | 100 | 0–1000 ms | listening after each packet sent |
 | `UNIT` | 1 | 1–63 | the unit's number in its set (Hams are 64–67) |
 | `SET` | — | 1–65 535 | the set's number, given with its key on the cable (`TIROS.SET`, `RADIO.md`) |

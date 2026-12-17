@@ -144,7 +144,7 @@ textarea { font-family:ui-monospace, monospace; font-size:13px; min-height:180px
 <script>
 "use strict";
 const $ = id => document.getElementById(id), css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const PH = ["on", "ready", "climb", "descent", "landed"], CMD = { 1:"ARM", 2:"DISARM", 3:"START", 4:"STOP", 5:"POWER", 7:"PING", 10:"OFF", 128:"table" };
+const PH = ["on", "ready", "climb", "descent", "landed"], CMD = { 1:"ARM", 2:"DISARM", 3:"START", 4:"STOP", 5:"POWER", 7:"PING", 8:"TABLE_GET", 9:"LOG_GET", 10:"OFF", 128:"table" };
 const RES = ["done", "refused", "unknown", "out of range", "pieces missing", "too far"];
 const EV = { 1:"armed", 2:"launched", 4:"apogee", 8:"landed" };       /* the live view's event bits, as the record's */
 const online = location.protocol.startsWith("http");

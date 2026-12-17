@@ -156,7 +156,7 @@ void unit_rx(struct unit *u, uint8_t *frame, size_t len, int16_t rssi_dbm, uint3
 			struct settings next = u->s;
 			uint8_t r;
 			/* never in flight, never on channel A; from a Ham close by alone (RADIO.md, 5) */
-			if (u->h.state >= ST_CLIMB || m.freq_hz != CHANNEL_B_HZ) {
+			if (u->h.state == ST_CLIMB || u->h.state == ST_DESCENT || m.freq_hz != CHANNEL_B_HZ) {
 				r = RESULT_REFUSED;
 			} else if (rssi_dbm < (int)S("TABLE_RSSI")) {
 				r = RESULT_TOO_FAR;
@@ -198,14 +198,24 @@ void unit_rx(struct unit *u, uint8_t *frame, size_t len, int16_t rssi_dbm, uint3
 		break;
 	case CMD_TABLE_GET: {
 		static char text[PIECES_MAX * PIECE_TEXT];
-		size_t n = settings_render(&u->s, text, sizeof(text));
+		size_t n;
+		if (m.freq_hz != CHANNEL_B_HZ) {        /* the pieces go out on channel B only (RADIO.md, 3) */
+			answer(u, command, RESULT_REFUSED, t_ms);
+			break;
+		}
+		n = settings_render(&u->s, text, sizeof(text));
 		send_pieces(u, FRAME_TABLE, (const uint8_t *)text, n, TABLE_PIECE_TEXT_MAX, t_ms);
 		break;
 	}
 	case CMD_LOG_GET: {
 		static uint8_t recs[64 * LOG_RECORD_LEN];
 		unsigned want = len > 11 && frame[7] ? frame[7] : 64;
-		unsigned n = u->io.boot_log ? u->io.boot_log(u->io.ctx, recs, want > 64 ? 64 : want) : 0;
+		unsigned n;
+		if (m.freq_hz != CHANNEL_B_HZ) {        /* as the table: channel B only */
+			answer(u, command, RESULT_REFUSED, t_ms);
+			break;
+		}
+		n = u->io.boot_log ? u->io.boot_log(u->io.ctx, recs, want > 64 ? 64 : want) : 0;
 		send_pieces(u, FRAME_LOG, recs, (size_t)n * LOG_RECORD_LEN, LOG_PIECE_RECORDS_MAX * LOG_RECORD_LEN, t_ms);
 		break;
 	}
