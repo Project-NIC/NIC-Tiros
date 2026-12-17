@@ -31,7 +31,7 @@ I2C go behind it on the unit and a made-up chip behind it in the tests.
 **Found on the way:** the record's `MAG` scale was 25 nT a step; the MMC5983MA's 16 bits are
 1/4096 G, 24.414 nT — 2.4 % off. Corrected in NIC-Tiros (`RECORD.md`, `record.c`).
 
-## The unit's logic — `unit/unit.[ch]`, 50 checks (`make test`)
+## The unit's logic — `unit/unit.[ch]`, 59 checks (`make test`)
 
 Above Hamilton's machine, as RADIO.md sets it out: **the live view** (`LIVE_HZ` in flight,
 `LIVE_READY_HZ` on the pad, the fix in every n-th frame or every n ms, **one frame more at the
@@ -49,7 +49,8 @@ a spoilt one dropped, the boot log, ARM and its replay dropped, a rocket's fligh
 next beacon and taken**, the files at 1000 and 100 Hz, `TIROS.SET`; **the power** the table's
 `TX_DBM`, 5 dBm at most on channel B, Ham's POWER forgotten at the next arming; a table from too
 far answered 5, one on channel A not taken; an idle unit held on by a PING; `ARM_BY auto` held
-off by a DISARM; a new session's bits begun anew. Found on the way: without
+off by a DISARM; a new session's bits begun anew; a landed unit armed again, Ham back on channel B
+and its next flight heard. Found on the way: without
 the landing's live frame Ham turned to the beacon only after 30 s of silence — the frame added
 (RADIO.md). Ham's `ham_init` renamed `ham_start` (Hamilton's machine has its own).
 

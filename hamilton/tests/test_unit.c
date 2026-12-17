@@ -214,6 +214,27 @@ int main(void)
 		unit_tick(&unit, &calm, ++now);
 		CHECK(unit.h.state == ST_READY && unit.events == 0x01);
 		CHECK(unit_power(&unit, CHANNEL_A_HZ) == 10);
+		/* Ham has it on the pad again by its answer and turns back to channel B: the next flight heard */
+		CHECK(ham.unit[1].phase == PHASE_READY && ham.unit[1].events == 0x01 && ham.unit[1].alt_max_m == 0);
+		CHECK(ham_listen(&ham, now) == HAM_LISTEN_LIVE);
+		now += 10000;                                                          /* silent on the pad, and still B */
+		CHECK(ham_listen(&ham, now) == HAM_LISTEN_LIVE);
+		n = ham_command(&ham, f, 1, CMD_START, 0, 0);
+		CHECK(ham_send(f, n, &LIVE_B) == 0);
+		for (uint32_t end = now + 1000; now < end; ) unit_tick(&unit, &calm, ++now);
+		CHECK(unit.h.state == ST_CLIMB && ham.unit[1].phase == PHASE_CLIMB && ham.unit[1].events == 0x03);
+		/* STOP in the window after a live frame; landed, Ham on A for its beacon */
+		until = now + 120000;
+		while (!unit_listening(&unit, now, &um) && now < until) unit_tick(&unit, &calm, ++now);
+		n = ham_command(&ham, f, 1, CMD_STOP, 0, 0);
+		CHECK(ham_send(f, n, &LIVE_B) == 0);
+		while (!(unit_listening(&unit, now, &um) && um.freq_hz == CHANNEL_A_HZ) && now < until) unit_tick(&unit, &calm, ++now);
+		CHECK(unit.h.state == ST_LANDED && ham.unit[1].phase == PHASE_LANDED && ham_listen(&ham, now) == HAM_LISTEN_BEACON);
+		/* DISARM, landed: on, and Ham on channel B for it */
+		n = ham_command(&ham, f, 1, CMD_DISARM, 0, 0);
+		CHECK(ham_send(f, n, &BEACON_A) == 0);
+		unit_tick(&unit, &calm, ++now);
+		CHECK(unit.h.state == ST_ON && ham.unit[1].phase == PHASE_ON && ham_listen(&ham, now) == HAM_LISTEN_LIVE);
 	}
 
 	/* TIROS.SET */

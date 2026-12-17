@@ -16,7 +16,7 @@ Built as Hamilton is: **the core in plain C, tested on a computer**, sharing the
 `bootlog.c`, the boot log's record and line; the board's project on ESP-IDF around it; the page
 tested in Chromium against the core.
 
-## The core — `core/ham.[ch]`, 45 checks (`make test`)
+## The core — `core/ham.[ch]`, 49 checks (`make test`)
 
 Every frame heard: the set checked; a signed frame's tag and count — the next round above the unit's
 highest count, a few rounds on after a gap, a late Ham searching the rounds; a hidden beacon opened.
@@ -25,10 +25,11 @@ against every frame the unit sent**; **the height above the start from the press
 speed, the highest**. **The channel to listen on**: B in the live view's mode while a unit is on the
 pad or flying, **A in the beacon's mode once every unit heard has landed** (or a flying one —
 climbing or falling — silent a minute: lost on B, it is looked for on A, no listening interleaved,
-one receiver); a command to a unit flying or landed **held for its next frame**, within its
-`LISTEN_MS` (RADIO.md, *When a unit listens*; `listen.c`). **A table checked as a unit takes it, cut
-at line ends into signed pieces of 200 B**; a unit's table and boot log joined from their pieces.
-The state as JSON; a log line `t_ms,rssi,snr,hex` for every frame as it came.
+one receiver); a landed unit on the pad again by its answer to ARM or DISARM, its session's bits
+and its highest begun anew; a command to a unit flying or landed **held for its next frame**,
+within its `LISTEN_MS` (RADIO.md, *When a unit listens*; `listen.c`). **A table checked as a unit
+takes it, cut at line ends into signed pieces of 200 B**; a unit's table and boot log joined from
+their pieces. The state as JSON; a log line `t_ms,rssi,snr,hex` for every frame as it came.
 
 ## The page — `page/index.html`, 40 checks; `page/setup.html`, 8 (`make page`)
 

@@ -109,7 +109,7 @@ int main(void)
 	/* the unit's answer to the master */
 	{
 		struct head h = { FRAME_ANSWER, 4711, 1, ADDR_HAM_MASTER, (uint8_t)++unit_count };
-		struct answer a = { CMD_ARM, RESULT_DONE, -66, 0x9A41C2E0u };
+		struct answer a = { CMD_PING, RESULT_DONE, -66, 0x9A41C2E0u };
 		unit_count = ham.unit[1].count_signed + 1;
 		h.count = (uint8_t)unit_count;
 		n = frame_answer_put(f, &h, &a);
@@ -211,9 +211,25 @@ int main(void)
 	/* the page's state */
 	n = ham_json(&ham, js, sizeof js, 22000);
 	printf("  %s\n", js);
-	CHECK(n > 0 && strstr(js, "\"id\":1,") && strstr(js, "\"lost\":1003") && strstr(js, "\"answer\":{\"cmd\":1,\"result\":0"));
+	CHECK(n > 0 && strstr(js, "\"id\":1,") && strstr(js, "\"lost\":1003") && strstr(js, "\"answer\":{\"cmd\":7,\"result\":0"));
 	CHECK(strstr(js, "\"fix\":{\"lat\":49.1951234,\"lon\":16.6078901") != 0);
 	CHECK(ham_json(&ham, js, 40, 22000) == 0);                               /* too small: nothing half */
+
+	/* a landed unit armed again: by its answer it is on the pad, its session begun anew, and Ham turns
+	 * back to channel B for it */
+	{
+		struct answer a = { CMD_ARM, RESULT_DONE, -66, 0x9A41C2E0u };
+		unit_count = top(1);
+		n = beacon(f, 1, PHASE_LANDED, 1);
+		CHECK(ham_rx(&ham, f, n, -70, 7, 30000) == HAM_RX_BEACON && ham_listen(&ham, 40000) == HAM_LISTEN_BEACON);
+		struct head h = { FRAME_ANSWER, 4711, 1, ADDR_HAM_MASTER, (uint8_t)++unit_count };
+		n = frame_answer_put(f, &h, &a);
+		seal_frame(ccm_openssl, KEY, f, n, unit_count, 0);
+		CHECK(ham_rx(&ham, f, n, -66, 6, 41000) == HAM_RX_ANSWER);
+		CHECK(ham.unit[1].phase == PHASE_READY && ham.unit[1].events == 1 && ham.unit[1].alt_max_m == 0);
+		CHECK(ham_listen(&ham, 41000) == HAM_LISTEN_LIVE && ham_listen(&ham, 60000) == HAM_LISTEN_LIVE &&
+		      !ham_held(&ham, 1, 60000));
+	}
 
 	printf("%d passed, %d failed\n", passed, failed);
 	return failed != 0;

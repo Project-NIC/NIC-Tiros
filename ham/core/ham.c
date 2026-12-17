@@ -186,6 +186,18 @@ enum ham_rx ham_rx(struct ham *h, uint8_t *in, size_t len, int16_t rssi_dbm, int
 			}
 			u->have_answer = 1;
 			u->answer_ms = t_ms;
+			/* an ARM or a DISARM done is the unit's phase from that answer: a landed unit's beacons
+			 * are over, it listens on the link's channel again, and Ham turns back to it there. An
+			 * arming begins a session: its bits and its highest anew, as the unit begins them */
+			if (u->answer.result == RESULT_DONE && u->answer.command == CMD_ARM) {
+				u->phase = PHASE_READY;
+				u->events = 1u << 0;
+				u->alt_max_m = 0;
+				u->vs_ms = 0;
+			} else if (u->answer.result == RESULT_DONE && u->answer.command == CMD_DISARM) {
+				u->phase = PHASE_ON;
+				u->events = 0;
+			}
 		}
 	}
 	h->last_sender = hd.sender;
