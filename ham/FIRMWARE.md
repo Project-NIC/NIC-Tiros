@@ -16,14 +16,15 @@ Built as Hamilton is: **the core in plain C, tested on a computer**, sharing the
 `bootlog.c`, the boot log's record and line; the board's project on ESP-IDF around it; the page
 tested in Chromium against the core.
 
-## The core — `core/ham.[ch]`, 49 checks (`make test`)
+## The core — `core/ham.[ch]`, 53 checks (`make test`)
 
 Every frame heard: the set checked; a signed frame's tag and count — the next round above the unit's
 highest count, a few rounds on after a gap, a late Ham searching the rounds; a hidden beacon opened.
 Per unit: the beacon, the live view, the fix, the answer, the frames and **those lost, counted
 against every frame the unit sent**; **the height above the start from the pressure, the vertical
 speed, the highest**. **The channel to listen on**: B in the live view's mode while a unit is on the
-pad or flying, **A in the beacon's mode once every unit heard has landed** (or a flying one —
+pad or flying — ready or flying, though it is silent; awake and not ready, while heard in the last
+5 s — **A in the beacon's mode once every unit heard has landed** (or a flying one —
 climbing or falling — silent a minute: lost on B, it is looked for on A, no listening interleaved,
 one receiver); a landed unit on the pad again by its answer to ARM or DISARM, its session's bits
 and its highest begun anew; a command to a unit flying or landed **held for its next frame**,

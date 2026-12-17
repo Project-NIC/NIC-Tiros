@@ -51,7 +51,7 @@ struct ham_unit {
  * unit is on the pad or flying; channel A in the beacon's mode once every unit heard has landed. */
 enum ham_listen { HAM_LISTEN_LIVE, HAM_LISTEN_BEACON };
 #define HAM_LOST_MS 60000u          /* a flying unit silent this long: Ham turns to its beacon on A */
-#define HAM_FLYING_RECENT_MS 5000u  /* a unit on the pad or flying heard this recently keeps Ham on B */
+#define HAM_FLYING_RECENT_MS 5000u  /* a unit awake and not ready, heard this recently, keeps Ham on B */
 
 /* The pieces of a table or a boot log, one unit's at a time — the one Ham asked. */
 struct ham_pieces {

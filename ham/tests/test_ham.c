@@ -229,6 +229,17 @@ int main(void)
 		CHECK(ham.unit[1].phase == PHASE_READY && ham.unit[1].events == 1 && ham.unit[1].alt_max_m == 0);
 		CHECK(ham_listen(&ham, 41000) == HAM_LISTEN_LIVE && ham_listen(&ham, 60000) == HAM_LISTEN_LIVE &&
 		      !ham_held(&ham, 1, 60000));
+		/* another unit lands: the one ready and silent on its pad still holds Ham on channel B, an
+		 * hour on as well — it sends nothing until its launch */
+		unit_count = 0;
+		n = beacon(f, 5, PHASE_LANDED, 1);
+		CHECK(ham_rx(&ham, f, n, -70, 7, 61000) == HAM_RX_BEACON && ham.unit[5].phase == PHASE_LANDED);
+		CHECK(ham_listen(&ham, 70000) == HAM_LISTEN_LIVE && ham_listen(&ham, 3700000) == HAM_LISTEN_LIVE);
+		/* it flies: silent ten seconds, still B; silent a minute, lost, and looked for on A */
+		unit_count = top(1);
+		n = live(f, 1, 50, PHASE_CLIMB, 0);
+		CHECK(ham_rx(&ham, f, n, -70, 7, 3700000) == HAM_RX_LIVE && ham.unit[1].phase == PHASE_CLIMB);
+		CHECK(ham_listen(&ham, 3710000) == HAM_LISTEN_LIVE && ham_listen(&ham, 3761000) == HAM_LISTEN_BEACON);
 	}
 
 	printf("%d passed, %d failed\n", passed, failed);

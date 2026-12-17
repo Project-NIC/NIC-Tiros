@@ -231,8 +231,10 @@ enum ham_listen ham_listen(const struct ham *h, uint32_t t_ms)
 		}
 		if (landed(u, t_ms)) {
 			any_landed = 1;
-		} else if (t_ms - u->heard_ms < HAM_FLYING_RECENT_MS) {
-			return HAM_LISTEN_LIVE;     /* a unit on the pad or flying comes first */
+		} else if (u->phase >= PHASE_READY || t_ms - u->heard_ms < HAM_FLYING_RECENT_MS) {
+			/* a unit ready or flying comes first, heard or silent — ready, it sends nothing until
+			 * its launch; one awake and not ready, while it is heard */
+			return HAM_LISTEN_LIVE;
 		}
 	}
 	return any_landed ? HAM_LISTEN_BEACON : HAM_LISTEN_LIVE;
