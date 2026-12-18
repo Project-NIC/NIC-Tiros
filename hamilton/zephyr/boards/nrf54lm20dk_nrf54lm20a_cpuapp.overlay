@@ -78,13 +78,18 @@
 	pinctrl-1 = <&spi00_tiros_sleep>;
 	pinctrl-names = "default", "sleep";
 	cs-gpios = <&gpio2 5 GPIO_ACTIVE_LOW>;
+	/* set up when its part's rail is on, not at the boot: no line held high into an unpowered
+	 * part (PARTS.md, The power tree) */
+	zephyr,deferred-init;
 	sdhc0: sdhc@0 {
 		compatible = "zephyr,sdhc-spi-slot";
 		reg = <0>;
 		spi-max-frequency = <32000000>;
+		zephyr,deferred-init;
 		mmc {
 			compatible = "zephyr,sdmmc-disk";
 			disk-name = "SD";
+			zephyr,deferred-init;
 			status = "okay";
 		};
 	};
@@ -104,6 +109,9 @@
 	pinctrl-1 = <&spi20_tiros_sleep>;
 	pinctrl-names = "default", "sleep";
 	cs-gpios = <&gpio1 0 GPIO_ACTIVE_LOW>;
+	/* set up when its part's rail is on, not at the boot: no line held high into an unpowered
+	 * part (PARTS.md, The power tree) */
+	zephyr,deferred-init;
 	imu: imu@0 { compatible = "vnd,spi-device"; reg = <0>; spi-max-frequency = <10000000>; };
 };
 
@@ -143,6 +151,9 @@
 	pinctrl-1 = <&uart24_tiros_sleep>;
 	pinctrl-names = "default", "sleep";
 	current-speed = <38400>;
+	/* set up when its part's rail is on, not at the boot: no line held high into an unpowered
+	 * part (PARTS.md, The power tree) */
+	zephyr,deferred-init;
 };
 
 /* the power on I2C30: the nPM1300 */

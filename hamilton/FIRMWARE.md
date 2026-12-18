@@ -72,7 +72,9 @@ on again: the switch, 5 ms for its rise, the pins back, 40 ms for the parts' own
 begun anew by its reset, the motion sensor's time line from that moment. The keeper switches the
 GNSS's rail, the UART put to its sleep state first — its pins and the pulse's let go — and starts
 the receiver again as at a start, a failed one tried again in 10 s; the receiver's RESET_N is not
-wired, its rail starts it anew. In the disk's run both rails are off and their pins let go. **The
+wired, its rail starts it anew. In the disk's run both rails are off and their pins let go. At the
+boot SPI00, SPI20 and UART24 are not set up until their part's rail is on (`zephyr,deferred-init`,
+`device_init` at the first rise), the sensors' rail switched at a start as at a waking. **The
 memory's regulator** is on at a start, from ARM to the landing and while a file is open; 5 s after
 the last of them the keeper lets the file system and the card go — by force, the SDK's disk layer
 counting its starts — then the bus's pins and the chip select, and switches it off, 10 ms left for

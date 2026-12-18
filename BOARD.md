@@ -86,7 +86,10 @@ through R17 to U2's LED0 (Lite-On's sheet, the polarity drawing). U2's drivers s
 cell, its forward voltage taken as some 1.8 V, its brightness settled by eye on the kit.
 
 **J2, the cell**, a JST SH of 1.0 mm, three pins, SM03B-SRSS-TB: BAT, NTC and GND, in the order of
-the cell's lead ([`PARTS.md`](PARTS.md), *The power tree*).
+the cell's lead ([`PARTS.md`](PARTS.md), *The power tree*). The cell comes made up with its
+protection board, its lead and **a 10 kΩ NTC of B 3 380 K**, the one the charger is set for (nPM1300
+PS v1.1, table 12): with no thermistor the NTC pin would have to be tied to GND and the function
+disabled (6.2.5); left open it reads as a cell colder than TCOLD, under which nothing is charged.
 
 **TC1, the SWD pads**, Tag-Connect's TC2030-NL footprint for its TC2030-CTX-NL cable, no part: 1
 +3V0, 2 SWDIO (U1 32), 3 nRESET (U1 33), 4 SWDCLK (U1 31), 5 GND, 6 unconnected (Tag-Connect's
@@ -324,7 +327,7 @@ under table 17), acquiring 8.5–14.5 mA at VCC and some 2.4 mA at V_IO, typical
 
 | ref | part | case | LCSC | Baker | Able |
 |---|---|---|---|---|---|
-| U1 | Nordic nRF54LM20A-QGAA-R7 | QFN52 | C52078754 | ✔ | ✔ |
+| U1 | Nordic nRF54LM20A-QGAA-R7 | QFN52 | C52078760 | ✔ | ✔ |
 | U2 | Nordic nPM1300-QEAA-R7 | QFN32 | C7501206 | ✔ | ✔ |
 | U3 | CS CSNP1GCR01-BOW | LGA-8 | C2691593 | ✔ | — |
 | U4 | Seeed Wio-SX1262, IPEX | stamp | Seeed's own | ✔ | ✔ |
@@ -339,13 +342,13 @@ under table 17), acquiring 8.5–14.5 mA at VCC and some 2.4 mA at V_IO, typical
 | D1 | SMF12A, one-way | SOD-123FL | C19077506 | ✔ | ✔ |
 | D2 | Hongjiacheng H5VUT2U | SOT-23 | C20615824 | ✔ | ✔ |
 | D3 | Lite-On LTST-C195KGJRKT | 1.6 × 1.5 mm | C125104 | ✔ | ✔ |
-| X1 | 32 MHz, CL 8 pF, ±40 ppm | 2016 | in EasyEDA | ✔ | ✔ |
-| X2 | 32.768 kHz, CL 9 pF, ±20 ppm | 2012 | in EasyEDA | ✔ | ✔ |
-| L1 | 4.7 µH, 120 mA or more | 0805–1008 | in EasyEDA | ✔ | ✔ |
-| L2 | 1.0 nH | 0402 | in EasyEDA | ✔ | ✔ |
+| X1 | 32 MHz, CL 8 pF, ±40 ppm in all; drive 100 µW at most, its ESR and C0 within the datasheet's figure 17 (Nordic's own 2016 crystal: 35 Ω, 0.74 pF; 11.10.1) | 2016 | to choose, its sheet read | ✔ | ✔ |
+| X2 | 32.768 kHz, CL 9 pF, ±20 ppm; ESR 100 kΩ, C0 2 pF and drive 0.5 µW at most (11.10.2) | 2012 | to choose, its sheet read | ✔ | ✔ |
+| L1 | 4.7 µH ±20 %, 120 mA or more, 0.65 Ω at most (the reference's L1, table 88); Murata LQM21PN4R7MGRD, 288 mΩ and 800 mA by JLCPCB's data, its sheet to read | 0805 | C86090 | ✔ | ✔ |
+| L2 | 1.0 nH ±0.2 nH, 750 mA (the reference's L5, table 88); Murata LQG15HS1N0B02D, 1 A by JLCPCB's data, its sheet to read | 0402 | C162538 | ✔ | ✔ |
 | FB1, FB2 | Murata BLM18PG121SN1D, 120 Ω | 0603 | C14709 | ✔ | ✔ |
 | J1 | M8 D-coded four-pole socket, wired to four pads | — | by hand | ✔ | ✔ |
-| J2 | JST SM03B-SRSS-TB | SH 3 | in EasyEDA | ✔ | ✔ |
+| J2 | JST SM03B-SRSS-TB | SH 3 | C160403 | ✔ | ✔ |
 | J3 | microSD socket, push-push | — | to choose | — | ✔ |
 | J4 | Hirose U.FL-R-SMT-1(80) | U.FL | C88374 | ✔ | ✔ |
 | TC1 | Tag-Connect TC2030-NL | pads | — | ✔ | ✔ |
@@ -364,7 +367,7 @@ under table 17), acquiring 8.5–14.5 mA at VCC and some 2.4 mA at V_IO, typical
 | C1, C3, C13, C14, C16, C20, C40, C46 | 1 µF 50 V | 0805 | C28323 | ✔ | ✔ |
 | C17 | 1 µF 50 V | 0805 | C28323 | — | ✔ |
 | C2, C6, C8, C9, C12, C15, C18, C22, C25, C31–C33, C39, C41, C43–C45 | 100 nF 50 V | 0402 | C307331 | ✔ | ✔ |
-| C36 | 1.0 pF C0G | 0402 | in EasyEDA | ✔ | ✔ |
+| C36 | 1.0 pF C0G 50 V, ±0.25 pF (the reference's C8, table 88) | 0402 | C1550 | ✔ | ✔ |
 
 The codes are LCSC's own pages; whether JLCPCB holds each as a basic or an extended part is seen in
 EasyEDA when the parts are placed.

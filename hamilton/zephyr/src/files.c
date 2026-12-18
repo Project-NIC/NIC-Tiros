@@ -10,6 +10,8 @@
 #include <strings.h>
 #include <ff.h>
 #include <zephyr/fs/fs.h>
+#include <zephyr/device.h>
+#include <zephyr/devicetree.h>
 #include <zephyr/storage/disk_access.h>
 #include <zephyr/sys/util.h>
 #include "glue.h"
@@ -25,6 +27,12 @@ static int open_now;
 
 int files_card(void)
 {
+	/* SPI00, the slot and the disk set up at the first start, in this order, their init
+	 * deferred in the devicetree so that the chip select is not held high into the memory
+	 * before its regulator is on (PARTS.md, The power tree); -EALREADY after */
+	(void)device_init(DEVICE_DT_GET(DT_NODELABEL(spi00)));
+	(void)device_init(DEVICE_DT_GET(DT_NODELABEL(sdhc0)));
+	(void)device_init(DEVICE_DT_GET(DT_CHILD(DT_NODELABEL(sdhc0), mmc)));
 	return disk_access_ioctl("SD", DISK_IOCTL_CTRL_INIT, NULL);
 }
 

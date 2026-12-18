@@ -5,6 +5,7 @@
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/drivers/uart.h>
 #include <zephyr/kernel.h>
+#include <zephyr/device.h>
 #include <zephyr/pm/device.h>
 #include <zephyr/sys/ring_buffer.h>
 #include "glue.h"
@@ -95,6 +96,7 @@ int gnss_start(gnss_pvt_fn on_pvt, uint16_t rate_ms)
 	uint8_t setup[80];
 	size_t n = ubx_setup(setup, sizeof(setup), rate_ms);
 
+	(void)device_init(uart);              /* UART24 deferred: set up once the rail is on */
 	if (!device_is_ready(uart)) {
 		return -ENODEV;
 	}
@@ -126,6 +128,10 @@ int gnss_start(gnss_pvt_fn on_pvt, uint16_t rate_ms)
  * receiver is started anew by its rail (PINS.md). */
 void gnss_stop(void)
 {
+	if (!device_is_ready(uart)) {         /* never set up: its pins as from the reset */
+		gpio_pin_configure_dt(&pps, GPIO_DISCONNECTED);
+		return;
+	}
 	uart_irq_rx_disable(uart);
 	gpio_pin_interrupt_configure_dt(&pps, GPIO_INT_DISABLE);
 	(void)pm_device_action_run(uart, PM_DEVICE_ACTION_SUSPEND);

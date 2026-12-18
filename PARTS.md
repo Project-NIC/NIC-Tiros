@@ -56,7 +56,7 @@ the ship mode, the gauge and the light, and switches two rails by its **two load
 | regulator C, 3.0 V, from VSYS | **the GNSS** alone (~15 mA acquiring, its Table 16): up to 100 mA as it starts and no more than 0.2 Ω before it, more than a load switch is given for (`WHY.md`) | by its enable, on load switch 1's output: off in on and, landed, between its tries (`GNSS_TRY_S`, `GNSS_EVERY_MIN`) — each try a cold start of 28 s; or the GNSS kept in software standby (120 nA at VCC) for a hot one of 1 s: to be tried |
 | load switch 1, from regulator A | regulator C's enable alone, no current | as regulator C |
 | load switch 2, from regulator A | the motion, field, pressure and air sensors, with the pull-ups of their two I2C buses | off in on, and landed unless the record goes on (`REC_LANDED`) |
-| the cell | on a JST SH, three pins — plus, NTC, minus | the charge's end set for LiFePO4 |
+| the cell | on a JST SH, three pins — plus, NTC, minus; made up with its protection board and a 10 kΩ NTC of B 3 380 K | the charge's end set for LiFePO4, the thermistor as the charger is set (`BOARD.md`, *J2*) |
 
 At +22 dBm the LoRa module's 125 mA, the air sensor's heater, 55 mA at most, and the rest stay
 within regulator A's 300 mA; the memory's 100 mA is regulator B's alone, the GNSS's regulator C's.
@@ -78,7 +78,9 @@ regulators lose 2 V: the card's 100 mA is 0.2 W in regulator B, some 33 °C over
 line stands above the supply of the part it goes to while both are on. With a rail off, the
 processor's lines to its parts are held low or let go, never high, and the pull-ups hang on the
 part's own switched rail — the two I2C buses' on load switch 2's output, the memory's on
-regulator B's.
+regulator B's. At the boot too: SPI00, SPI20 and UART24 are set up only once their part's rail is
+on (`zephyr,deferred-init`), since their drivers hold a chip select or TX high from their start
+and u-blox allows no pin above V_IO + 0.3 V (MIA-M10Q R08, 4.1).
 
 **The memory's regulator off:** the file system and the card are let go first, then the bus's
 pins and the chip select, then the regulator; 10 ms are left for its rail to fall, and on again
@@ -148,7 +150,7 @@ ones in parallel, a capacitor chosen by what it keeps at its working voltage.
 
 | part | maker's number | from | LCSC |
 |---|---|---|---|
-| processor | **nRF54LM20A-QGAA-R7** (QFN52, reel; -R the smaller reel) | its datasheet v1.0 | **C52078754** — listed at LCSC; DigiKey NRF54LM20A-QGAA-R7 |
+| processor | **nRF54LM20A-QGAA-R7** (QFN52, reel; -R the smaller reel) | its datasheet v1.0 | **C52078760** — listed at LCSC (C52078754 is the CSP98's PAAA-R); DigiKey NRF54LM20A-QGAA-R7 |
 | power | **nPM1300-QEAA-R7** (QFN32) | its PS v1.1 | **C7501206** |
 | motion | **LSM6DSV320X** | ST DS14623 | **C26633007** |
 | magnetometer | **MMC5983MA** | Memsic rev A | **C404329** (not the MMC5983MA-B, C17241892) |
@@ -222,10 +224,13 @@ antenna socket and a cell's charger.
 ## Open
 
 1. **Baker's 10440:** sellers give some 200 mAh (Keeppower, Orange; a Russian spec 280 mAh at 0.2 C
-   — promelec.ru), none a temperature range; a maker's own sheet to be had.
+   — promelec.ru), none a temperature range; a maker's own sheet to be had, and the cell made up
+   with its protection, its NTC and its lead, as Able's LFP103042 is to be ordered too.
 2. The 868 MHz antennas: chosen (above); ETEILY's own sheet still to be had — its figures are the
    seller's.
-3. The small parts — the microSD socket, the SMA bulkheads, the U.FL sockets — by JLCPCB's codes.
+3. The small parts — the microSD socket and the SMA bulkheads — by JLCPCB's codes; the two crystals
+   chosen by their sheets against the processor's limits, and the coils' sheets read
+   ([`BOARD.md`](BOARD.md), *The bill of materials*).
    The datasheet's reference circuit is for the CSP98; Nordic's reference-layout pages list a
    QFN package, version 1.0, to be read for its pins; the unused antenna pin is left open
    ([`BOARD.md`](BOARD.md), *U1*).

@@ -34,8 +34,10 @@ in [`PRINCIPLE.md`](PRINCIPLE.md).
 
 - the board, to be drawn, and the points left open in its page, each settled before a board is
   built ([`BOARD.md`](BOARD.md#open)): the processor's layout against Nordic's QFN52 reference,
-- the parts still open in [`PARTS.md`](PARTS.md#open): Baker's 10440 and its maker's sheet, the
-  868 MHz antenna maker's own sheet and the small parts by their codes,
+- the parts still open in [`PARTS.md`](PARTS.md#open): Baker's 10440 and its maker's sheet, both
+  cells made up with their NTC and lead, the 868 MHz antenna maker's own sheet, the microSD socket
+  and the SMA bulkheads by their codes, the two crystals chosen by their sheets and the coils'
+  sheets read ([`BOARD.md`](BOARD.md)),
 - the cell's model for the fuel gauge, made from the cell itself; until then an empty cell is told
   by its voltage,
 - what the pages mark **open**, and a part whose sheet is not yet read, **to read**.

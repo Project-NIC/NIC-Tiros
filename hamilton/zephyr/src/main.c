@@ -8,6 +8,7 @@
 #include <zephyr/drivers/clock_control/nrf_clock_control.h>
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/kernel.h>
+#include <zephyr/device.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/pm/device.h>
 #include <zephyr/usb/usbd.h>
@@ -258,6 +259,7 @@ static void sensors_rail_on(void)
 	}
 	k_msleep(SENSORS_RISE_MS);
 	gpio_pin_configure_dt(&imu_spec.config.cs.gpio, GPIO_OUTPUT_INACTIVE);
+	(void)device_init(imu_spec.bus);    /* SPI20 deferred: set up at its rail's first rise */
 	(void)pm_device_action_run(imu_spec.bus, PM_DEVICE_ACTION_RESUME);
 	(void)pm_device_action_run(baro_spec.bus, PM_DEVICE_ACTION_RESUME);
 	(void)pm_device_action_run(mag_spec.bus, PM_DEVICE_ACTION_RESUME);
@@ -813,7 +815,7 @@ int main(void)
 	run = power_decide(boot_reset());             /* not switched on and off the cable: no return */
 	magnet_init(on_magnet);
 	if (run == RUN_ON) {
-		power_parts();
+		sensors_rail_on();            /* the rail, its rise, the pins, the parts' 40 ms */
 		light_set(LIGHT_GREEN_SLOW);
 	} else {                                  /* the disk's run: both rails off, no pin left on them */
 		gnss_stop();
