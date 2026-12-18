@@ -157,7 +157,8 @@
 		host-int-gpios = <&gpio0 8 GPIO_ACTIVE_HIGH>;
 		pmic-int-pin = <0>;                      /* its GPIO0 (PINS.md) */
 		/* its bucks are not used — VSET1 and VSET2 grounded, nothing written to them: the 3.0 V
-		 * comes from two regulators on VSYS, one always on, one enabled by P2.03 (parts.md) */
+		 * comes from three regulators on VSYS, one always on, one enabled by P2.03, one by load
+		 * switch 1, the GNSS's (parts.md) */
 		pmic_regulators: regulators {
 			compatible = "nordic,npm1300-regulator";
 			/* switched by their own tasks (pmic_switch_on, pmic_switch_off); off, a rail is pulled

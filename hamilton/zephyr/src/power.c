@@ -1,6 +1,6 @@
 /* NIC-Tiros — the unit's power (power.h), on Nordic's nPM1300 (NIC-SDK's pmic.h). Its rails: the
- * memory's regulator, enabled by the processor's P2.03; load switch 1 the GNSS, load switch 2 the
- * sensors; the nPM1300's bucks not used (parts.md, *The power tree*).
+ * memory's regulator, enabled by the processor's P2.03; load switch 1 the enable of the GNSS's
+ * regulator, load switch 2 the sensors; the nPM1300's bucks not used (parts.md, *The power tree*).
  *
  * A mark in the nRF54LM20A's GPREGRET[1], a register of POWER kept through every reset but the
  * power's own (the datasheet v1.0, Table 22), says what the unit asked of its own restart: to be

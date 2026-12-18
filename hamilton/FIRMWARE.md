@@ -134,7 +134,7 @@ A plane flying level against `LAND_QUIET_S`: still and the height steady within 
 first block — the card's or the SD NAND's start and the mount; the ticker's stack while it does
 them (6 KB given); the watchdog's 10 s against a card that refuses.
 
-**On the kit the two regulators are not there:** the nPM1300 EK has its bucks. The firmware
+**On the kit the three regulators are not there:** the nPM1300 EK has its bucks. The firmware
 writes nothing to them, so the EK's own VSET resistors set what they give from power-on; the
 memory is fed from one of them or from the DK, and P2.03 is left to be watched on a probe — it
 goes high at the start.

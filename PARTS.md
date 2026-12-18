@@ -20,7 +20,7 @@ sheet is not read. The pins are in [`PINS.md`](PINS.md).
 |---|---|---|---|---|
 | processor | **Nordic nRF54LM20A** | QFN52, 6 × 6 mm | USB high-speed for the readout; sleep 4.3 µA with all RAM; 7 serial interfaces, 10 clock pins for the buses; −40 to +85 °C | read |
 | power | **Nordic nPM1300** | QFN32, 5 × 5 mm | charging from the contact's 5 V (USB or any), 32–800 mA; dynamic power path (a weak source taken as it comes); the cell's gauge, LEDs, two load switches; **its two bucks not used**; IQ 0.8 µA | read |
-| the 3.0 V | two **TI TPS7A2030** (TPS7A2030PDQNR), linear regulators | X2SON, 1 × 1 mm | 300 mA each; 3.0 V ±1.5 %; at most 140 mV lost at 300 mA; 6.5 µA with no load, 0.07 µA disabled; input 1.6–6.0 V, so the cable's 5 V taken | read |
+| the 3.0 V | three **TI TPS7A2030** (TPS7A2030PDQNR), linear regulators | X2SON, 1 × 1 mm | 300 mA each; 3.0 V ±1.5 %; at most 140 mV lost at 300 mA; 6.5 µA with no load, 0.07 µA disabled; input 1.6–6.0 V, so the cable's 5 V taken | read |
 | wake | **TI DRV5032ZE**, or the AJ at 9.5 mT for a weaker magnet — a Hall switch, open-drain, fed from the cell, on the nPM1300's SHPHLD through an AO3400A (*The power tree*) | SOT-23 / X2SON | a magnet held to the sealed case wakes the unit from the ship mode (370 nA); 1.6 µA typical at 3 V, 20 Hz; no glass to break — a reed (Coto CT05, 100 G) weighed, `WHY.md` | read (TI SLVSDC7H) |
 | contact | **M8, D-coded, four poles** (IEC 61076-2-104), a panel socket, **male on the unit** — Baker and Able alike, one cable | Ø 8 mm thread; some Ø 10–13 mm over its nut, 15–20 mm deep with its solder cups | USB 2.0 (VBUS, D+, D−, GND) and any 5 V; IP67 mated, capped when not; screwed on; soldered from inside and potted | **all plastic** — body and coupling nut; the pins **brass, gold-plated** or otherwise finished, **no iron or steel** beside the magnetometer (the nickel under the gold a few µm); to be found among the makers' parts |
 | the wake's guard | **AOS AO3400A**, an N-channel MOSFET, 30 V, with 10 kΩ | SOT-23 | keeps the cable's 5 V on SHPHLD from the Hall switch's output (*The power tree*) | read (AOS Rev 3.1) |
@@ -29,7 +29,7 @@ sheet is not read. The pins are in [`PINS.md`](PINS.md).
 | magnetometer | **Memsic MMC5983MA** | MMC: LGA 3 × 3 mm; RM3100: three coils + its chip | both ±800 µT. MMC: 40 nT RMS, to 1000 Hz, SET/RESET, −40 to +105 °C. RM3100: 15–30 nT, three axes ~147–533 Hz, −40 to +85 °C | read both |
 | pressure | **Bosch BMP585** | LGA-8, 3.25 × 3.25 mm | the apogee: 0.15–0.78 Pa RMS by OSR, to 622 Hz; gel-filled for the wet port; −40 to +85 °C | read |
 | air | **Sensirion SHT45-AD1F** (with its membrane) | DFN 1.5 × 1.5 mm | humidity and temperature on the probe, ±1.0 %RH, ±0.1 °C, −40 to 125 °C; τ63 4 s / 2 s; the heater against dew and creep in cloud (Sensirion's note) | read |
-| memory, Baker | **CS CSNP1GCR01-BOW** SD NAND, 1 Gbit | LGA-8, 8 × 6 × 0.75 mm | the whole flight; served as a card | read — operating −30 °C, **accepted**: the parts warm each other in an insulated box (`calc/out/numbers.md`, *heat*: some +4 to +19 K), and asleep the memory is switched off, its storage rated to −40 °C; standby < 200 µA, so switched off with its rail, BUCK2 (below) |
+| memory, Baker | **CS CSNP1GCR01-BOW** SD NAND, 1 Gbit | LGA-8, 8 × 6 × 0.75 mm | the whole flight; served as a card | read — operating −30 °C, **accepted**: the parts warm each other in an insulated box (`calc/out/numbers.md`, *heat*: some +4 to +19 K), and asleep the memory is switched off, its storage rated to −40 °C; standby < 200 µA, so switched off with its rail, regulator B (below) |
 | memory, Able | **microSD socket** and **ATP's industrial microSDHC** | — | hours to days; **operating −40 to 85 °C**, non-operating −55 to 90 °C, vibration 6 Grms (its spec v1.0, §3.6) | read |
 | position | **u-blox MIA-M10Q** | LGA53, 4.5 × 4.5 mm | position for the finding and Able's track; 4 g / 500 m/s limits; ~12 mA tracking; −40 to +85 °C | read |
 | position antenna, Baker | **Maxtena M1516HCT-P-UFL** — fallback **Johanson 1575AT43A0040001E** | helix 33 × Ø 13.2 mm on a U.FL coax, the coax sealed where it leaves the box / chip 7 × 2 mm | circular, no ground plane, 3 g | read — whether it can be bought off a shelf, **to find out** |
@@ -45,7 +45,7 @@ sheet is not read. The pins are in [`PINS.md`](PINS.md).
 The nPM1300 charges the cell, puts the cable's 5 V or the cell on its system output VSYS, keeps
 the ship mode, the gauge and the light, and switches two rails by its **two load switches of
 100 mA** (its PS v1.1, 6.4). **Its two bucks are not used and no coil stands beside it:** the
-3.0 V is made from VSYS by **two linear regulators, TI TPS7A2030**. The magnetometer needs
+3.0 V is made from VSYS by **three linear regulators, TI TPS7A2030**. The magnetometer needs
 **2.8–3.6 V** (MMC5983MA, its specifications), the GNSS **1.76–3.6 V**, the LoRa module
 **1.8–3.6 V**, the SD NAND 2.7–3.6 V — so one voltage, **3.0 V**, on every rail.
 
@@ -53,21 +53,22 @@ the ship mode, the gauge and the light, and switches two rails by its **two load
 |---|---|---|
 | regulator A, 3.0 V, from VSYS | the processor, the LoRa module (asleep 1.62 µA, so left on), the nPM1300's VDDIO; the inputs of both load switches | always on — its enable on VSYS |
 | regulator B, 3.0 V, from VSYS | **the memory** alone, with its lines' pull-ups — SD NAND or Able's card: a card in SPI mode may draw **up to 100 mA** (ATP's spec, §4.2), more than a load switch should carry | by its enable, on the processor's P2.03 (`PINS.md`); off from a reset, the regulator holding its enable low until the pin is driven; on at a start, from ARM to the landing and while a file is open, off 5 s after |
-| load switch 1, from regulator A | **the GNSS** (~15 mA acquiring, its Table 16) | off in on and, landed, between its tries (`GNSS_TRY_S`, `GNSS_EVERY_MIN`) — each try a cold start of 28 s; or the GNSS kept in software standby (120 nA at VCC) for a hot one of 1 s: to be tried |
+| regulator C, 3.0 V, from VSYS | **the GNSS** alone (~15 mA acquiring, its Table 16): up to 100 mA as it starts and no more than 0.2 Ω before it, more than a load switch is given for (`WHY.md`) | by its enable, on load switch 1's output: off in on and, landed, between its tries (`GNSS_TRY_S`, `GNSS_EVERY_MIN`) — each try a cold start of 28 s; or the GNSS kept in software standby (120 nA at VCC) for a hot one of 1 s: to be tried |
+| load switch 1, from regulator A | regulator C's enable alone, no current | as regulator C |
 | load switch 2, from regulator A | the motion, field, pressure and air sensors, with the pull-ups of their two I2C buses | off in on, and landed unless the record goes on (`REC_LANDED`) |
 | the cell | on a JST SH, three pins — plus, NTC, minus | the charge's end set for LiFePO4 |
 
-At +22 dBm the LoRa module's 125 mA, the GNSS's 15 mA and the rest stay within regulator A's
-300 mA; the memory's 100 mA is regulator B's alone.
+At +22 dBm the LoRa module's 125 mA, the air sensor's heater, 55 mA at most, and the rest stay
+within regulator A's 300 mA; the memory's 100 mA is regulator B's alone, the GNSS's regulator C's.
 
 **The regulators** (TI TPS7A20, SBVS338H, its 5.3 to 5.5): input 1.6–6.0 V; 300 mA, limited at
 360 mA at the least; the output within ±1.5 %; at most 140 mV lost at 300 mA; 6.5 µA with no
 load, 0.07 µA disabled; the enable high above 0.9 V and low under 0.3 V, held low inside by
 500 kΩ; a disabled output discharged through 150 Ω; started in 750 µs, 1150 µs at most. Each
 has 1 µF at its input, against the sheet's 0.47 µF effective at the least (5.3, note 2);
-regulator A 1 µF and 100 nF at its output; the memory's rail 1 µF and 100 nF at Able's slot,
-2.2 µF and 100 nF at Baker's SD NAND, whose reference design asks 2.2 µF (CSNP1GCR01-BOW
-V1.1, 6). **From the cell** the nPM1300 passes to VSYS through
+regulator A 1 µF and 100 nF at its output, regulator C 10 µF and 100 nF at the GNSS; the
+memory's rail 1 µF and 100 nF at Able's slot, 2.2 µF and 100 nF at Baker's SD NAND, whose
+reference design asks 2.2 µF (CSNP1GCR01-BOW V1.1, 6). **From the cell** the nPM1300 passes to VSYS through
 160 mΩ (PS v1.1, 6.2.12, RONCHARGER): at 3.10 V, where the firmware switches off, and a full
 300 mA the rail still stands above 2.9 V, and no part asks more than 2.8 V. **On the cable** the
 regulators lose 2 V: the card's 100 mA is 0.2 W in regulator B, some 33 °C over the board
@@ -160,7 +161,7 @@ ones in parallel, a capacitor chosen by what it keeps at its working voltage.
 | contact | **M8 D-coded four-pole male panel socket, all plastic, brass gold-plated pins** — the maker's part to be found against that | the chosen maker's | panel-mounted and hand-wired, not placed by JLCPCB |
 | GNSS socket | a U.FL receptacle (Hirose U.FL-R-SMT-1 or its LCSC equal) | — | in EasyEDA |
 | cell | **JST SM03B-SRSS-TB** (SH, 3 pins, side entry) | JST's SR/SZ catalog | in EasyEDA |
-| the 3.0 V regulators, two | **TI TPS7A2030PDQNR** (X2SON-4, 1 × 1 mm) | TI SBVS338H | **C5220164** |
+| the 3.0 V regulators, three | **TI TPS7A2030PDQNR** (X2SON-4, 1 × 1 mm) | TI SBVS338H | **C5220164** |
 | the wake's guard | **AO3400A** (SOT-23) | AOS Rev 3.1 | **C20917**, a basic part; its 10 kΩ 0402 **C25744**, basic |
 | the contact's TVS | **SMF12A**, one-way (SOD-123FL) | Hongjiacheng (R+O) SMF Rev2.2 | **C19077506** |
 | crystal 32 MHz | SMD **2016**, **CL 8 pF**, total tolerance **±40 ppm** | the nRF54LM20 datasheet v1.0, §10.3, the reference BOM (X1) | in EasyEDA |

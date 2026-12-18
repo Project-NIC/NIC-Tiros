@@ -85,7 +85,7 @@ for d in p.DISTANCE_M + (200,):
         f"1M {m['LE 1 Mbit/s']:.0f} dB; lying in grass Coded {m['LE Coded 125 kbit/s']-p.BLE_GROUND_LOSS_DB:.0f} dB")
 
 # energy when landed
-asleep_ua = p.MCU_SLEEP_UA + p.PMIC_QUIESCENT_UA + p.RADIO_SLEEP_UA + p.LDO_ON_UA + p.LDO_OFF_UA
+asleep_ua = p.MCU_SLEEP_UA + p.PMIC_QUIESCENT_UA + p.RADIO_SLEEP_UA + p.LDO_ON_UA + 2 * p.LDO_OFF_UA
 for tx in p.TX_DBM:
     per_beacon_mas = p.LORA_TX_MA[tx] * t12 + p.LORA_RX_MA * p.LISTEN_S
     avg_ua = asleep_ua + per_beacon_mas * 1000 / p.BEACON_EVERY_S

@@ -123,3 +123,19 @@ system output instead, TI TPS7A2030, and the bucks and their two coils are left 
   300 mV at 200 mA (PS v1.1, 6.3.6 and figure 35): the memory's 100 mA would be left near 2.8 V,
   the SD NAND's least being 2.7 V. The specification gives a buck no input but VSYS, and its
   output goes through the coil either way.
+
+## The GNSS on a regulator of its own, not on a load switch
+
+The GNSS was fed through the nPM1300's load switch 1. It is fed by a third TI TPS7A2030 from
+VSYS, regulator C, the load switch's output only its enable (`PARTS.md`, *The power tree*).
+
+- **The series resistance:** u-blox asks "Do not add series resistance greater than 0.2 Ω on the
+  supply line to avoid voltage ripple due to the dynamic current conditions" (the MIA-M10Q
+  integration manual, UBX-21028173 R05, 4.1.1). The load switch has 200 mΩ typical, given at
+  3.3 V on its input alone, no maximum (nPM1300 PS v1.1, table 23); here its input is 3.0 V.
+- **The start:** "The inrush current can go up to 100 mA at startup" (the MIA-M10Q data sheet,
+  R08, under table 17) — the load switch's 100 mA at most (table 23). The regulator gives 300 mA,
+  limited at 360 mA at the least (SBVS338H).
+- **The nPM1300's load switch as an LDO,** set aside: 50 mA at most (table 24).
+- **The firmware is unchanged:** it switches load switch 1 as before; the GNSS comes some 1 ms
+  later, the regulator's start, 750–1150 µs. Disabled, the regulator draws 0.07 µA.

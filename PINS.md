@@ -61,9 +61,9 @@ GPIO they carry 5 pF each and leak a little into each other while at different l
 
 **Count:** P2 six of six, P1 twenty of twenty, P0 six of six; serial instances seven of seven. **Not
 on the processor:** the LEDs and the magnet's Hall switch (the nPM1300's own pins); the rails
-switched through the nPM1300 over I2C — its load switch 1 for the GNSS, its load switch 2 for the
-sensors; the regulator of the processor and LoRa always on ([`PARTS.md`](PARTS.md), *The power
-tree*). **The GNSS's RESET_N is left open:** it has its own pull-up and is to be left open for
+switched through the nPM1300 over I2C — its load switch 1 enabling the GNSS's regulator, its load
+switch 2 for the sensors; the regulator of the processor and LoRa always on
+([`PARTS.md`](PARTS.md), *The power tree*). **The GNSS's RESET_N is left open:** it has its own pull-up and is to be left open for
 normal operation (the MIA-M10Q integration manual, UBX-21028173 R05, 3.2.3.1); the receiver is
 started anew by its rail. **Able's card is found by its answer**; the socket's card-detect switch is
 not wired, P0.04 being the LoRa module's RF_SW. The humidity sensor has no interrupt; the GNSS's
