@@ -166,7 +166,7 @@ ones in parallel, a capacitor chosen by what it keeps at its working voltage.
 | crystal 32 MHz | SMD **2016**, **CL 8 pF**, total tolerance **±40 ppm** | the nRF54LM20 datasheet v1.0, §10.3, the reference BOM (X1) | in EasyEDA |
 | crystal 32.768 kHz | SMD **2012**, **CL 9 pF**, total tolerance **±20 ppm** | the same (X2) | in EasyEDA |
 | the processor's own DC/DC coil | **4.7 µH** as the reference asks (its L1: 0603, 120 mA, 0.65 Ω) — **in a larger case, lower DC resistance** (the least voltage lost), e.g. 0805–1008 or the MLP2016 class | the same (L1) | in EasyEDA |
-| the processor's decoupling | as the reference BOM: 10 µF and 4.7 µF at the supply, 100 nF at each VDD, 2.2 µF at DECRF | the same | basic parts where they are |
+| the processor's supply parts | as Nordic's reference (figure 189, table 88): 10 µF and 100 nF at one VDD, 100 nF at each other; 4.7 µF at DECD; a 120 Ω bead from DECD to DECA, 2.2 µF at DECA; DECRF from DECA through 1.0 nH with 1.0 pF beside it; 2.2 µF at DECUSB; 200 Ω 1 % from TXRTUNE to ground | the same | basic parts where they are |
 
 ## The 868 MHz antenna — chosen
 

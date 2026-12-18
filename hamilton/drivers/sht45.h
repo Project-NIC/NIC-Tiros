@@ -7,7 +7,9 @@
 #define SHT_ADDR 0x44u
 #define SHT_MEASURE 0xFDu      /* high repeatability, 8.3 ms at most */
 #define SHT_SERIAL 0x89u       /* its serial number: two words, each with its CRC, as a reading */
-#define SHT_HEAT_200MW_1S 0x39u
+/* the heater at 110 mW for 1 s, 55 mA at most (V7.3, the supply current): the sensors share the
+ * PMIC's load switch of 100 mA, which the 200 mW step, 100 mA at most, would fill alone */
+#define SHT_HEAT_110MW_1S 0x2Fu
 
 uint8_t sht_crc(const uint8_t *d, size_t n);
 /* Ask: 0 good. */
