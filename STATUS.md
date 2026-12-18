@@ -33,12 +33,11 @@ in [`PRINCIPLE.md`](PRINCIPLE.md).
 ## What is open
 
 - the board, to be drawn, and the points left open in its page, each settled before a board is
-  built ([`BOARD.md`](BOARD.md#open)): the termination of the processor's unused ANT pin, the
-  capacitors at the radio, the air sensor's capacitor and regulator A's load at every part's
+  built ([`BOARD.md`](BOARD.md#open)): the processor's layout against Nordic's QFN52 reference,
+  the capacitors at the radio, the air sensor's capacitor and regulator A's load at every part's
   maximum,
 - the parts still open in [`PARTS.md`](PARTS.md#open): Baker's 10440 and its maker's sheet, the
-  868 MHz antenna maker's own sheet, the small parts by their codes, and a reference layout for
-  the processor's QFN52 package, which Nordic has not published,
+  868 MHz antenna maker's own sheet and the small parts by their codes,
 - the cell's model for the fuel gauge, made from the cell itself; until then an empty cell is told
   by its voltage,
 - what the pages mark **open**, and a part whose sheet is not yet read, **to read**.

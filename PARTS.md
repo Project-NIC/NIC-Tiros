@@ -226,8 +226,9 @@ antenna socket and a cell's charger.
 2. The 868 MHz antennas: chosen (above); ETEILY's own sheet still to be had — its figures are the
    seller's.
 3. The small parts — the microSD socket, the SMA bulkheads, the U.FL sockets — by JLCPCB's codes.
-   The datasheet's reference circuit is for the CSP98; a QFN52 reference layout is not
-   published — to be asked of Nordic — for its pins and the unused antenna pin's termination.
+   The datasheet's reference circuit is for the CSP98; Nordic's reference-layout pages list a
+   QFN package, version 1.0, to be read for its pins; the unused antenna pin is left open
+   ([`BOARD.md`](BOARD.md), *U1*).
 4. The sheets marked "to read".
 
 ## The contact — M8

@@ -144,7 +144,7 @@ table 82, the GPIO's use [`PINS.md`](PINS.md)'s.
 | 31 | SWDCLK | TC1 4 |
 | 32 | SWDIO | TC1 2 |
 | 33 | nRESET | TC1 3; its pull-up inside the chip |
-| 34 | ANT | the radio, unused: R33's pad to GND, left empty (*Open*) |
+| 34 | ANT | the radio, unused and never started: left open, R33's pad to GND kept empty |
 | 35 | VSS | GND |
 | 36 | DECRF | DECA through L2 1.0 nH, C36 1.0 pF beside it |
 | 37, 38 | XC1, XC2 | X1, 32 MHz |
@@ -175,8 +175,8 @@ and 4.7 µF, here U2's VBUSOUT of 7.5 Ω and **C4 10 µF** (nPM1300 PS v1.1, 6.1
 
 **The crystals**, as the reference's, no load capacitors beside them, the chip's own used: **X1**,
 32 MHz, SMD 2016, CL 8 pF, ±40 ppm in all; **X2**, 32.768 kHz, SMD 2012, CL 9 pF, ±20 ppm in all
-(table 88). The radio's matching network at ANT (L2, L3, L4, C3, C12, C13 of the reference) is not
-fitted: the 2.4 GHz radio is not used.
+(table 88). The 2.4 GHz radio is not used, so its matching network at ANT is not fitted — in
+Nordic's reference L2, L3, L4, C3, C12 and C13, names that on this board stand for other parts.
 
 **The USB pair**, from J1's poles 1 and 3 to pins 19 and 20, D2 at the pads: a 90 Ω pair, short
 and straight, kept twisted to the contact ([`PARTS.md`](PARTS.md), *The contact — M8*).
@@ -356,9 +356,10 @@ EasyEDA when the parts are placed.
 
 ## Open
 
-1. **The unused ANT pin and the QFN52's layout**: Nordic's reference is drawn for the CSP98 and no
-   QFN52 layout is published — to be asked of Nordic, with the termination of ANT (pin 34); R33's
-   pad to GND is left empty until then, for a 0 Ω or 50 Ω as Nordic answers.
+1. **The QFN52's layout**: the datasheet's reference is drawn for the CSP98; Nordic's
+   reference-layout pages list a QFN package, version 1.0, not yet read here — the pins, the
+   crystals and the supply parts checked against it before the board is drawn. ANT (pin 34) is
+   left open, R33's pad to GND kept empty.
 2. **C11 and C12 at the radio**: not from a sheet; kept or changed by what the kit shows at a
    frame.
 3. **The air sensor's capacitor**: 100 nF, as at the other sensors; Sensirion's typical circuit
