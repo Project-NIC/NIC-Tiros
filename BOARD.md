@@ -301,13 +301,24 @@ The signals' nets are in U1's table.
 
 ## The load
 
-**Regulator A, U5, 300 mA**: at the most at once a LoRa frame at +22 dBm, 125 mA (Seeed's sheet),
-and the air sensor's heater, 55 mA at most (SHT4x V7.3) — some 180 mA, the processor and the other
-sensors in the rest, their sum with every part's maximum still to be made (*Open*). **Load switch
-2, 100 mA**: the heater's 55 mA and the sensors'. **Regulator B, U6, 300 mA**: the memory's
-100 mA at the most (ATP's sheet, 4.2). **Regulator C, U13, 300 mA**: the position, up to 100 mA at
-its start (R08, under table 17), acquiring 8.5–14.5 mA at VCC and some 2.4 mA at V_IO, typical
-(table 16).
+**Regulator A, U5, 300 mA**, every part at its most at once: a LoRa frame at +22 dBm, 125 mA
+(Seeed's sheet V1.0, typical, no maximum given; the SX1262 itself 118 mA, Semtech's rev. 1.2,
+table 3-6); the air sensor's heater at "110 mW", 55 mA at most, and its measurement, 0.5 mA at most
+(SHT4x V7.3, table 4); the processor some 15 mA, its datasheet giving typical figures alone: the CPU
+at 128 MHz writing its RRAM 3.5 mA, the RNG 1.9 mA, the SAADC 1.3 mA and TEMP 0.31 mA (nRF54LM20
+v1.0, 11.2.1), some 7 mA, the serial buses and the pins' switching in the rest; the IMU 0.9 mA, its
+gyroscope with the low-g accelerometer 0.67 mA and its high-g one 0.225 mA, typical (DS14623 rev 3,
+table 4); the magnetometer 0.45 mA at BW=00, typical (rev A); the barometer 0.26 mA at its peak, at
+most (DS003, table 4); the pull-ups with every line low, 6.0 mA: R26–R29 1.36 mA each, R8 and R9
+0.3 mA each. **Some 205 mA**, under U5's 300 mA and its limit of 360 mA at the least (SBVS338H,
+5.5). The USB's own supply comes from VBUS through the chip's USB regulator (DECUSB), not from +3V0.
+At 205 mA U5 drops some 95 mV, 140 mV at most at 300 mA (5.5): with the PMIC's 160 mΩ from the cell,
++3V0 holds 3.0 V at the full load, the memory and the position starting at once, from a cell of some
+3.16 V and up; below that, to the firmware's 3.10 V, it sags by some 60 mV during a frame, within
+every part's range. **Load switch 2, 100 mA**: the heater's 55 mA, the sensors' some 2 mA and the
+AUX and BARO pull-ups' 5.5 mA, some 63 mA. **Regulator B, U6, 300 mA**: the memory's 100 mA at the
+most (ATP's sheet, 4.2). **Regulator C, U13, 300 mA**: the position, up to 100 mA at its start (R08,
+under table 17), acquiring 8.5–14.5 mA at VCC and some 2.4 mA at V_IO, typical (table 16).
 
 ## The bill of materials
 
@@ -364,5 +375,3 @@ EasyEDA when the parts are placed.
    reference-layout pages list a QFN package, version 1.0, not yet read here — the pins, the
    crystals and the supply parts checked against it before the board is drawn. ANT (pin 34) is
    left open, R33's pad to GND kept empty.
-2. **Regulator A's load at every part's maximum**: some 180 mA of 300 from the radio and the
-   heater (*The load*); the processor's and the sensors' maxima to be added.

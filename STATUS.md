@@ -34,7 +34,6 @@ in [`PRINCIPLE.md`](PRINCIPLE.md).
 
 - the board, to be drawn, and the points left open in its page, each settled before a board is
   built ([`BOARD.md`](BOARD.md#open)): the processor's layout against Nordic's QFN52 reference,
-  regulator A's load at every part's maximum,
 - the parts still open in [`PARTS.md`](PARTS.md#open): Baker's 10440 and its maker's sheet, the
   868 MHz antenna maker's own sheet and the small parts by their codes,
 - the cell's model for the fuel gauge, made from the cell itself; until then an empty cell is told
