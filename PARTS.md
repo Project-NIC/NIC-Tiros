@@ -21,8 +21,10 @@ sheet is not read. The pins are in [`PINS.md`](PINS.md).
 | processor | **Nordic nRF54LM20A** | QFN52, 6 × 6 mm | USB high-speed for the readout; sleep 4.3 µA with all RAM; 7 serial interfaces, 10 clock pins for the buses; −40 to +85 °C | read |
 | power | **Nordic nPM1300** | QFN32, 5 × 5 mm | charging from the contact's 5 V (USB or any), 32–800 mA; dynamic power path (a weak source taken as it comes); the cell's gauge, LEDs, two load switches; **its two bucks not used**; IQ 0.8 µA | read |
 | the 3.0 V | two **TI TPS7A2030** (TPS7A2030PDQNR), linear regulators | X2SON, 1 × 1 mm | 300 mA each; 3.0 V ±1.5 %; at most 140 mV lost at 300 mA; 6.5 µA with no load, 0.07 µA disabled; input 1.6–6.0 V, so the cable's 5 V taken | read |
-| wake | **TI DRV5032ZE**, or the AJ at 9.5 mT for a weaker magnet — a Hall switch, open-drain, on the nPM1300's SHPHLD | SOT-23 / X2SON | a magnet held to the sealed case wakes the unit from the ship mode (370 nA); 1.6 µA typical at 3 V, 20 Hz; no glass to break — a reed (Coto CT05, 100 G) weighed, `WHY.md` | read (TI SLVSDC7H) |
+| wake | **TI DRV5032ZE**, or the AJ at 9.5 mT for a weaker magnet — a Hall switch, open-drain, fed from the cell, on the nPM1300's SHPHLD through an AO3400A (*The power tree*) | SOT-23 / X2SON | a magnet held to the sealed case wakes the unit from the ship mode (370 nA); 1.6 µA typical at 3 V, 20 Hz; no glass to break — a reed (Coto CT05, 100 G) weighed, `WHY.md` | read (TI SLVSDC7H) |
 | contact | **M8, D-coded, four poles** (IEC 61076-2-104), a panel socket, **male on the unit** — Baker and Able alike, one cable | Ø 8 mm thread; some Ø 10–13 mm over its nut, 15–20 mm deep with its solder cups | USB 2.0 (VBUS, D+, D−, GND) and any 5 V; IP67 mated, capped when not; screwed on; soldered from inside and potted | **all plastic** — body and coupling nut; the pins **brass, gold-plated** or otherwise finished, **no iron or steel** beside the magnetometer (the nickel under the gold a few µm); to be found among the makers' parts |
+| the wake's guard | **AOS AO3400A**, an N-channel MOSFET, 30 V, with 10 kΩ | SOT-23 | keeps the cable's 5 V on SHPHLD from the Hall switch's output (*The power tree*) | read (AOS Rev 3.1) |
+| the contact's guard | **SMF12A**, a one-way TVS, 12 V (Hongjiacheng, R+O) | SOD-123FL | a surge on the contact's VBUS held under the nPM1300's 22 V (*The contact — M8*) | read (Hongjiacheng SMF Rev2.2) |
 | motion | **ST LSM6DSV320X** | LGA-14 | ±16 g and ±320 g at once, gyro ±4000 °/s, to 7.68 kHz, FIFO 4.5 KB; 0.8 mA | read |
 | magnetometer | **Memsic MMC5983MA** | MMC: LGA 3 × 3 mm; RM3100: three coils + its chip | both ±800 µT. MMC: 40 nT RMS, to 1000 Hz, SET/RESET, −40 to +105 °C. RM3100: 15–30 nT, three axes ~147–533 Hz, −40 to +85 °C | read both |
 | pressure | **Bosch BMP585** | LGA-8, 3.25 × 3.25 mm | the apogee: 0.15–0.78 Pa RMS by OSR, to 622 Hz; gel-filled for the wet port; −40 to +85 °C | read |
@@ -98,6 +100,24 @@ VSYS, 2.2 µF at the cell, 100 nF at VDDIO — and 100 nF more at VBUS and at VS
 processor's VBUS pin, 10 µF at that pin. Its GPIO0 is the interrupt to the processor (`PINS.md`);
 GPIO1 to GPIO4 are left open.
 
+**The magnet's switch and its guard.** The Hall switch has its VCC on the cell, 100 nF at it (TI:
+at least 0.1 µF; SLVSDC7H, the pin functions), so that it works in ship mode. Its open drain bears
+its own supply and 0.3 V over it, no more (SLVSDC7H, 6.1), while the nPM1300 pulls SHPHLD up
+inside through 50 kΩ to the higher of VBAT and VBUS (PS v1.1, 7.5; RSHPHLD, table 33): to the
+cable's 5 V while the cable is in. **An AO3400A stands between them** — its gate on the cell, its
+source on the switch's output, held up to the cell by 10 kΩ, its drain on SHPHLD (AOS's sheet,
+Rev 3.1). **With no magnet** the switch's output is open and the source stands at the cell as the
+gate does: the MOSFET is off, its drain bears the cable's 5 V alone, rated for 30 V, and its
+leakage, 5 µA at most at 55 °C (IDSS), lifts the source through 10 kΩ by 0.05 V at most. Off and
+without the cable the drain stands at the cell too, so nothing flows through it and ship mode's
+current stays as `calc/out/numbers.md` has it. **With the magnet there** the switch pulls its
+output to 0.3 V at most at 1 mA (SLVSDC7H, 6.5): at the cell's 3.10 V, where the firmware
+switches off, the gate stands 2.8 V over the source, past the 2.5 V at which AOS gives under
+48 mΩ; at 2.1 V, the lowest the nPM1300 charges from, still 1.8 V, past the threshold of 1.45 V
+at most. SHPHLD follows low. The switch then sinks SHPHLD's 0.11 mA (5.5 V through 50 kΩ) and
+the resistor's 0.38 mA at the cell's 4.10 V, the highest any `CELL` charges it to, under 0.5 mA
+in all and only while the magnet is held.
+
 **The charger never decides alone:** after a reset the nPM1300 does not charge until the firmware
 enables it, and its end is 3.60 V until set, the normal one and the warm one alike (nPM1300
 PS v1.1, 6.2.1, 6.2.14.12, 6.2.14.13). A cell run flat and put on the cable is charged only once
@@ -141,6 +161,8 @@ ones in parallel, a capacitor chosen by what it keeps at its working voltage.
 | GNSS socket | a U.FL receptacle (Hirose U.FL-R-SMT-1 or its LCSC equal) | — | in EasyEDA |
 | cell | **JST SM03B-SRSS-TB** (SH, 3 pins, side entry) | JST's SR/SZ catalog | in EasyEDA |
 | the 3.0 V regulators, two | **TI TPS7A2030PDQNR** (X2SON-4, 1 × 1 mm) | TI SBVS338H | **C5220164** |
+| the wake's guard | **AO3400A** (SOT-23) | AOS Rev 3.1 | **C20917**, a basic part; its 10 kΩ 0402 **C25744**, basic |
+| the contact's TVS | **SMF12A**, one-way (SOD-123FL) | Hongjiacheng (R+O) SMF Rev2.2 | **C19077506** |
 | crystal 32 MHz | SMD **2016**, **CL 8 pF**, total tolerance **±40 ppm** | the nRF54LM20 datasheet v1.0, §10.3, the reference BOM (X1) | in EasyEDA |
 | crystal 32.768 kHz | SMD **2012**, **CL 9 pF**, total tolerance **±20 ppm** | the same (X2) | in EasyEDA |
 | the processor's own DC/DC coil | **4.7 µH** as the reference asks (its L1: 0603, 120 mA, 0.65 Ω) — **in a larger case, lower DC resistance** (the least voltage lost), e.g. 0805–1008 or the MLP2016 class | the same (L1) | in EasyEDA |
@@ -219,6 +241,12 @@ does not shake loose when a plane feeds Able in flight.
 - **D-coded, not A-coded:** the coding keys a connector, not its pin count — a three-pole plug
   enters a four-pole socket of the same coding. Sensors and probes on M8 are mostly A-coded;
   Tiros's USB on D-coded never mates them, so a laptop's 5 V never reaches a sensor's rail.
+- **A one-way TVS on VBUS**, the SMF12A, where the contact's wires land on the board: its cathode
+  on VBUS, its anode on GND, the cathode at its band. It stands off 12 V, breaks down at
+  13.3–14.7 V and holds 19.9 V at 10.1 A (10/1000 µs), under the nPM1300's 22 V at VBUS, its
+  absolute maximum (PS v1.1, table 5); a negative pulse it holds at its forward drop, 3.5 V at
+  25 A at the most (Hongjiacheng's SMF sheet, Rev2.2), where a two-way part would let it reach
+  −13.3 V and more.
 - **Male on the unit**, the fed side; the cable female; a cap on the unit
   when nothing is plugged.
 - **All plastic, nothing magnetic:** the body and the coupling nut plastic, the pins **brass and
