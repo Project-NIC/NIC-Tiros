@@ -149,16 +149,16 @@ table 82, the GPIO's use [`PINS.md`](PINS.md)'s.
 | 33 | nRESET | TC1 3; its pull-up inside the chip |
 | 34 | ANT | the radio, unused and never started: left open, R33's pad to GND kept empty |
 | 35 | VSS | GND |
-| 36 | DECRF | DECA through L2 1.0 nH, C36 1.0 pF beside it |
+| 36 | DECRF | DECA; C36 2.2 µF |
 | 37, 38 | XC1, XC2 | X1, 32 MHz |
 | 39 | P1.15 | GNSS_RXD: U11 H1 |
 | 40 | P1.16 | AUX_SDA: U9 16, U12 1; R29 2.2 kΩ to +3V0_SEN |
 | 41 | P1.18 | AUX_SCL: U9 1, U12 2; R28 2.2 kΩ to +3V0_SEN |
 | 42 | VDD | +3V0: C30 10 µF and C31 100 nF |
 | 43 | DCC | L1 4.7 µH to DECD |
-| 44 | DECD | C34 4.7 µF; FB2 to DECA |
+| 44 | DECD | C34 2.2 µF; FB2 to DECA |
 | 45 | VSS | GND |
-| 46 | DECA | C35 2.2 µF; FB2 from DECD; L2 and C36 to DECRF |
+| 46 | DECA | C35 2.2 µF; FB2 from DECD; DECRF |
 | 47 | P1.19 | GNSS_TXD: U11 G1 |
 | 48, 49 | P1.20, P1.21 | XL1, XL2: X2, 32.768 kHz |
 | 50 | P1.24 | GNSS_PPS: U11 A7 |
@@ -166,20 +166,37 @@ table 82, the GPIO's use [`PINS.md`](PINS.md)'s.
 | 52 | P2.00 | LORA_NRST: U4 5 |
 | 53, the pad | VSS | GND |
 
-**Its supply parts** are Nordic's reference configuration no. 1 (figure 189, table 88), drawn for
-the CSP98 and here put on the QFN52's pins of the same names: 10 µF and 100 nF at one VDD, 100 nF
-at each other; **L1, 4.7 µH**, from DCC to DECD, in a larger case than the reference's 0603 for a
-lower resistance ([`PARTS.md`](PARTS.md)); **C34 4.7 µF** at DECD; **FB2**, a 120 Ω bead at
-100 MHz, from DECD to DECA, **C35 2.2 µF** at DECA, the reference's C7 not fitted; DECRF from DECA
-through **L2, 1.0 nH**, with **C36, 1.0 pF**, beside it — DECRF "Must be connected to DECA" (table
-82). **C37 2.2 µF** at DECUSB; **R30 200 Ω 1 %** at TXRTUNE, the chip setting its own 45 Ω on the
-lines by it, "The data line does not need serial resistors" (8.27.1). VBUS: the reference's 2.2 Ω
-and 4.7 µF, here U2's VBUSOUT of 7.5 Ω and **C4 10 µF** (nPM1300 PS v1.1, 6.1.5).
+**Its supply parts** are those of Nordic's reference for this package, the nRF54LM20B-QGAA reference
+package (4 layers, configuration 1, rev. 1.0: its bill and its netlist; the A's pins the same,
+table 82): 10 µF and 100 nF at VDD's pin 42, 100 nF at pins 6 and 51; **L1, 4.7 µH**, from DCC to
+DECD, in a larger case than the reference's 0603 for a lower resistance, 0.29 Ω at most against the
+reference's 0.65 Ω ([`PARTS.md`](PARTS.md)); **C34 2.2 µF** at DECD; **FB2**, a 120 Ω bead at
+100 MHz, from DECD to DECA; DECRF joined to DECA — "Must be connected to DECA" (table 82) — with
+**C35 2.2 µF** at DECA's pin 46 and **C36 2.2 µF** at DECRF's pin 36. The datasheet's own reference
+(figure 189, table 88) is drawn for the CSP98: 4.7 µF at DECD, and DECRF through 1.0 nH with 1.0 pF
+beside it. **C37 2.2 µF** at DECUSB; **R30 200 Ω 1 %** at TXRTUNE, the chip setting its own 45 Ω on
+the lines by it, "The data line does not need serial resistors" (8.27.1). VBUS: the reference's
+2.2 Ω and 4.7 µF, here U2's VBUSOUT of 7.5 Ω and **C4 10 µF** (nPM1300 PS v1.1, 6.1.5).
 
 **The crystals**, as the reference's, no load capacitors beside them, the chip's own used: **X1**,
 32 MHz, SMD 2016, CL 8 pF, ±40 ppm in all; **X2**, 32.768 kHz, SMD 2012, CL 9 pF, ±20 ppm in all
-(table 88). The 2.4 GHz radio is not used, so its matching network at ANT is not fitted — in
-Nordic's reference L2, L3, L4, C3, C12 and C13, names that on this board stand for other parts.
+(table 88).
+
+**X1 is Epson's FA-128**, Q22FA12800025 (Epson's sheet FA-128_E_Ver1.3, *Specifications*): ESR
+60 Ω at most, drive 100 µW at most — the most the chip gives (11.10.1). The datasheet's figure 17
+allows 60 Ω at CL 8 pF up to a C0 of some 2.6 pF, read off its graph; Epson gives C0 as 0.70 pF
+typical, with no maximum, where the graph allows some 100 Ω. Its ±10 ppm, ±10 ppm over
+temperature and ±1 ppm a year hold from −20 to +75 °C; below, it runs (−40 to +105 °C) with no
+tolerance given, and the ±40 ppm is Nordic's for Bluetooth LE, a radio not used here. **X2 is
+TKD's K2012**, SF20WK32768D91T004 (TKD's sheet of the series, *K2012*): ESR 80 kΩ, C0 1.5 pF and
+drive 0.5 µW at most, all within 11.10.2; ±20 ppm at 25 °C, ±3 ppm the first year, its turnover at
+25 ± 5 °C and −0.035 ± 0.005 ppm/°C² — at −40 °C some 220 ppm slow at the worst, inside the
+500 ppm beyond which the time line refuses a pulse ([`hamilton/FIRMWARE.md`](hamilton/FIRMWARE.md)).
+The series sheet does not spell out the part number: its CL of 9 pF and its ±20 ppm are JLCPCB's
+listing.
+
+The 2.4 GHz radio is not used, so its matching network at ANT is not fitted — in Nordic's reference
+L1, L2, L3, C8, C9 and C10, names of Nordic's, not this board's.
 
 **The USB pair**, from J1's poles 1 and 3 to pins 19 and 20, D2 at the pads: a 90 Ω pair, short
 and straight, kept twisted to the contact ([`PARTS.md`](PARTS.md), *The contact — M8*).
@@ -232,7 +249,12 @@ integration manual UBX-21028173 R05, 4 and the pin table:
 within 25–35 000 µs/V (R08, table 12) — U13 starting in 750–1150 µs (SBVS338H), some 250–380 µs/V.
 No more than 0.2 Ω in series with the supply (4.1.1), and up to 100 mA at the start (R08, under
 table 17): U13 gives 300 mA. u-blox names no capacitor at either pin; C38 10 µF and C39 100 nF at
-VCC. **J4, Hirose's U.FL-R-SMT-1(80)**, for the helix's coax.
+VCC. **J4, Hirose's U.FL-R-SMT-1(80)**, for the helix's coax; on Able for **W1**, the lead of
+the SMA bulkhead in the box's wall, onto which the Maxtena M1516HCT-P-SMA screws from outside:
+Kinghelm's KHB135-38(11)-28-A/3, an SMA socket (outer thread), as both antennas have the plug —
+Ebyte's sheet "SMA-J", Maxtena's an inner thread in its picture. Kinghelm's drawing (rev. A)
+gives no loss and no VSWR, nor that its I-PEX copy mates with Hirose's U.FL; its 12 mm of thread
+is held against the box's wall when the box is chosen.
 
 ## The sensors
 
@@ -271,7 +293,8 @@ mode): 1 SDD2, R12 100 kΩ to +3V0_SD; 2 CD/SDD3, MEM_CS, R13; 3 SCLK, MEM_SCK; 
 MEM_DI, R14; 6 SDD0, MEM_DO, R15; 7 SDD1, R16; 8 VCC, +3V0_SD, **C29 2.2 µF** and C18 100 nF, as its
 reference design asks 2.2 µF and pull-ups of 10–100 kΩ (6), nothing in the clock.
 
-**J3, Able's microSD socket**, push-push ([`PARTS.md`](PARTS.md)), its card-detect switch not
+**J3, Able's microSD socket**, Same Sky's MSD-4-A, push-push, −40 to +85 °C (its sheet rev. 1.02;
+[`PARTS.md`](PARTS.md)), its card-detect switch not
 wired; the card's contacts in SPI mode (ATP's microSD sheet, table 2-0): 1 DAT2, R12 100 kΩ to
 +3V0_SD; 2 CD/DAT3, MEM_CS, R13; 3 CMD, MEM_DI, R14; 4 VDD, +3V0_SD, **C17 1 µF** and C18 100 nF;
 5 CLK, MEM_SCK; 6 VSS; 7 DAT0, MEM_DO, R15; 8 DAT1, R16; the shell to GND.
@@ -297,7 +320,7 @@ The pull-ups on +3V0_SD, not +3V0, so that a memory switched off is not fed thro
 | +3V0_GNSS | U13 OUT (1), regulator C | U11 VCC (B1) and V_IO (J4) | C38 10 µF and C39 100 nF at U11 |
 | +3V0_SEN | U2 LSOUT2 (31), load switch 2 | FB1; U7 VDDIO (5); U9 VDD (2), VDDIO (13) and SPI_CS (4); U10 VDD (8), VDDIO (4), SDO (3) and CSB (7); U12 VDD (3); R11, R26–R29 | C25 100 nF at U7; C40 1 µF and C41 100 nF at U9; C43 and C44 100 nF at U10; C45 100 nF at U12 |
 | +3V0_IMU | FB1 from +3V0_SEN | U7 VDD (8) | C20 1 µF and C22 100 nF at U7 |
-| DCC, DECD, DECA, DECRF | U1 43, 44, 46, 36 | L1, FB2, L2 with C36 | C34 4.7 µF at DECD; C35 2.2 µF at DECA |
+| DCC, DECD, DECA, DECRF | U1 43, 44, 46, 36 | L1, FB2; DECRF joined to DECA | C34 2.2 µF at DECD; C35 2.2 µF at DECA; C36 2.2 µF at DECRF |
 | GND | one plane | every ground above; the cell's minus through J2 | — |
 
 The signals' nets are in U1's table.
@@ -342,15 +365,15 @@ under table 17), acquiring 8.5–14.5 mA at VCC and some 2.4 mA at V_IO, typical
 | D1 | SMF12A, one-way | SOD-123FL | C19077506 | ✔ | ✔ |
 | D2 | Hongjiacheng H5VUT2U | SOT-23 | C20615824 | ✔ | ✔ |
 | D3 | Lite-On LTST-C195KGJRKT | 1.6 × 1.5 mm | C125104 | ✔ | ✔ |
-| X1 | 32 MHz, CL 8 pF, ±40 ppm in all; drive 100 µW at most, its ESR and C0 within the datasheet's figure 17 (Nordic's own 2016 crystal: 35 Ω, 0.74 pF; 11.10.1) | 2016 | to choose, its sheet read | ✔ | ✔ |
-| X2 | 32.768 kHz, CL 9 pF, ±20 ppm; ESR 100 kΩ, C0 2 pF and drive 0.5 µW at most (11.10.2) | 2012 | to choose, its sheet read | ✔ | ✔ |
-| L1 | 4.7 µH ±20 %, 120 mA or more, 0.65 Ω at most (the reference's L1, table 88); Murata LQM21PN4R7MGRD, 288 mΩ and 800 mA by JLCPCB's data, its sheet to read | 0805 | C86090 | ✔ | ✔ |
-| L2 | 1.0 nH ±0.2 nH, 750 mA (the reference's L5, table 88); Murata LQG15HS1N0B02D, 1 A by JLCPCB's data, its sheet to read | 0402 | C162538 | ✔ | ✔ |
+| X1 | Epson FA-128, Q22FA12800025: 32 MHz, CL 8 pF, ±10 ppm at 25 °C, ±10 ppm from −20 to +75 °C; ESR 60 Ω at most, C0 0.70 pF typical, drive 100 µW at most | 2016 | C187794 | ✔ | ✔ |
+| X2 | TKD SF20WK32768D91T004: 32.768 kHz, CL 9 pF, ±20 ppm at 25 °C; ESR 80 kΩ, C0 1.5 pF and drive 0.5 µW at most | 2012 | C2838163 | ✔ | ✔ |
+| L1 | Murata LQM21PN4R7MGRD: 4.7 µH ±20 %, 0.23 Ω ±25 %, 0.8 A at 85 °C and 0.6 A at 125 °C (Murata JELF243B-0026J-01, 3); the reference's L1 asks 120 mA and 0.65 Ω at most (table 88) | 0805 | C86090 | ✔ | ✔ |
 | FB1, FB2 | Murata BLM18PG121SN1D, 120 Ω | 0603 | C14709 | ✔ | ✔ |
 | J1 | M8 D-coded four-pole socket, wired to four pads | — | by hand | ✔ | ✔ |
 | J2 | JST SM03B-SRSS-TB | SH 3 | C160403 | ✔ | ✔ |
-| J3 | microSD socket, push-push | — | to choose | — | ✔ |
+| J3 | Same Sky MSD-4-A, microSD, push-push, −40 to +85 °C | — | C22367949 | — | ✔ |
 | J4 | Hirose U.FL-R-SMT-1(80) | U.FL | C88374 | ✔ | ✔ |
+| W1 | Kinghelm KHB135-38(11)-28-A/3: a waterproof SMA female bulkhead in the box's wall, 12 mm of thread, its sealing ring, washer and nut; 135 mm of 1.13 mm coax to an I-PEX plug on J4 | — | C367438 | — | ✔ |
 | TC1 | Tag-Connect TC2030-NL | pads | — | ✔ | ✔ |
 | TP1–TP3 | test pads | pads | — | ✔ | ✔ |
 | R8, R9, R25 | 10 kΩ | 0402 | C25744 | ✔ | ✔ |
@@ -361,20 +384,15 @@ under table 17), acquiring 8.5–14.5 mA at VCC and some 2.4 mA at V_IO, typical
 | R31, R32 | 0 Ω | 0402 | C17168 | ✔ | ✔ |
 | R33 | the pad, not fitted | 0402 | — | — | — |
 | C4, C5, C11, C30, C38, C42 | 10 µF 50 V | 1206 | C13585 | ✔ | ✔ |
-| C34 | 4.7 µF 16 V X5R | 0603 | C19666 | ✔ | ✔ |
-| C7, C35, C37 | 2.2 µF 16 V | 0603 | C23630 | ✔ | ✔ |
+| C7, C34–C37 | 2.2 µF 16 V | 0603 | C23630 | ✔ | ✔ |
 | C29 | 2.2 µF 16 V | 0603 | C23630 | ✔ | — |
 | C1, C3, C13, C14, C16, C20, C40, C46 | 1 µF 50 V | 0805 | C28323 | ✔ | ✔ |
 | C17 | 1 µF 50 V | 0805 | C28323 | — | ✔ |
 | C2, C6, C8, C9, C12, C15, C18, C22, C25, C31–C33, C39, C41, C43–C45 | 100 nF 50 V | 0402 | C307331 | ✔ | ✔ |
-| C36 | 1.0 pF C0G 50 V, ±0.25 pF (the reference's C8, table 88) | 0402 | C1550 | ✔ | ✔ |
 
 The codes are LCSC's own pages; whether JLCPCB holds each as a basic or an extended part is seen in
 EasyEDA when the parts are placed.
 
 ## Open
 
-1. **The QFN52's layout**: the datasheet's reference is drawn for the CSP98; Nordic's
-   reference-layout pages list a QFN package, version 1.0, not yet read here — the pins, the
-   crystals and the supply parts checked against it before the board is drawn. ANT (pin 34) is
-   left open, R33's pad to GND kept empty.
+None.

@@ -33,7 +33,7 @@ sheet is not read. The pins are in [`PINS.md`](PINS.md).
 | memory, Able | **microSD socket** and **ATP's industrial microSDHC** | — | hours to days; **operating −40 to 85 °C**, non-operating −55 to 90 °C, vibration 6 Grms (its spec v1.0, §3.6) | read |
 | position | **u-blox MIA-M10Q** | LGA53, 4.5 × 4.5 mm | position for the finding and Able's track; 4 g / 500 m/s limits; ~12 mA tracking; −40 to +85 °C | read |
 | position antenna, Baker | **Maxtena M1516HCT-P-UFL** — fallback **Johanson 1575AT43A0040001E** | helix 33 × Ø 13.2 mm on a U.FL coax, the coax sealed where it leaves the box / chip 7 × 2 mm | circular, no ground plane, 3 g | read — whether it can be bought off a shelf, **to find out** |
-| position antenna, Able | **Maxtena M1516HCT-P-SMA** on a bulkhead SMA through the box | Ø 18.5 mm, IP67 with its O-ring | the same, screwed on outside | read |
+| position antenna, Able | **Maxtena M1516HCT-P-SMA** on a bulkhead SMA through the box (Kinghelm KHB135-38(11)-28-A/3, its lead to the board's U.FL) | Ø 18.5 mm, IP67 with its O-ring | the same, screwed on outside | read |
 | radio | **a SX1262 module with an antenna socket** — proposed **Seeed Wio-SX1262** with IPEX, 11.6 × 11 × 2.95 mm, 862–930 MHz, 22 dBm; else M5Stack's Stamp LoRa-1262 I, 14 × 10 × 2.4 mm, its socket IPEX-4 (MHF4) | LGA/stamp | LoRa 868 MHz; the chip's figures from Semtech's sheet: −124 / −137 dBm, 45 mA sending, 5.3 mA listening, 0.6 µA asleep | read — −40 to +85 °C; VCC 1.8–3.6 V, so straight from the LiFePO4 cell or a rail; 125 mA at 22 dBm; asleep 1.62 µA |
 | radio antenna | **chosen** (below): Baker in a 20 mm body ETEILY ET-868HCA-5L10C-U, in 30–40 mm or the nose Linx ANT-868-WRT-UFL; Able Linx ANT-868-WRT-UFL inside its box; all on U.FL, nothing soldered | — | the link's margins in `calc/out/numbers.md` | — |
 | cell, Able | **LTOPOW LFP103042, LiFePO4** | pouch 10 × 30 × 42 mm, 14 g | 720 mAh at 3.2 V; LiFePO4 for the shocks and its safety; charge 0–45 °C, **discharge −10 to 80 °C** — the cold limit is the cell's, not the electronics' | read (LTOPOW's product page) |
@@ -68,8 +68,8 @@ load, 0.07 µA disabled; the enable high above 0.9 V and low under 0.3 V, held l
 has 1 µF at its input, against the sheet's 0.47 µF effective at the least (5.3, note 2);
 regulator A 1 µF and 100 nF at its output, regulator C 10 µF and 100 nF at the GNSS; the
 memory's rail 1 µF and 100 nF at Able's slot, 2.2 µF and 100 nF at Baker's SD NAND, whose
-reference design asks 2.2 µF (CSNP1GCR01-BOW V1.1, 6). **From the cell** the nPM1300 passes to VSYS through
-160 mΩ (PS v1.1, 6.2.12, RONCHARGER): at 3.10 V, where the firmware switches off, and a full
+reference design asks 2.2 µF (CSNP1GCR01-BOW V1.1, 6). **From the cell** the nPM1300 passes to VSYS
+through 160 mΩ (PS v1.1, 6.2.12, RONCHARGER): at 3.10 V, where the firmware switches off, and a full
 300 mA the rail still stands above 2.9 V, and no part asks more than 2.8 V. **On the cable** the
 regulators lose 2 V: the card's 100 mA is 0.2 W in regulator B, some 33 °C over the board
 (166.1 °C/W, its 5.4), a +22 dBm frame's 125 mA 0.25 W in regulator A while the frame lasts.
@@ -158,7 +158,7 @@ ones in parallel, a capacitor chosen by what it keeps at its working voltage.
 | air | **SHT45-AD1F-R2** | Sensirion V7.3 | **C5360602** (JLCPCB's parts list, 18 Nov 2026) |
 | position | **MIA-M10Q-00B** (-01 or -02, the ROM's revision; -01B- another) | u-blox R08 | **C6990279** (the 00B) |
 | memory, Baker | **CSNP1GCR01-BOW** | CS V1.1 | **C2691593** |
-| memory, Able | a microSD socket, push-push — a basic part if one is | — | in EasyEDA |
+| memory, Able | **Same Sky MSD-4-A**, push-push, −40 to +85 °C, 5 000 cycles — none found among JLCPCB's basic parts | Same Sky MSD-4-A rev. 1.02 | **C22367949** |
 | radio | **Seeed Wio-SX1262**, the IPEX version | Seeed V1.0 | Seeed's own; not at LCSC as far as known |
 | contact | **M8 D-coded four-pole male panel socket, all plastic, brass gold-plated pins** — the maker's part to be found against that | the chosen maker's | panel-mounted and hand-wired, not placed by JLCPCB |
 | GNSS socket | a U.FL receptacle (Hirose U.FL-R-SMT-1 or its LCSC equal) | — | in EasyEDA |
@@ -166,10 +166,10 @@ ones in parallel, a capacitor chosen by what it keeps at its working voltage.
 | the 3.0 V regulators, three | **TI TPS7A2030PDQNR** (X2SON-4, 1 × 1 mm) | TI SBVS338H | **C5220164** |
 | the wake's guard | **AO3400A** (SOT-23) | AOS Rev 3.1 | **C20917**, a basic part; its 10 kΩ 0402 **C25744**, basic |
 | the contact's TVS | **SMF12A**, one-way (SOD-123FL) | Hongjiacheng (R+O) SMF Rev2.2 | **C19077506** |
-| crystal 32 MHz | SMD **2016**, **CL 8 pF**, total tolerance **±40 ppm** | the nRF54LM20 datasheet v1.0, §10.3, the reference BOM (X1) | in EasyEDA |
-| crystal 32.768 kHz | SMD **2012**, **CL 9 pF**, total tolerance **±20 ppm** | the same (X2) | in EasyEDA |
-| the processor's own DC/DC coil | **4.7 µH** as the reference asks (its L1: 0603, 120 mA, 0.65 Ω) — **in a larger case, lower DC resistance** (the least voltage lost), e.g. 0805–1008 or the MLP2016 class | the same (L1) | in EasyEDA |
-| the processor's supply parts | as Nordic's reference (figure 189, table 88): 10 µF and 100 nF at one VDD, 100 nF at each other; 4.7 µF at DECD; a 120 Ω bead from DECD to DECA, 2.2 µF at DECA; DECRF from DECA through 1.0 nH with 1.0 pF beside it; 2.2 µF at DECUSB; 200 Ω 1 % from TXRTUNE to ground | the same | basic parts where they are |
+| crystal 32 MHz | **Epson FA-128, Q22FA12800025**: SMD **2016**, **CL 8 pF**, ±10 ppm and ±10 ppm from −20 to +75 °C, ESR 60 Ω | the nRF54LM20 datasheet v1.0, §10.3, the reference BOM (X1); Epson FA-128_E_Ver1.3 | **C187794** |
+| crystal 32.768 kHz | **TKD SF20WK32768D91T004**: SMD **2012**, **CL 9 pF**, **±20 ppm**, ESR 80 kΩ | the same (X2); TKD's sheet of the K2012 series | **C2838163** |
+| the processor's own DC/DC coil | **Murata LQM21PN4R7MGRD**: **4.7 µH** ±20 % as the reference asks (its L1: 0603, 120 mA, 0.65 Ω) — **in a larger case, lower DC resistance** (the least voltage lost): 0805, 0.23 Ω ±25 %, 0.8 A at 85 °C | the same (L1); Murata JELF243B-0026J-01 | **C86090** |
+| the processor's supply parts | as Nordic's reference for the QFN52 (nRF54LM20B-QGAA reference package, rev. 1.0): 10 µF and 100 nF at one VDD, 100 nF at each other; 2.2 µF at DECD; a 120 Ω bead from DECD to DECA; DECRF joined to DECA, 2.2 µF at each; 2.2 µF at DECUSB; 200 Ω 1 % from TXRTUNE to ground | the same | basic parts where they are |
 
 ## The 868 MHz antenna — chosen
 
@@ -179,7 +179,7 @@ All on the Wio-SX1262's **U.FL** socket, a bought antenna on its lead, nothing s
 |---|---|---|---|---|
 | **Baker in a 20 mm body** (inside some 17–18 mm) | **ETEILY ET-868HCA-5L10C-U**, a coil | 32 mm, Ø ~5; 10 cm of 1.13 mm coax, U.FL | 864–868 MHz; "3 dBi" the seller's — a coil is some −3 to −6 dB in truth | the only one that fits and comes on U.FL |
 | **Baker in a 30–40 mm body, or in the nose** | **Linx ANT-868-WRT-UFL**, a dipole puck | Ø 19 × 10 mm; 216 mm, U.FL; its counterpoise in the lead, no ground plane | VSWR ≤ 1.4, peak 3.8 dBi, 48 % (its sheet) | the one professional piece with measured figures |
-| **Able, in its sealed box** | **Linx ANT-868-WRT-UFL** under the lid | as above | as above | nothing through the wall; **should the reach not do**, Ebyte TX868-JZ-5 outside on an SMA bulkhead (2.0 dBi, SWR ≤ 1.5, its sheet), inside a U.FL–SMA *female* lead |
+| **Able, in its sealed box** | **Linx ANT-868-WRT-UFL** under the lid | as above | as above | nothing through the wall; **should the reach not do**, Ebyte TX868-JZ-5 outside on a second SMA bulkhead (2.0 dBi, SWR ≤ 1.5, its sheet), the same Kinghelm lead as the GNSS's (C367438) to the module's socket |
 | **Ham** | the antenna in Seeed's kit (2 dBi, U.FL) | — | — | for finding, a rod on a U.FL–SMA lead, turned by hand |
 
 The pattern in the rocket is not to be decided on paper: the first flight's log measures it — the
@@ -228,12 +228,8 @@ antenna socket and a cell's charger.
    with its protection, its NTC and its lead, as Able's LFP103042 is to be ordered too.
 2. The 868 MHz antennas: chosen (above); ETEILY's own sheet still to be had — its figures are the
    seller's.
-3. The small parts — the microSD socket and the SMA bulkheads — by JLCPCB's codes; the two crystals
-   chosen by their sheets against the processor's limits, and the coils' sheets read
-   ([`BOARD.md`](BOARD.md), *The bill of materials*).
-   The datasheet's reference circuit is for the CSP98; Nordic's reference-layout pages list a
-   QFN package, version 1.0, to be read for its pins; the unused antenna pin is left open
-   ([`BOARD.md`](BOARD.md), *U1*).
+3. J1's maker: no all-plastic D-coded socket found yet; Binder's 86 6321 1120 00404 (D-coded, four
+   contacts, soldered, IP67, −40 °C) has a housing of nickel-plated zinc.
 4. The sheets marked "to read".
 
 ## The contact — M8
