@@ -186,10 +186,15 @@ and straight, kept twisted to the contact ([`PARTS.md`](PARTS.md), *The contact 
 **Seeed's Wio-SX1262**, the IPEX version, 11.6 × 11 mm, twelve pads (its datasheet V1.0): 1 RF_SW,
 LORA_RFSW, high to receive; 2 MISO, LORA_MISO; 3 MOSI, LORA_MOSI; 4 SCK, LORA_SCK; 5 NRST,
 LORA_NRST; 6 NSS, LORA_NSS; 7 GND; 8 VCC, +3V0, 1.8–3.6 V; 9 ANT, open, the IPEX socket used; 10
-GND; 11 BUSY, LORA_BUSY; 12 DIO1, LORA_DIO1. **C11 100 µF and C12 100 nF** at VCC: Seeed's
-reference design shows no capacitor, and these are not from a sheet — they keep a frame's 125 mA
-at +22 dBm off the processor's rail; their worth is seen on the kit (*Open*). The 868 MHz antenna
-on the module's own socket ([`PARTS.md`](PARTS.md), *The 868 MHz antenna — chosen*).
+GND; 11 BUSY, LORA_BUSY; 12 DIO1, LORA_DIO1. **C11 10 µF and C12 100 nF** at VCC, the pair the
+position has at its module (*U11*); Seeed's reference design shows none. A frame's 125 mA at +22 dBm
+(Seeed's datasheet V1.0) comes from U5, its rise ramped over 200 µs by the firmware (SetTxParams,
+SET_RAMP_200U: Semtech's SX1261/2 datasheet rev. 1.2, table 13-41), where U5 holds a step of 1 to
+300 mA in 1 µs on 1 µF within some 60 mV (SBVS338H, figure 5-51); C11 is a reservoir at the module's
+pads. No more than that on +3V0: with its input fallen, U5's output capacitors drive current back
+through it, which TI allows at 5 % of its rated current, 15 mA, for a short time (SBVS338H, 6.3.7).
+The 868 MHz antenna on the module's own socket ([`PARTS.md`](PARTS.md), *The 868 MHz antenna —
+chosen*).
 
 ## U11 — the position
 
@@ -283,7 +288,7 @@ The pull-ups on +3V0_SD, not +3V0, so that a memory switched off is not fed thro
 | NTC | the cell's thermistor through J2 | U2 NTC (18) | — |
 | HALL_A | U8 OUT (2) | Q1's source (2); R25 | — |
 | SHPHLD | Q1's drain (3) | U2 SHPHLD (15) | — |
-| +3V0 | U5 OUT (1) | U1 VDD (6, 42, 51); U4 VCC (8); U2 VDDIO (12), LSIN1 (28) and LSIN2 (30); R8, R9; TC1 1 | C14 1 µF and C15 100 nF at U5; C30 10 µF and C31 100 nF at U1 42; C32 and C33 100 nF at U1 6 and 51; C11 100 µF and C12 100 nF at U4; C8 100 nF at U2 |
+| +3V0 | U5 OUT (1) | U1 VDD (6, 42, 51); U4 VCC (8); U2 VDDIO (12), LSIN1 (28) and LSIN2 (30); R8, R9; TC1 1 | C14 1 µF and C15 100 nF at U5; C30 10 µF and C31 100 nF at U1 42; C32 and C33 100 nF at U1 6 and 51; C11 10 µF and C12 100 nF at U4; C8 100 nF at U2 |
 | +3V0_SD | U6 OUT (1), its EN (3) from U1 P2.03 | U3 VCC (8) or J3 VDD (4); R12–R16; TP2 | C18 100 nF, with C29 2.2 µF at U3 or C17 1 µF at J3 |
 | GNSS_EN | U2 LSOUT1 (29), load switch 1 | U13 EN (3) | — |
 | +3V0_GNSS | U13 OUT (1), regulator C | U11 VCC (B1) and V_IO (J4) | C38 10 µF and C39 100 nF at U11 |
@@ -341,8 +346,7 @@ its start (R08, under table 17), acquiring 8.5–14.5 mA at VCC and some 2.4 mA 
 | R30 | 200 Ω 1 % | 0402 | C25087 | ✔ | ✔ |
 | R31, R32 | 0 Ω | 0402 | C17168 | ✔ | ✔ |
 | R33 | the pad, not fitted | 0402 | — | — | — |
-| C11 | 100 µF 6.3 V | 1206 | C15008 | ✔ | ✔ |
-| C4, C5, C30, C38, C42 | 10 µF 50 V | 1206 | C13585 | ✔ | ✔ |
+| C4, C5, C11, C30, C38, C42 | 10 µF 50 V | 1206 | C13585 | ✔ | ✔ |
 | C34 | 4.7 µF 16 V X5R | 0603 | C19666 | ✔ | ✔ |
 | C7, C35, C37 | 2.2 µF 16 V | 0603 | C23630 | ✔ | ✔ |
 | C29 | 2.2 µF 16 V | 0603 | C23630 | ✔ | — |
@@ -360,9 +364,7 @@ EasyEDA when the parts are placed.
    reference-layout pages list a QFN package, version 1.0, not yet read here — the pins, the
    crystals and the supply parts checked against it before the board is drawn. ANT (pin 34) is
    left open, R33's pad to GND kept empty.
-2. **C11 and C12 at the radio**: not from a sheet; kept or changed by what the kit shows at a
-   frame.
-3. **The air sensor's capacitor**: 100 nF, as at the other sensors; Sensirion's typical circuit
+2. **The air sensor's capacitor**: 100 nF, as at the other sensors; Sensirion's typical circuit
    (V7.3, figure 1) is drawn as a picture and its value not yet read from it.
-4. **Regulator A's load at every part's maximum**: some 180 mA of 300 from the radio and the
+3. **Regulator A's load at every part's maximum**: some 180 mA of 300 from the radio and the
    heater (*The load*); the processor's and the sensors' maxima to be added.
