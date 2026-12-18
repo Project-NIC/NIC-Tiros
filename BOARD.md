@@ -255,8 +255,8 @@ SET and RESET; 13 VDDIO, +3V0_SEN; 15 INT, MAG_INT; 16 SDA, AUX_SDA; 3, 6–8, 1
 100 nF; 5 INT, BARO_INT; 6 VSS; 7 CSB to VDDIO, for I2C; 8 VDD, +3V0_SEN, C43 100 nF. Its port to
 the outside as [`OPTIONS.md`](OPTIONS.md) has it.
 
-**U12, the air**, Sensirion's SHT45-AD1F, DFN-4, on AUX at 0x44 (V7.3, 5.4): 1
-SDA, AUX_SDA; 2 SCL, AUX_SCL; 3 VDD, +3V0_SEN, C45 100 nF; 4 VSS. **On a thin tongue at a hole**
+**U12, the air**, Sensirion's SHT45-AD1F, DFN-4, on AUX at 0x44 (V7.3, 5.4): 1 SDA, AUX_SDA; 2
+SCL, AUX_SCL; 3 VDD, +3V0_SEN, C45 100 nF (figure 1); 4 VSS. **On a thin tongue at a hole**
 ([`OPTIONS.md`](OPTIONS.md)), its die pad not soldered and no copper under it but its pads, the
 copper keeping the heat from its heater (5.3). The heater at 110 mW, 55 mA at most, within load
 switch 2's 100 mA ([`hamilton/FIRMWARE.md`](hamilton/FIRMWARE.md)).
@@ -364,7 +364,5 @@ EasyEDA when the parts are placed.
    reference-layout pages list a QFN package, version 1.0, not yet read here — the pins, the
    crystals and the supply parts checked against it before the board is drawn. ANT (pin 34) is
    left open, R33's pad to GND kept empty.
-2. **The air sensor's capacitor**: 100 nF, as at the other sensors; Sensirion's typical circuit
-   (V7.3, figure 1) is drawn as a picture and its value not yet read from it.
-3. **Regulator A's load at every part's maximum**: some 180 mA of 300 from the radio and the
+2. **Regulator A's load at every part's maximum**: some 180 mA of 300 from the radio and the
    heater (*The load*); the processor's and the sensors' maxima to be added.
