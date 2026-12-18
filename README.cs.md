@@ -83,6 +83,7 @@ Stránky jsou anglicky.
 | [`PRINCIPLE.md`](PRINCIPLE.md), [`calc/`](calc/) | bloky, spojení a stavy jednotky; fyzika a výpočty jako skripty, jejich výsledky v `calc/out/` |
 | [`PARTS.md`](PARTS.md) | součástky proti požadavkům, které plní |
 | [`PINS.md`](PINS.md) | piny procesoru, pro kreslení desky |
+| [`BOARD.md`](BOARD.md) | deska: každá součástka, pin, net a hodnota a její rozpiska, pro její kreslení |
 | [`MUF.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/MUF.md), [`RECORD.md`](RECORD.md) | formát záznamu a profil Tirose v něm |
 | [`hamilton/`](hamilton/README.md) | stavy firmwaru a co jednotku mezi nimi posouvá; ovladače, logika jednotky a projekt pro Zephyr ([`FIRMWARE.md`](hamilton/FIRMWARE.md), `make test`) |
 | [`SETTINGS.md`](SETTINGS.md) | každé nastavení, jeho výchozí hodnota a rozsah |

@@ -85,6 +85,7 @@ The pages are in English.
 | [`PRINCIPLE.md`](PRINCIPLE.md), [`calc/`](calc/) | the blocks, the links and the states of a unit; the physics and the sums, as scripts, their results in `calc/out/` |
 | [`PARTS.md`](PARTS.md) | the parts against the requirements they meet |
 | [`PINS.md`](PINS.md) | the processor's pins, for drawing the board |
+| [`BOARD.md`](BOARD.md) | the board: every part, pin, net and value, and its bill of materials, for drawing it |
 | [`MUF.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/MUF.md), [`RECORD.md`](RECORD.md) | the record format and Tiros's profile in it |
 | [`hamilton/`](hamilton/README.md) | the firmware's states and what moves a unit between them; the drivers, the unit's logic and the Zephyr project ([`FIRMWARE.md`](hamilton/FIRMWARE.md), `make test`) |
 | [`SETTINGS.md`](SETTINGS.md) | every setting, its default and its range |

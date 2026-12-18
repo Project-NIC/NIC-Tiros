@@ -85,6 +85,7 @@ Ham — его собственный минимум или ваше тело к
 | [`PRINCIPLE.md`](PRINCIPLE.md), [`calc/`](calc/) | блоки, связи и состояния устройства; физика и расчёты в виде скриптов, их результаты в `calc/out/` |
 | [`PARTS.md`](PARTS.md) | детали против требований, которым они отвечают |
 | [`PINS.md`](PINS.md) | выводы процессора, для рисования платы |
+| [`BOARD.md`](BOARD.md) | плата: каждая деталь, вывод, цепь и номинал и её спецификация, для её рисования |
 | [`MUF.md`](https://github.com/Project-NIC/NIC-SDK/blob/main/MUF.md), [`RECORD.md`](RECORD.md) | формат записи и профиль Tiros в нём |
 | [`hamilton/`](hamilton/README.md) | состояния прошивки и что переводит устройство между ними; драйверы, логика устройства и проект для Zephyr ([`FIRMWARE.md`](hamilton/FIRMWARE.md), `make test`) |
 | [`SETTINGS.md`](SETTINGS.md) | каждая настройка, её значение по умолчанию и диапазон |

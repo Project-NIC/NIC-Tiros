@@ -18,7 +18,8 @@ in [`PRINCIPLE.md`](PRINCIPLE.md).
 
 - what the units must do ([`REQUIREMENTS.md`](REQUIREMENTS.md)), how they work
   ([`PRINCIPLE.md`](PRINCIPLE.md)), their parts and their pins ([`PARTS.md`](PARTS.md),
-  [`PINS.md`](PINS.md)),
+  [`PINS.md`](PINS.md)), and the board's every part, pin, net and value, for drawing it
+  ([`BOARD.md`](BOARD.md)),
 - the radio and its frames ([`RADIO.md`](RADIO.md)), the record ([`RECORD.md`](RECORD.md)), the
   settings ([`SETTINGS.md`](SETTINGS.md)), the boot log ([`BOOTLOG.md`](BOOTLOG.md)), the units'
   states ([`hamilton/`](hamilton/README.md)) and Ham, the receiver ([`ham/`](ham/README.md)),
@@ -31,7 +32,10 @@ in [`PRINCIPLE.md`](PRINCIPLE.md).
 
 ## What is open
 
-- the board, to be drawn,
+- the board, to be drawn, and the points left open in its page, each settled before a board is
+  built ([`BOARD.md`](BOARD.md#open)): the termination of the processor's unused ANT pin, the
+  capacitors at the radio, the air sensor's capacitor and regulator A's load at every part's
+  maximum,
 - the parts still open in [`PARTS.md`](PARTS.md#open): Baker's 10440 and its maker's sheet, the
   868 MHz antenna maker's own sheet, the small parts by their codes, and a reference layout for
   the processor's QFN52 package, which Nordic has not published,
