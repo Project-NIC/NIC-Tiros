@@ -39,7 +39,7 @@ int rec_begin(struct muf_writer *w, muf_write_fn write, void *ctx, uint16_t sess
 		{ 0x10, fast_hz * 1000u, 17, 28, 0 }, { 0x11, 10000, 80, 6, 0 }, { 0x12, 10000, 21, 22, 0 },
 		{ 0x13, 0, 96, 5, 1 }, { 0x05, 1000, 28, 17, 0 }, { 0x06, 0, 1, 48, 0 },
 	};
-	struct muf_head h = { 'T', session, unit, 0, { 0, 7, 0 }, 1, start_us, 0, "" };
+	struct muf_head h = { 'T', session, unit, 0, { 0, 9, 0 }, 1, start_us, 0, "" };
 	uint8_t c[48];
 
 	strncpy(h.name, name, sizeof(h.name) - 1);

@@ -4,8 +4,8 @@
  * back. Signed frames (commands, answers, the pieces, the beacon): the whole frame before its tag
  * authenticated, nothing encrypted; a beacon hidden by BEACON_SECRET has its bytes 6–21 encrypted,
  * the head authenticated. The live view is not signed.
- * The AES-CCM itself is the platform's — CRACEN through PSA on the nRF54, mbedTLS on Ham's ESP32 —
- * given as one function; the frames' rules are here, the same on both. */
+ * The AES-CCM itself is the platform's — CRACEN through PSA on the nRF54, the units' and Ham's,
+ * OpenSSL in the tests on a computer — given as one function; the frames' rules are here. */
 #ifndef TIROS_SEAL_H
 #define TIROS_SEAL_H
 #include <stddef.h>

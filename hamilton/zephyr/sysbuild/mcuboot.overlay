@@ -1,0 +1,19 @@
+/* NIC-Tiros — MCUboot's devicetree: the serial recovery's door is a USB serial port on the
+ * contact's pair, the one CDC ACM node MCUboot's adapter takes (DEVICE_DT_GET_ONE); MCUboot has
+ * no console of its own (hamilton/FIRMWARE.md). This file takes the place of MCUboot's own
+ * boot/zephyr/app.overlay, so it says what that one says: MCUboot linked in its own partition. */
+#include "../partitions.dtsi"
+
+/ {
+	chosen {
+		zephyr,code-partition = &boot_partition;
+	};
+};
+
+&zephyr_udc0 {
+	status = "okay";
+
+	boot_cdc_acm_uart: boot_cdc_acm_uart {
+		compatible = "zephyr,cdc-acm-uart";
+	};
+};

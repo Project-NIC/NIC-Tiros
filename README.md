@@ -14,13 +14,14 @@ it is found. Built from ordinary parts, at a fraction of what such trackers are 
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-red.svg)](https://opensource.org/licenses/MIT)
 [![License: CERN-OHL-P v2](https://img.shields.io/badge/License-CERN--OHL--P%20v2-red.svg)](https://ohwr.org/cern_ohl_p_v2.txt)
-![Version: 0.7 — concept](https://img.shields.io/badge/version-0.7%20concept-blue.svg)
+![Version: 0.9 — concept](https://img.shields.io/badge/version-0.9%20concept-blue.svg)
 
 </div>
 
-> ⚠️ **Concept 0.7:** the design is settled to its detail — the radio's frames, the settings, the
-> boot log, the firmware's states and Ham's page — and the antennas and the contact are chosen; no
-> board is drawn and nothing is built.
+> ⚠️ **Concept 0.9:** the design is settled to its detail — the radio's frames, the settings, the
+> boot log, the firmware's states, Ham's page and its own board — the antennas chosen, the contact
+> left open until the box; the firmware is written, tested on a computer and built for the boards, a
+> unit's update by SMP among it, and it waits for boards to run on. The drawn boards come after 0.9.
 
 ## What it is
 
@@ -53,7 +54,7 @@ is no weather station.
 <img src="pictures/Baker.jpg" width="400" alt="Baker"/></p>
 
 Baker and Able are the same idea — **a narrow board, the GNSS antenna out of one end, the LoRa wire
-out of the other, the contact — a sealed M8 — in an end or on the side, the cell on a connector** —
+out of the other, a sealed contact in an end or on the side, the cell on a connector** —
 one construction, **Goddard**, and one firmware, **Hamilton**. Their housings, **Mercury**
 and **Gemini**, are a recommendation to the builder, not a drawn box: a cigar, a tin, whatever the
 model has room for.
@@ -67,12 +68,13 @@ blocks of a sector, each with its CRC, every stream and value described in the f
 profile in [`RECORD.md`](RECORD.md). The radio carries a live view in flight and, after landing, the
 last good position — slowly and robustly — until the unit is found. Two channels at 868 MHz: the
 low-power one, free of any duty limit, for everything on the field; the 500 mW one for the beacon
-and wherever reach is wanted. A unit is made ready over the radio and finds its own launch, top and
-landing; every threshold is a setting, and the whole table of settings is sent to it at once, only
-from close by or on the cable. The frames that command are signed with the set's key, given on the
-cable and never sent on the air. Every unit keeps a log of its last 64 starts, so a unit that will
-not start says why. **Finding it:** the last fix brings you near, and Ham's whip — its own null, or
-your body as a shade — leads you the last metres, a fox hunt. The record leaves over USB, as a disk.
+and the live view out of the near one's reach — Ham hears both at once. A unit is made ready over
+the radio and finds its own launch, top and landing; every threshold is a setting, and the whole
+table of settings is sent to it at once, only from close by or on the cable. The frames that command
+are signed with the set's key, given on the cable and never sent on the air. Every unit keeps a log
+of its last 64 starts, so a unit that will not start says why. **Finding it:** the last fix brings
+you near, and Ham's whip — its own null, or your body as a shade — leads you the last metres, a fox
+hunt. The record leaves over USB, as a disk.
 
 ## Where to find what
 
@@ -92,7 +94,7 @@ The pages are in English.
 | [`RADIO.md`](RADIO.md) | the radio's channels, frames and key, byte by byte |
 | [`BOOTLOG.md`](BOOTLOG.md) | the log of the last starts |
 | [`firmware/`](firmware/README.md) | Hamilton's core in plain C, tested on a computer: the frames, the settings, the states, the record (`make test`) |
-| [`ham/`](ham/README.md), [`ham/mockup.html`](ham/mockup.html) | Ham, the receiver: what it does and its page, the page to click through; its core, its page and its ESP-IDF project ([`FIRMWARE.md`](ham/FIRMWARE.md), `make test`) |
+| [`ham/`](ham/README.md), [`ham/mockup.html`](ham/mockup.html) | Ham, the receiver: what it does and its page, the page to click through; its core, its page, its Zephyr project ([`FIRMWARE.md`](ham/FIRMWARE.md), `make test`) and its board ([`BOARD.md`](ham/BOARD.md)) |
 | [`OPTIONS.md`](OPTIONS.md) | the tree of what was chosen and what else was weighed |
 | [`WHY.md`](WHY.md) | what was taken in and then left, and why |
 | [`NAMES.md`](NAMES.md) | the names, and what they come from |
@@ -102,8 +104,8 @@ The pages are in English.
 ## Open
 
 What is closed, what is open and what only a built unit can tell is in [`STATUS.md`](STATUS.md). No
-board is drawn and nothing is built. What is not known is marked **open** in the pages, and a part
-whose sheet is not yet read **to read**.
+board is drawn and nothing has run on hardware; the drawn boards come after 0.9. What is not known
+is marked **open** in the pages, and a part whose sheet is not yet read **to read**.
 
 The software under the MIT licence, see [LICENSE](LICENSE); the hardware design, the pages and the
 pictures, under the CERN-OHL-P v2, see [LICENSE-HW](LICENSE-HW).

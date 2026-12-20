@@ -43,14 +43,15 @@ out("readout", "1 GB over a full-speed USB, for comparison", f"{1e9/usb_fs/60:.0
 out("readout", "Baker's whole memory that way", f"{p.BAKER_MEMORY_MB*1e6/spi:.0f} s")
 
 # radio: airtime
-for sf, bw in [(7, 125), (7, 250), (9, 125)]:
+for sf, bw in [(7, 250), (12, 125)]:              # channel B's mode, channel A's
     t = lora_toa(sf, bw, p.LIVE_PAYLOAD_B)
-    out("radio", f"live packet {p.LIVE_PAYLOAD_B} B, SF{sf}/{bw} kHz", f"{t*1000:.0f} ms → at most {1/t:.0f} a second")
+    out("radio", f"live packet {p.LIVE_PAYLOAD_B} B, SF{sf}/{bw} kHz", f"{t*1000:.0f} ms → at most {1/t:.0f} a second" if sf < 12
+        else f"{t*1000:.0f} ms → one every {10*t:.1f} s at most (10 %)")
 t12 = lora_toa(12, 125, p.BEACON_PAYLOAD_B)
 out("radio", f"beacon {p.BEACON_PAYLOAD_B} B, SF12/125 kHz", f"{t12:.2f} s")
 out("radio", "beacon once a minute, airtime an hour", f"{t12*3600/p.BEACON_EVERY_S:.0f} s (10 % band: {p.DUTY_10_PERCENT_S_PER_H} s, 1 %: {p.DUTY_1_PERCENT_S_PER_H} s)")
 tl = lora_toa(7, 250, p.LIVE_PAYLOAD_B)
-out("radio", f"a {p.FLIGHT_S} s flight sent continuously at SF7/250", f"{p.FLIGHT_S:.0f} s of air (10 % band: {p.DUTY_10_PERCENT_S_PER_H} s an hour)")
+out("radio", f"a {p.FLIGHT_S} s flight sent continuously at SF7/250, channel B", f"{p.FLIGHT_S:.0f} s of air, no limit there")
 
 # radio: link
 for d in p.DISTANCE_M:
@@ -87,7 +88,7 @@ for d in p.DISTANCE_M + (200,):
 # energy when landed
 asleep_ua = p.MCU_SLEEP_UA + p.PMIC_QUIESCENT_UA + p.RADIO_SLEEP_UA + p.LDO_ON_UA + 2 * p.LDO_OFF_UA
 for tx in p.TX_DBM:
-    per_beacon_mas = p.LORA_TX_MA[tx] * t12 + p.LORA_RX_MA * p.LISTEN_S
+    per_beacon_mas = p.LORA_TX_MA[tx] * t12 + p.LORA_RX_MA * p.LISTEN_A_S
     avg_ua = asleep_ua + per_beacon_mas * 1000 / p.BEACON_EVERY_S
     for unit, mah in p.CELL_MAH.items():
         out("energy", f"landed, beacon/min at +{tx} dBm, {unit} {mah} mAh",
@@ -118,10 +119,10 @@ out("energy", f"flight and descent, live view at +14 dBm", f"{fly_ma:.0f} mA →
 out("energy", "one flight in all, of Baker's cell", f"{(pad_ma*p.PAD_WAIT_MIN+fly_ma*p.FLIGHT_AND_DESCENT_MIN)/60/p.CELL_MAH['Baker']*100:.0f} %")
 
 # Able on a long flight: everything recorded, the GNSS on, a short packet once a minute
-t16 = lora_toa(9, 125, p.ABLE_PACKET_B)
-pkt_ua = (p.LORA_TX_MA[14] * t16 + p.LORA_RX_MA * p.LISTEN_S) * 1000 / p.ABLE_PACKET_EVERY_S
+t16 = lora_toa(12, 125, p.ABLE_PACKET_B)
+pkt_ua = (p.LORA_TX_MA[14] * t16 + p.LORA_RX_MA * p.LISTEN_A_S) * 1000 / p.ABLE_PACKET_EVERY_S
 rec_ma = p.GNSS_TRACK_MA + p.IMU_MA + p.MCU_ACTIVE_MA + p.MEMORY_WRITE_MA * p.MEMORY_WRITE_SHARE + pkt_ua / 1000
-out("energy", f"Able recording all, GNSS on, {p.ABLE_PACKET_B} B (SF9) a minute", f"{rec_ma:.0f} mA → {p.ABLE_LONG_MAH} mAh lasts {p.ABLE_LONG_MAH/rec_ma:.0f} h")
+out("energy", f"Able recording all, GNSS on, {p.ABLE_PACKET_B} B (SF12, channel A) a minute", f"{rec_ma:.0f} mA → {p.ABLE_LONG_MAH} mAh lasts {p.ABLE_LONG_MAH/rec_ma:.0f} h")
 out("energy", "the same with the live view sending all the time", f"{fly_ma:.0f} mA → {p.ABLE_LONG_MAH/fly_ma:.0f} h")
 
 # self-heating in an insulated box: ΔT = P · t / (k · A)

@@ -2,6 +2,7 @@
  * own LEDs and buttons on some of them are to be checked against its user guide before the parts
  * are wired to its headers. */
 #include <zephyr/dt-bindings/regulator/npm13xx.h>
+#include "../partitions.dtsi"
 
 /* Each bus has its sleep state — the pins let go — because the build's device power management
  * asks one of every bus; only the GNSS's UART is ever put to it (gnss.c), while its rail is off. */

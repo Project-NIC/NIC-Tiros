@@ -98,6 +98,22 @@ const check = (ok, what) => { ok ? passes++ : (fails++, console.log("FAIL", what
     check((await p.textContent("#ures")).includes("line 2 refused"), "a value out of range refused, its line named");
     await p.fill("#utab", "NAME baker1\nREC_CLIMB 800"); await p.click("#usend"); await p.waitForTimeout(300);
     check(out.includes('/api/table {"target": "1", "text": "NAME baker1\\nREC_CLIMB 800\\n"}'), "the table sent whole, its last line ended");
+    p.once("dialog", d => d.accept("launch")); await p.click("#ukeep");
+    await p.fill("#utab", "NAME other\n"); await p.selectOption("#ukept", "launch");
+    check((await p.inputValue("#utab")) === "NAME baker1\nREC_CLIMB 800", "a table kept by the browser and taken back");
+    // a unit's firmware by SMP through Ham: a made-up image signed as MCUboot's, its hash in its TLV
+    {
+      const crypto = require("crypto"), body = Buffer.alloc(1000, 0).map((_, i) => i * 31 + 7), hdr = Buffer.alloc(32);
+      hdr.writeUInt32LE(0x96f3b83d, 0); hdr.writeUInt16LE(32, 8); hdr.writeUInt32LE(body.length, 12);
+      const hash = crypto.createHash("sha256").update(Buffer.concat([hdr, body])).digest(), tlv = Buffer.alloc(40);
+      tlv.writeUInt16LE(0x6907, 0); tlv.writeUInt16LE(40, 2); tlv.writeUInt16LE(0x10, 4); tlv.writeUInt16LE(32, 6); hash.copy(tlv, 8);
+      await p.setInputFiles("#fwfile", { name: "zephyr.signed.bin", mimeType: "application/octet-stream", buffer: Buffer.concat([hdr, body, tlv]) });
+      await p.click("#fwsend");
+      await p.waitForFunction(() => /^sent|error|not /.test(document.getElementById("fwres").textContent), null, { timeout: 15000 });
+      check((await p.textContent("#fwres")).startsWith("sent"), "the firmware sent: " + await p.textContent("#fwres"));
+      check(out.includes("/api/smp upload 1072 sha good"), "the image whole, a lost answer asked again, its SHA-256 good");
+      check(out.includes("/api/smp test hash good") && out.includes("/api/smp reset"), "marked for a test by its TLV's hash, restarted");
+    }
     await p.click("#ulogget");
     await p.waitForFunction(() => document.getElementById("ulog").textContent.includes("start=211"), null, { timeout: 5000 });
     check((await p.textContent("#ulog")).includes("card:5:absent") && (await p.textContent("#ulog")).includes("end=watchdog phase=climb") && (await p.$$("#ulog .bl")).length === 2, "the boot log's two lines: a card absent, a run the watchdog ended in the climb");
@@ -109,8 +125,11 @@ const check = (ok, what) => { ok ? passes++ : (fails++, console.log("FAIL", what
     await p.fill("#snum", "7");
     const [ds] = await Promise.all([p.waitForEvent("download"), p.click("#setdl")]);
     check(/^set = 4711\r\nkey = [0-9A-F]{32}\r\nnumber = 7\r\n$/.test(fs.readFileSync(await ds.path(), "utf8")), "TIROS.SET for unit 7");
+    check((await p.textContent("#hcell")).startsWith("Ham's cell 3.31 V"), "Ham's own cell shown");
+    check(!(await p.isChecked("#buf")) && await p.isDisabled("#logdl"), "the buffer off at first, nothing to download");
+    await p.click("#buf"); await p.waitForFunction(() => !document.getElementById("logdl").disabled, null, { timeout: 3000 });
     const [dlog] = await Promise.all([p.waitForEvent("download"), p.click("#logdl")]);
-    check(fs.readFileSync(await dlog.path(), "utf8").startsWith("1000,-71,8,"), "the log downloaded with the token");
+    check(fs.readFileSync(await dlog.path(), "utf8").startsWith("1000,-71,8,"), "the buffer switched on and its lines downloaded with the token");
     // a record: Hamilton's made-up flight written by NIC-SDK's writer, read in the page
     await p.click("nav [data-v='record']");
     await p.setInputFiles("#rfile", path.join(here, "S00042T01.MUFT"));

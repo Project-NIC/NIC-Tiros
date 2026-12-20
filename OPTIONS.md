@@ -17,7 +17,7 @@ in [`PARTS.md`](PARTS.md), the sums in [`calc/`](calc/), the reasons in [`WHY.md
 ## The units
 - ✔ **Baker** — the small one: a rocket's body of 20–40 mm.
 - ✔ **Able** — the big one: planes, long records, a card; size and cell no worry.
-- ✔ **Ham** — the receiver on the ground; a bought board, the rest software.
+- ✔ **Ham** — the receiver on the ground; a board of its own, the rest software.
 - ✗ a standing weather station — a different use.
 
 ## Processor
@@ -43,7 +43,8 @@ in [`PARTS.md`](PARTS.md), the sums in [`calc/`](calc/), the reasons in [`WHY.md
 - ✗ lithium-polymer (LiFePO4 for the shocks and its safety).
 
 ## Contact
-- ✔ **M8, D-coded, four poles, male on the unit, all plastic with brass gold-plated pins** — the
+Open until the box is designed: four poles, USB 2.0 and its 5 V, sealed.
+- ○ **M8, D-coded, four poles, male on the unit, all plastic with brass gold-plated pins** — the
   industry's small round connector; screwed on, potted from inside; one cable for both units.
 - ✗ GCT USB4720, a sealed USB-C (not at LCSC or JLCPCB; any phone cable fits, but it is not
   screwed on); ✗ Samtec BRU, Amphenol LTW UC-00PFFP-QS8001.
@@ -96,7 +97,9 @@ in [`PARTS.md`](PARTS.md), the sums in [`calc/`](calc/), the reasons in [`WHY.md
 - ○ A directional antenna at Ham; an 868 MHz quadrifilar helix in the rocket (Sangshin's RFID one
   is flat, 48 × 40 mm).
 - ○ M5Stack Stamp LoRa-1262 I; the bare SX1262.
-- ✔ Ham: Seeed's XIAO ESP32-S3 & Wio-SX1262 kit, for simplicity; other SX1262 boards as well.
+- ✔ Ham: a board of its own — Fanstel's WM02C20C, two Wio-SX1262, the nPM1300
+  ([`ham/BOARD.md`](ham/BOARD.md)).
+- ✗ Seeed's XIAO ESP32-S3 & Wio-SX1262 kit for Ham — a second radio wired beside it, 2.4 GHz only.
 - ✗ Wi-Fi on the units; 433 MHz (its EU power); the SX1278 (older); Bluetooth and
   Nordic's ESB on 2.4 GHz (lost in grass after landing).
 - ✔ Antenna 868 MHz: by length, the builder's choice — from a 17 cm dipole to SMD chips

@@ -15,6 +15,7 @@
 #include "recfile.h"
 #include "seal.h"
 #include "settings.h"
+#include "smpfrag.h"
 
 struct unit_io {
 	/* send a frame in this mode (the platform's radio); 0 sent */
@@ -33,6 +34,9 @@ struct unit_io {
 	/* what runs now (hamilton/README.md, The states): the sensors, the GNSS — told at each change
 	 * (NULL: none) */
 	void (*parts)(void *ctx, int sensors, int gnss);
+	/* a frame of SMP whole from the master Ham, for MCUmgr (RADIO.md, 7); its answer comes back
+	 * by unit_smp_out (NULL: none, the frame answered 2, unknown) */
+	void (*smp)(void *ctx, const uint8_t *frame, size_t len);
 	void *ctx;
 };
 
@@ -60,8 +64,12 @@ struct unit {
 	uint32_t count;               /* its own, every frame sent; kept by the platform through a restart */
 	uint32_t ham_count;           /* the master's, the last command taken */
 	int have_ham_count;
-	/* the live view */
+	/* the live view, and its channel in flight (LIVE_CHANNEL; auto: Ham's word asked for) */
 	uint32_t live_next_ms, live_n, live_gnss_ms;
+	int live_ch;                  /* CH_A or CH_B: where the live view goes in flight */
+	int ask_out;                  /* an ask sent, no word of Ham's yet */
+	unsigned asks_missed;         /* asks in a row unanswered */
+	uint32_t ask_next_ms, probe_next_ms;
 	uint8_t events;               /* the record's event n as bit n−1 (RADIO.md) */
 	/* the beacon */
 	uint32_t landed_ms, beacon_next_ms;
@@ -71,6 +79,7 @@ struct unit {
 	struct radio_use heard_mode;  /* the mode the last frame for this unit was heard in: its answer's */
 	/* the table coming in, and the file per phase */
 	struct pieces table_in;
+	struct smpfrag smp_in;        /* a frame of SMP coming in */
 	uint32_t file_hz;
 	unsigned file_index;
 	enum ham_state last_state;
@@ -91,6 +100,9 @@ void unit_init(struct unit *u, uint16_t set, const uint8_t key[16], uint8_t me, 
 void unit_tick(struct unit *u, const struct unit_in *in, uint32_t t_ms);
 /* A frame heard by its radio; taken only when the unit listens (unit_listening). */
 void unit_rx(struct unit *u, uint8_t *frame, size_t len, int16_t rssi_dbm, uint32_t t_ms);
+/* MCUmgr's answer to the frame of SMP unit_io.smp gave: in its fragments to the master Ham, where
+ * the frame was heard. */
+void unit_smp_out(struct unit *u, const uint8_t *frame, size_t len, uint32_t t_ms);
 /* The power a frame goes out at on this channel: the table's TX_DBM, or what a Ham's POWER set
  * while finding; on channel B never over CHANNEL_B_MAX_DBM. */
 int8_t unit_power(const struct unit *u, uint32_t freq_hz);

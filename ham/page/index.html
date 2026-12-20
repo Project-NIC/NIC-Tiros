@@ -6,7 +6,9 @@
 <title>Ham</title>
 <!-- NIC-Tiros — Ham's page (ham/README.md): served by Ham, or opened from the file to read records.
      Plain HTML and JavaScript, nothing fetched from elsewhere. Ham's API: GET /api/state,
-     POST /api/cmd, POST /api/forget, POST /api/wifi, GET /api/challenge, POST /api/login, GET /api/log. -->
+     POST /api/cmd, POST /api/forget, POST /api/wifi, GET /api/challenge, POST /api/login,
+     POST /api/buffer, GET /api/log (the buffer's lines while it is on), POST /api/smp (a frame of
+     SMP for a unit, its answer back). -->
 <style>
 :root { --bg:#f6f7f9; --card:#fff; --ink:#1b1e23; --mute:#6b7280; --line:#dde1e6; --acc:#1f6feb;
   --ok:#1a7f37; --warn:#b26b00; --bad:#c62828; --c0:#1f6feb; --c1:#d9480f; --c2:#2b8a3e; --c3:#7048e8; --c4:#c2255c; --c5:#0b7285; }
@@ -117,21 +119,31 @@ textarea { font-family:ui-monospace, monospace; font-size:13px; min-height:180px
     <p class="mute">Read from the unit, changed here, sent whole — a unit takes a table only whole, and a value out of its range refuses it all.</p>
     <textarea id="utab" spellcheck="false" placeholder="NAME value, a line each"></textarea>
     <div class="row" style="margin-top:8px"><button class="b" id="uread">read from the unit</button><button class="b p" id="usend">send whole</button>
-      <span class="mute" id="ures"></span></div></div>
+      <span class="mute" id="ures"></span></div>
+    <p class="mute">Tables kept by this browser, or in a file — Ham keeps none.</p>
+    <div class="row"><select id="ukept" style="width:auto"><option value="">a kept table…</option></select>
+      <button class="b" id="ukeep">keep as…</button><button class="b" id="udrop">drop</button>
+      <button class="b" id="usave">save to a file</button>
+      <label class="b">open a file<input type="file" id="uopen" accept=".txt,.TXT,.tab" hidden></label></div></div>
+  <div class="card"><b>Its firmware</b> <span class="mute">— a new image by the radio: the unit on, not ready, Ham close by and this page open, some 4–5 minutes</span>
+    <div class="row" style="margin-top:8px"><label class="b">choose the image<input type="file" id="fwfile" accept=".bin" hidden></label>
+      <button class="b p" id="fwsend">send</button><span class="mute" id="fwres"></span></div></div>
   <div class="card"><b>Its boot log</b> <span class="mute">— the last starts as its <code>BOOT.LOG</code> holds them: a start a line, the newest last</span>
     <div id="ulog"></div><button class="b" id="ulogget" style="margin-top:6px">read the boot log</button></div>
 </section>
 
 <section id="unitv">
   <div class="card"><b>Ham</b>
-    <p class="mute">Ham joins your network — the phone's hotspot at 2.4 GHz (an iPhone: Maximise Compatibility). Its name and password given here, over the USB cable or this page.</p>
+    <p class="mute" id="hcell"></p>
+    <p class="mute">Ham joins your network — the phone's hotspot, at 2.4 or 5 GHz. Its name and password given here, over the USB cable or this page.</p>
     <input type="text" id="ssid" placeholder="network name" autocomplete="off">
     <input type="password" id="wpass" placeholder="its password" style="margin-top:8px">
     <div class="row" style="margin-top:8px"><button class="b p" id="wifi">give it to Ham</button><span class="mute" id="wres"></span></div></div>
   <div class="card"><b>The set</b><p class="mute">A unit joins Ham's set by TIROS.SET copied onto its disk on the cable: the set, its key, the unit's number.</p>
     <div class="row"><input type="text" id="snum" inputmode="numeric" placeholder="the unit's number, 1–63" style="width:12em"><button class="b" id="setdl">download TIROS.SET</button></div></div>
-  <div class="card"><b>Ham's log</b><p class="mute">Every frame heard, as it came: time, signal, bytes.</p>
-    <button class="b" id="logdl">download</button></div>
+  <div class="card"><b>The buffer</b> <span class="mute">— a trial</span>
+    <p class="mute">Ham keeps nothing: what it hears comes here as it comes. Switched on, it also writes every frame's line — time, signal, bytes — into its own 256 kB, the oldest overwritten, for this page to fetch after a while away. Off again at every start of Ham's.</p>
+    <div class="row"><label><input type="checkbox" id="buf"> on</label><button class="b" id="logdl" disabled>download</button></div></div>
 </section>
 </main>
 
@@ -144,7 +156,7 @@ textarea { font-family:ui-monospace, monospace; font-size:13px; min-height:180px
 <script>
 "use strict";
 const $ = id => document.getElementById(id), css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const PH = ["on", "ready", "climb", "descent", "landed"], CMD = { 1:"ARM", 2:"DISARM", 3:"START", 4:"STOP", 5:"POWER", 7:"PING", 8:"TABLE_GET", 9:"LOG_GET", 10:"OFF", 128:"table" };
+const PH = ["on", "ready", "climb", "descent", "landed"], CMD = { 1:"ARM", 2:"DISARM", 3:"START", 4:"STOP", 5:"POWER", 7:"PING", 8:"TABLE_GET", 9:"LOG_GET", 10:"OFF", 128:"table", 129:"firmware" };
 const RES = ["done", "refused", "unknown", "out of range", "pieces missing", "too far"];
 const EV = { 1:"armed", 2:"launched", 4:"apogee", 8:"landed" };       /* the live view's event bits, as the record's */
 const online = location.protocol.startsWith("http");
@@ -249,6 +261,9 @@ function fillSel(sel) {
 }
 function render() {
   $("hset").textContent = `set ${state.set} · Ham ${state.me - 63}${state.me === 64 ? " (master)" : ""} · ${state.listen || ""}`;
+  const hm = state.ham;
+  if (hm) { $("hcell").textContent = `Ham's cell ${hm.cell_v == null ? "—" : hm.cell_v.toFixed(2) + " V"}${hm.charging ? ", charging" : ""}${hm.ip ? " · on the Wi-Fi " + hm.ip : ""}`;
+    if (document.activeElement !== $("buf")) { $("buf").checked = hm.buffer; $("logdl").disabled = !hm.buffer; } }
   const uu = fillSel($("uu"));
   if (uu && page === "unit") $("ucrc").textContent = uu.answer && uu.answer.cmd === 128 ? `its table ${uu.answer.crc}: ${RES[uu.answer.result]}` : "";
   const us = units();
@@ -256,7 +271,7 @@ function render() {
   if (page === "field" && !held) {
     $("units").innerHTML = us.map(u => `<div class="card${u.ago > 30000 ? " off" : ""}">
       <div class="row sp"><b>unit ${u.id}</b><span class="badge ph${u.phase}">${PH[u.phase] || "?"}</span></div>
-      <div class="grid"><div>cell<b>${(u.cell / 1000).toFixed(2)} V</b></div><div>Ham hears it<b>${u.rssi} dBm</b></div>
+      <div class="grid"><div>cell<b>${(u.cell / 1000).toFixed(2)} V</b></div><div>Ham hears it${u.ch ? " on " + u.ch : ""}<b>${u.rssi} dBm</b></div>
       <div>it hears Ham<b>${u.hears_ham === undefined || u.hears_ham === -128 ? "—" : u.hears_ham + " dBm"}</b></div><div>heard<b>${ago(u.ago)}</b></div></div>
       <div class="mute">${u.fix ? `fix ${u.fix.kind}D · ${u.fix.sats} sat${u.acc_m !== undefined ? " · ±" + u.acc_m + " m" : ""} · ${ago(u.fix_ago)}` : "no fix"} · ${u.frames} frames, ${u.lost} lost</div>
       <div class="row" style="margin-top:8px">
@@ -369,6 +384,69 @@ $("ulogget").onclick = async () => { const id = +$("uu").value; $("ulog").innerH
     for (const l of (r || "").split("\n").filter(Boolean)) { const d = document.createElement("div"); d.className = "bl"; d.textContent = l; $("ulog").append(d); }
   } catch (e) { $("ulog").innerHTML = `<p class="mute">${e.message}</p>`; } };
 
+/* ---- a unit's firmware by SMP through Ham (RADIO.md, 7): this page is the SMP client, as mcumgr
+ * is on the cable — the image uploaded request by request, marked for a test, the unit restarted;
+ * the unit confirms it itself once its start is whole ---- */
+const cb = {
+  head: (t, n) => n < 24 ? [t << 5 | n] : n < 256 ? [t << 5 | 24, n] : n < 65536 ? [t << 5 | 25, n >> 8, n & 255]
+    : [t << 5 | 26, n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255],
+  uint: n => cb.head(0, n), bytes: b => [...cb.head(2, b.length), ...b], text: s => [...cb.head(3, s.length), ...utf8(s)],
+  map: kv => [...cb.head(5, kv.length / 2), ...kv.flatMap((v, i) => i % 2 ? v : cb.text(v))],
+};
+function cbDecode(b) {                       /* what MCUmgr answers: maps, lists, numbers, strings, true/false */
+  let p = 0;
+  const n = ai => ai < 24 ? ai : ai === 24 ? b[p++] : ai === 25 ? (p += 2, b[p-2] << 8 | b[p-1])
+    : ai === 26 ? (p += 4, ((b[p-4] << 24) >>> 0) + (b[p-3] << 16 | b[p-2] << 8 | b[p-1])) : (p += 8, NaN);
+  const item = () => { const h = b[p++], t = h >> 5, k = n(h & 31);
+    if (t === 0) return k; if (t === 1) return -1 - k;
+    if (t === 2) return b.slice(p, p += k); if (t === 3) return new TextDecoder().decode(b.slice(p, p += k));
+    if (t === 4) return Array.from({ length: k }, item);
+    if (t === 5) { const o = {}; for (let i = 0; i < k; i++) { const key = item(); o[key] = item(); } return o; }
+    return (h & 31) === 21; };
+  return item();
+}
+let smpSeq = 0;
+async function smp(id, group, cmd, body) {   /* one request, its answer's map; a lost answer asked again */
+  const seq = smpSeq++ & 255, f = new Uint8Array([0x0A, 0, body.length >> 8, body.length & 255, 0, group, seq, cmd, ...body]);
+  for (let tries = 0; ; tries++) {
+    const r = await fetch("/api/smp?unit=" + id, { method: "POST", body: f, headers: { "X-Ham-Token": token, "Content-Type": "application/octet-stream" } });
+    if (r.status === 504 && tries < 5) continue;
+    if (!r.ok) throw new Error(((await r.json().catch(() => ({}))).error) || r.status);
+    const a = new Uint8Array(await r.arrayBuffer()), m = cbDecode(a.subarray(8));
+    if (m.err || m.rc) throw new Error("the unit answered error " + (m.err ? m.err.group + "/" + m.err.rc : m.rc));
+    return m;
+  }
+}
+function imageHash(img) {                    /* the image's own hash, its TLV, which MCUboot names it by */
+  const dv = new DataView(img.buffer, img.byteOffset, img.byteLength);
+  if (img.length < 32 || dv.getUint32(0, true) !== 0x96f3b83d) return null;
+  let o = dv.getUint16(8, true) + dv.getUint32(12, true);
+  if (dv.getUint16(o, true) === 0x6908) o += dv.getUint16(o + 2, true);
+  if (dv.getUint16(o, true) !== 0x6907) return null;
+  for (let p = o + 4, end = o + dv.getUint16(o + 2, true); p + 4 <= end; p += 4 + dv.getUint16(p + 2, true))
+    if ([0x10, 0x11, 0x12].includes(dv.getUint16(p, true))) return img.slice(p + 4, p + 4 + dv.getUint16(p + 2, true));
+  return null;
+}
+$("fwsend").onclick = async () => {
+  const id = +$("uu").value, file = $("fwfile").files[0], say = t => $("fwres").textContent = t;
+  if (!file) return say("choose the image first");
+  const img = new Uint8Array(await file.arrayBuffer()), hash = imageHash(img);
+  if (!hash) return say("not an image signed for MCUboot");
+  const sha = Uint8Array.from(sha256(img).match(/../g), h => parseInt(h, 16));
+  try {
+    for (let off = 0; off < img.length; ) {       /* 137 B in the first request, 180 B in the rest: a frame each */
+      const n = Math.min(off ? 180 : 137, img.length - off), data = img.subarray(off, off + n);
+      const body = off ? cb.map(["off", cb.uint(off), "data", cb.bytes(data)])
+        : cb.map(["len", cb.uint(img.length), "off", cb.uint(0), "sha", cb.bytes(sha), "data", cb.bytes(data)]);
+      off = (await smp(id, 1, 1, body)).off;
+      say(Math.floor(100 * off / img.length) + " %");
+    }
+    await smp(id, 1, 0, cb.map(["hash", cb.bytes(hash), "confirm", [0xF4]]));   /* for a test */
+    await smp(id, 0, 5, [0xA0]);                                                  /* the restart */
+    say("sent: the unit starts it and keeps it once its start is whole");
+  } catch (e) { say(e.message); }
+};
+
 let ac; function beep(f) { try { ac = ac || new AudioContext(); const o = ac.createOscillator(); o.frequency.value = f; o.connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.06); } catch (e) {} }
 $("copy").onclick = () => { const t = $("dfix").textContent; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("copied"), () => prompt("copy:", t)); };
 async function fetchSave(path, name) {
@@ -376,6 +454,17 @@ async function fetchSave(path, name) {
     save(name, await r.text(), "text/plain"); } catch (e) { toast(e.message); } }
 $("setdl").onclick = () => fetchSave("/api/set?number=" + encodeURIComponent($("snum").value), "TIROS.SET");
 $("logdl").onclick = () => fetchSave("/api/log", "HAM.LOG");
+$("buf").onchange = async () => { try { const r = await api("/api/buffer", { on: $("buf").checked ? 1 : 0 }); $("buf").checked = r.buffer; $("logdl").disabled = !r.buffer; }
+  catch (e) { toast(e.message); } };
+/* the tables the user keeps: in this browser's storage, by a name; or in a file */
+const KEPT = "ham.tables", kept = () => JSON.parse(localStorage.getItem(KEPT) || "{}");
+function fillKept() { const k = kept(); $("ukept").innerHTML = `<option value="">a kept table…</option>` + Object.keys(k).sort().map(n => `<option>${n.replace(/</g, "&lt;")}</option>`).join(""); }
+$("ukept").onchange = () => { const t = kept()[$("ukept").value]; if (t !== undefined) $("utab").value = t; };
+$("ukeep").onclick = () => { const n = prompt("keep this table as:", $("ukept").value || ""); if (!n) return; const k = kept(); k[n] = $("utab").value; localStorage.setItem(KEPT, JSON.stringify(k)); fillKept(); $("ukept").value = n; };
+$("udrop").onclick = () => { const n = $("ukept").value; if (!n) return; const k = kept(); delete k[n]; localStorage.setItem(KEPT, JSON.stringify(k)); fillKept(); };
+$("usave").onclick = () => save(($("ukept").value || "table") + ".txt", $("utab").value, "text/plain");
+$("uopen").onchange = async () => { const f = $("uopen").files[0]; if (f) $("utab").value = await f.text(); $("uopen").value = ""; };
+fillKept();
 $("wifi").onclick = async () => { try { await api("/api/wifi", { ssid:$("ssid").value, pass:$("wpass").value }); $("wres").textContent = "given — Ham joins and is found as ham.local"; $("wpass").value = ""; } catch (e) { $("wres").textContent = e.message; } };
 
 /* ---- the record: NIC-SDK's muf_view (WebAssembly, `make wasm`), only the window shown decoded ---- */

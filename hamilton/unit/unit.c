@@ -22,20 +22,25 @@ void unit_init(struct unit *u, uint16_t set, const uint8_t key[16], uint8_t me, 
 	u->io = *io;
 	u->count = count;
 	u->last_state = ST_ON;
+	u->live_ch = CH_B;
 	u->ham_rssi = -128;
 	u->sensors_on = u->gnss_on = -1;
 	pieces_reset(&u->table_in);
+	smpfrag_reset(&u->smp_in);
 }
 
-/* The frame goes out in the mode of its phase; listening follows for LISTEN_MS (RADIO.md). */
-static void send(struct unit *u, uint8_t *frame, size_t len, int sign, int hide, uint32_t t_ms, int flight_live)
+/* The frame goes out on its phase's channel — ch, where it is given (a live frame asking on B
+ * while the unit flies on A) — and listening follows after it (RADIO.md). */
+static void send(struct unit *u, uint8_t *frame, size_t len, int sign, int hide, uint32_t t_ms, int flight_live, int ch)
 {
 	enum phase ph = (enum phase)(u->h.state < 0 ? 0 : u->h.state);
-	struct radio_use m = listen_when(&u->s, ph == PHASE_LANDED && frame[0] == FRAME_LIVE ? PHASE_DESCENT : ph);
+	struct radio_use m = listen_when(&u->s, ph == PHASE_LANDED && frame[0] == FRAME_LIVE ? PHASE_DESCENT : ph,
+					 ch >= 0 ? ch : u->live_ch);
 	uint32_t toa;
 
-	if (frame[0] == FRAME_ANSWER || frame[0] == FRAME_TABLE || frame[0] == FRAME_LOG) {
-		m = u->heard_mode;      /* an answer goes where it was asked: the link's mode, or a window's */
+	if (frame[0] == FRAME_ANSWER || frame[0] == FRAME_TABLE || frame[0] == FRAME_LOG ||
+	    frame[0] == FRAME_SMP) {
+		m = u->heard_mode;      /* an answer goes where it was asked: B on the pad, or a window's */
 	}
 	toa = lora_toa_us((unsigned)len, m.sf, m.bw_khz);
 	if (m.freq_hz == CHANNEL_A_HZ && !duty_may_send(&u->duty, t_ms, toa, flight_live)) {
@@ -52,7 +57,7 @@ static void send(struct unit *u, uint8_t *frame, size_t len, int sign, int hide,
 	}
 	if (!m.continuous) {                                    /* listen after it, where it went */
 		u->listen_mode = m;
-		u->listen_until_ms = t_ms + toa / 1000 + (uint32_t)S("LISTEN_MS");
+		u->listen_until_ms = t_ms + toa / 1000 + m.after_ms;
 	}
 }
 
@@ -69,7 +74,7 @@ static void answer(struct unit *u, uint8_t command, uint8_t result, uint32_t t_m
 	uint8_t f[ANSWER_LEN];
 	struct head h = head(u, FRAME_ANSWER, ADDR_HAM_MASTER);
 	struct answer a = { command, result, u->ham_rssi, settings_crc(&u->s) };
-	send(u, f, frame_answer_put(f, &h, &a), 1, 0, t_ms, 0);
+	send(u, f, frame_answer_put(f, &h, &a), 1, 0, t_ms, 0, -1);
 }
 
 static void send_pieces(struct unit *u, uint8_t type, const uint8_t *data, size_t len, size_t piece, uint32_t t_ms)
@@ -80,7 +85,18 @@ static void send_pieces(struct unit *u, uint8_t type, const uint8_t *data, size_
 	for (size_t i = 0; i < count; i++) {
 		size_t n = len - i * piece < piece ? len - i * piece : piece;
 		struct head h = head(u, type, ADDR_HAM_MASTER);
-		send(u, f, frame_piece_put(f, &h, crc, (uint8_t)i, (uint8_t)count, data + i * piece, n), 1, 0, t_ms, 0);
+		send(u, f, frame_piece_put(f, &h, crc, (uint8_t)i, (uint8_t)count, data + i * piece, n), 1, 0, t_ms, 0, -1);
+	}
+}
+
+void unit_smp_out(struct unit *u, const uint8_t *frame, size_t len, uint32_t t_ms)
+{
+	uint8_t f[SMP_HEAD_LEN + SMP_PIECE_MAX + TAG_LEN];
+	size_t count = smpfrag_count(len);
+	for (size_t i = 0; i < count; i++) {
+		size_t n = len - i * SMP_PIECE_MAX < SMP_PIECE_MAX ? len - i * SMP_PIECE_MAX : SMP_PIECE_MAX;
+		struct head h = head(u, FRAME_SMP, ADDR_HAM_MASTER);
+		send(u, f, frame_smp_put(f, &h, smpfrag_byte(i, count), frame + i * SMP_PIECE_MAX, n), 1, 0, t_ms, 0, -1);
 	}
 }
 
@@ -108,7 +124,7 @@ int unit_listening(const struct unit *u, uint32_t t_ms, struct radio_use *mode)
 	if (u->h.state == ST_OFF) {
 		return 0;
 	}
-	*mode = listen_when(&u->s, (enum phase)u->h.state);
+	*mode = listen_when(&u->s, (enum phase)u->h.state, u->live_ch);
 	if (mode->continuous) {
 		return 1;
 	}
@@ -128,7 +144,7 @@ void unit_rx(struct unit *u, uint8_t *frame, size_t len, int16_t rssi_dbm, uint3
 		return;                                 /* another set, a backup Ham, another unit's */
 	}
 	u->heard_mode = m;
-	if (h.type != FRAME_COMMAND && h.type != FRAME_TABLE) {
+	if (h.type != FRAME_COMMAND && h.type != FRAME_TABLE && h.type != FRAME_SMP) {
 		return;
 	}
 	if (seal_count(u->ham_count, u->have_ham_count, h.count, &whole) ||
@@ -155,8 +171,8 @@ void unit_rx(struct unit *u, uint8_t *frame, size_t len, int16_t rssi_dbm, uint3
 			size_t n = pieces_join(&u->table_in, text, sizeof(text));
 			struct settings next = u->s;
 			uint8_t r;
-			/* never in flight, never on channel A; from a Ham close by alone (RADIO.md, 5) */
-			if (u->h.state == ST_CLIMB || u->h.state == ST_DESCENT || m.freq_hz != CHANNEL_B_HZ) {
+			/* on the pad alone — on or ready — on channel B, from a Ham close by (RADIO.md, 5) */
+			if (u->h.state > ST_READY || m.freq_hz != CHANNEL_B_HZ) {
 				r = RESULT_REFUSED;
 			} else if (rssi_dbm < (int)S("TABLE_RSSI")) {
 				r = RESULT_TOO_FAR;
@@ -172,6 +188,28 @@ void unit_rx(struct unit *u, uint8_t *frame, size_t len, int16_t rssi_dbm, uint3
 			pieces_reset(&u->table_in);
 			answer(u, ANSWER_TABLE_RECEIVED, r, t_ms);
 		}
+		return;
+	}
+	if (h.type == FRAME_SMP) {
+		uint8_t frag;
+		const uint8_t *pl;
+		size_t plen;
+		if (h.target != u->me || frame_smp_get(frame, len, &frag, &pl, &plen) ||
+		    smpfrag_add(&u->smp_in, frag, pl, plen) != 1) {
+			return;
+		}
+		/* on the pad and on alone — never ready: an image ends in a restart — on channel B, from
+		 * a Ham close by, as the table (RADIO.md, 7) */
+		if (u->h.state != ST_ON || m.freq_hz != CHANNEL_B_HZ) {
+			answer(u, ANSWER_SMP, RESULT_REFUSED, t_ms);
+		} else if (rssi_dbm < (int)S("TABLE_RSSI")) {
+			answer(u, ANSWER_SMP, RESULT_TOO_FAR, t_ms);
+		} else if (!u->io.smp) {
+			answer(u, ANSWER_SMP, RESULT_UNKNOWN, t_ms);
+		} else {
+			u->io.smp(u->io.ctx, u->smp_in.buf, u->smp_in.len);
+		}
+		smpfrag_reset(&u->smp_in);
 		return;
 	}
 	command = frame[6];
@@ -195,6 +233,16 @@ void unit_rx(struct unit *u, uint8_t *frame, size_t len, int16_t rssi_dbm, uint3
 		break;
 	case CMD_PING:
 		answer(u, command, RESULT_DONE, t_ms);
+		break;
+	case CMD_LINK:                          /* Ham's word, never answered: the next frame is on its channel */
+		if ((u->h.state == ST_CLIMB || u->h.state == ST_DESCENT) && (int)S("LIVE_CHANNEL") == CH_AUTO &&
+		    len > 11) {
+			u->live_ch = frame[7] == CH_A ? CH_A : CH_B;
+			u->ask_out = 0;
+			u->asks_missed = 0;
+			u->ask_next_ms = t_ms + LINK_ASK_MS;
+			u->probe_next_ms = t_ms + LINK_PROBE_MS;
+		}
 		break;
 	case CMD_TABLE_GET: {
 		static char text[PIECES_MAX * PIECE_TEXT];
@@ -296,6 +344,15 @@ void unit_tick(struct unit *u, const struct unit_in *in, uint32_t t_ms)
 		/* the time set out as the machine counts it in a flight: from the launch */
 		unsigned why = by_command ? 1 : in->cell_empty ? 3
 			     : flew && smax > 0 && t_ms - u->h.launch_t >= (uint32_t)(smax * 1000.0f) ? 6 : 16;
+		if (u->h.state == ST_CLIMB && u->last_state != ST_DESCENT) {
+			/* the launch: the live view's channel as set; auto begins on B */
+			int ch = (int)S("LIVE_CHANNEL");
+			u->live_ch = ch == CH_A ? CH_A : CH_B;
+			u->ask_out = 0;
+			u->asks_missed = 0;
+			u->ask_next_ms = t_ms;
+			u->probe_next_ms = t_ms + LINK_PROBE_MS;
+		}
 		if (u->h.state == ST_LANDED) {
 			u->landed_ms = t_ms;
 			u->beacon_next_ms = t_ms + 1000;   /* the landing's live frame first, then the beacons */
@@ -313,28 +370,56 @@ void unit_tick(struct unit *u, const struct unit_in *in, uint32_t t_ms)
 	}
 	parts_follow(u, t_ms);
 
-	/* the live view: LIVE_HZ in flight, LIVE_READY_HZ on the pad (RADIO.md, 2) */
-	float hz = u->h.state == ST_CLIMB || u->h.state == ST_DESCENT ? (S("LIVE") == 0 /* on */ ? S("LIVE_HZ") : 0)
-		 : u->h.state == ST_READY ? S("LIVE_READY_HZ") : 0;
+	/* the live view: every LIVE_EVERY_MS in flight, LIVE_READY_HZ on the pad (RADIO.md, 2) */
+	int flying = u->h.state == ST_CLIMB || u->h.state == ST_DESCENT;
+	int autoch = flying && (int)S("LIVE_CHANNEL") == CH_AUTO;
+	uint32_t every = flying ? (S("LIVE") == 0 /* on */ ? (uint32_t)S("LIVE_EVERY_MS") : 0)
+		       : u->h.state == ST_READY && S("LIVE_READY_HZ") > 0 ? (uint32_t)(1000.0f / S("LIVE_READY_HZ")) : 0;
+	int ch = flying ? u->live_ch : CH_B, ask = 0;
 	if (landing && S("LIVE") == 0) {
-		hz = 1;                                /* one live frame more: the landing, so a Ham turns to the beacon */
+		every = 1;                             /* one live frame more: the landing, so a Ham sees it at once */
 		u->live_next_ms = t_ms;
+		ch = u->live_ch;
 	}
-	if (hz > 0 && t_ms >= u->live_next_ms) {
+	if (autoch && every && u->live_ch == CH_A && t_ms >= u->probe_next_ms && t_ms < u->live_next_ms) {
+		ch = CH_B;                             /* on A: a frame on B now and then, asking for B again */
+		ask = 1;
+		u->ask_out = 1;
+		u->probe_next_ms = t_ms + LINK_PROBE_MS;
+	} else if (autoch && every && u->live_ch == CH_B && t_ms >= u->live_next_ms && t_ms >= u->ask_next_ms) {
+		if (u->ask_out && ++u->asks_missed >= LINK_ASKS) {
+			u->live_ch = ch = CH_A;        /* three asks unanswered: out of B's reach, to A */
+			u->ask_out = 0;
+			u->asks_missed = 0;
+			u->probe_next_ms = t_ms + LINK_PROBE_MS;
+		} else {
+			ask = 1;
+			u->ask_out = 1;
+			u->ask_next_ms = t_ms + LINK_ASK_MS;
+		}
+	}
+	if (every && (ask || t_ms >= u->live_next_ms)) {
 		uint8_t f[LIVE_GNSS_LEN];
-		int by = (int)S("LIVE_GNSS_BY"), every = (int)S("LIVE_GNSS_N");
-		int gnss = u->live_fix_new && (by == 1 ? (int)(u->live_n % (unsigned)(every ? every : 1)) == 0
-					       : by == 2 && t_ms - u->live_gnss_ms >= (uint32_t)every);
+		int by = (int)S("LIVE_GNSS_BY"), gn = (int)S("LIVE_GNSS_N");
+		int gnss = u->live_fix_new && (by == 1 ? (int)(u->live_n % (unsigned)(gn ? gn : 1)) == 0
+					       : by == 2 && t_ms - u->live_gnss_ms >= (uint32_t)gn);
 		struct head h = head(u, FRAME_LIVE, ADDR_ALL);
 		struct live l = { t_ms, in->pressure_64pa, (int16_t)lrintf(in->accel_g * 100), in->roll_dps, (uint8_t)u->h.state,
-				  u->events, in->cell_mv, gnss, u->last_live_fix, u->last_live_fix_step };
+				  u->events, in->cell_mv, gnss, u->last_live_fix, u->last_live_fix_step, ask };
+		size_t len;
 		if (gnss) {
 			u->live_fix_new = 0;
 			u->live_gnss_ms = t_ms;
 		}
 		u->live_n++;
-		u->live_next_ms = t_ms + (uint32_t)(1000.0f / hz);
-		send(u, f, frame_live_put(f, &h, &l), 0, 0, t_ms, 1);
+		len = frame_live_put(f, &h, &l);
+		if (!(ask && ch != u->live_ch && flying)) {
+			/* on A no sooner than ten times the frame's time on air: the hour's 10 % kept by the live
+			 * view alone (RADIO.md, The two channels) — SF12, 37 B: every 20 s */
+			uint32_t gap = ch == CH_A ? 10u * lora_toa_us((unsigned)len, CHANNEL_A_SF, CHANNEL_A_BW_KHZ) / 1000u : 0;
+			u->live_next_ms = t_ms + (every > gap ? every : gap);
+		}
+		send(u, f, len, 0, 0, t_ms, flying || landing, ch);
 	}
 
 	/* the beacon once landed: every 5 s for BEACON_FAST_MIN, then BEACON_EVERY_S */
@@ -348,7 +433,7 @@ void unit_tick(struct unit *u, const struct unit_in *in, uint32_t t_ms)
 		b.rssi_dbm = u->ham_rssi;
 		int fast = t_ms - u->landed_ms < (uint32_t)(S("BEACON_FAST_MIN") * 60000.0f);
 		u->beacon_next_ms = t_ms + (fast ? 5000u : (uint32_t)(S("BEACON_EVERY_S") * 1000.0f));
-		send(u, f, frame_beacon_put(f, &h, &b), 1, S("BEACON_SECRET") == 0 /* on: hidden */, t_ms, 0);
+		send(u, f, frame_beacon_put(f, &h, &b), 1, S("BEACON_SECRET") == 0 /* on: hidden */, t_ms, 0, -1);
 	}
 }
 

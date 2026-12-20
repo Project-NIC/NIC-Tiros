@@ -30,12 +30,15 @@ struct sx {
 	const struct sx_io *io;
 	struct sx_mode mode;
 	int listening;
+	int incoming;                            /* a preamble or a header heard, the frame not yet whole */
 };
 
 /* Reset, set up, and asked whether it is there: 0 good, −1 the sync word not read back as written. */
 int sx_init(struct sx *r, const struct sx_io *io, const struct sx_mode *m);
 int sx_set(struct sx *r, const struct sx_mode *m);
-/* Listen continuously; then sx_poll: a frame's length, 0 none yet, −1 a CRC error. */
+/* Listen continuously; then sx_poll: a frame's length, 0 none yet, −1 a CRC error. While a frame is
+ * under way — its preamble or its header heard (Table 8-4, PreambleDetected, HeaderValid) — incoming is
+ * 1: a listening window is kept open until the frame is whole. */
 void sx_listen(struct sx *r);
 int sx_poll(struct sx *r, uint8_t *buf, size_t cap, int16_t *rssi_dbm, int8_t *snr_db);
 /* Listen for ms at most (the units' LISTEN_MS): as sx_poll, waiting. */

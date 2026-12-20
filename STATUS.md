@@ -2,8 +2,9 @@
 
 # Status
 
-**Concept 0.7:** the pages, the sums and the parts chosen, the firmware's core in plain C tested
-on a computer; no board drawn, nothing built.
+**Concept 0.9:** the pages, the sums and the parts chosen, the firmware written, tested on a
+computer and built for the boards; it waits for boards to run on, and the drawn boards come after
+0.9.
 
 ↑ [NIC-Tiros](README.md)
 
@@ -26,17 +27,26 @@ in [`PRINCIPLE.md`](PRINCIPLE.md).
 - the firmware's core in plain C: the frames, the settings, the machine, the boot log, airtime, the
   last fix, the record; `make test` on a computer ([`firmware/`](firmware/README.md)),
 - the units' drivers, their logic, the time line and the Zephyr project
-  ([`hamilton/FIRMWARE.md`](hamilton/FIRMWARE.md)), and Ham's core, its page and its ESP-IDF
+  ([`hamilton/FIRMWARE.md`](hamilton/FIRMWARE.md)), and Ham's core, its page and its Zephyr
   project ([`ham/FIRMWARE.md`](ham/FIRMWARE.md)); `make test` on a computer, built for the
-  boards and not run on them.
+  boards and not run on them,
+- a unit's firmware by SMP: MCUboot's two slots, over the cable by its recovery and over the radio
+  through Ham, on the pad ([`RADIO.md`](RADIO.md), 7;
+  [`hamilton/FIRMWARE.md`](hamilton/FIRMWARE.md), *The updates*),
+- Ham's own board, its every part, pin and value ([`ham/BOARD.md`](ham/BOARD.md)).
 
 ## What is open
 
-- the board, to be drawn from its page,
+- the boards, the units' and Ham's, to be drawn from their pages,
 - the parts still open in [`PARTS.md`](PARTS.md#open): Baker's 10440 and its maker's sheet, both
   cells made up with their NTC and lead, the 868 MHz antenna maker's own sheet,
 - the cell's model for the fuel gauge, made from the cell itself; until then an empty cell is told
   by its voltage,
+- SF10 or SF12 on channel A — SF12 for now, LoRaWAN's own there ([`RADIO.md`](RADIO.md)),
+- J1, the contact, left open until the box is designed, its four wires landing on four pads
+  ([`BOARD.md`](BOARD.md)),
+- the units' own signing key: the images are signed with MCUboot's development key until then
+  ([`hamilton/FIRMWARE.md`](hamilton/FIRMWARE.md)),
 - what the pages mark **open**, and a part whose sheet is not yet read, **to read**.
 
 ## Awaiting measurement
@@ -47,7 +57,10 @@ What only a built unit can tell:
   phase and at a full room,
 - the room's allocation timed, and the numbers chosen in the firmware tried: the watchdog's 10 s,
   the GNSS's 1.5 s,
-- Ham on its board.
+- Ham on its board: its two antennas' isolation, 12 dB at least, and the numbers of the channel
+  in flight (`firmware/common/listen.h`),
+- a unit's update by SMP, over the cable and over the radio, and its time — some 4–5 min for its 227
+  kB by the sums ([`calc/out/airtime.md`](calc/out/airtime.md)).
 
 ## What anyone can check
 

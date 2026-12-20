@@ -25,6 +25,7 @@
 #include "power.h"
 #include "record.h"
 #include "sht45.h"
+#include "smp_radio.h"
 #include "timeline.h"
 #include "unit.h"
 
@@ -478,6 +479,8 @@ static void io_event(void *ctx, uint8_t e, uint32_t t_ms)
 }
 
 static void io_table(void *ctx, const struct settings *s) { (void)ctx; store_table(s); }
+/* a frame of SMP from Ham, joined: to MCUmgr; its answer goes out from the radio's thread */
+static void io_smp(void *ctx, const uint8_t *frame, size_t len) { (void)ctx; smp_radio_request(frame, len); }
 /* off: asked of the keeper, with the boot log's end by what the machine went off */
 static void io_off(void *ctx)
 {
@@ -518,13 +521,22 @@ K_THREAD_DEFINE(ticker, 6144, tick_thread, NULL, NULL, NULL, 2, 0, SYS_FOREVER_M
 
 static void radio_thread(void)
 {
-	static uint8_t buf[256];
+	static uint8_t buf[256], answer[SMP_FRAME_MAX];
 	struct radio_use m, cur = { 0 };
+	uint32_t open_ms = 0;
 	int16_t rssi;
 	int8_t snr;
 	for (;;) {
 		k_mutex_lock(&radio_lock, K_FOREVER);
-		if (unit_listening(&unit, now_ms(), &m)) {
+		uint32_t t = now_ms();
+		int on = unit_listening(&unit, t, &m);
+		if (on) {
+			open_ms = t;
+		} else if (cur.freq_hz && sx.incoming && t - open_ms < LISTEN_INCOMING_MS) {
+			on = 1;                  /* a frame under way as the window closed: heard to its end */
+			m = cur;
+		}
+		if (on) {
 			if (m.freq_hz != cur.freq_hz || m.sf != cur.sf || m.bw_khz != cur.bw_khz) {
 				struct sx_mode sm = { m.freq_hz, m.sf, m.bw_khz, unit_power(&unit, m.freq_hz) };
 				sx_set(&sx, &sm);
@@ -544,6 +556,12 @@ static void radio_thread(void)
 				cur.freq_hz = 0;
 			}
 			k_mutex_unlock(&radio_lock);
+		}
+		size_t an = smp_radio_answer(answer, sizeof(answer));   /* MCUmgr's, to the Ham that asked */
+		if (an) {
+			k_mutex_lock(&unit_lock, K_FOREVER);
+			unit_smp_out(&unit, answer, an, now_ms());
+			k_mutex_unlock(&unit_lock);
 		}
 		k_msleep(1);
 	}
@@ -726,6 +744,7 @@ static FUNC_NORETURN void disk_run(uint32_t t0)
 		if (!usb_done && usb_listed) {
 			usb_done = 1;
 			boot_step(STEP_USB, BOOTLOG_GOOD, 0, usb_listed);
+			boot_image_keep();             /* this run whole: the disk given to a host */
 		}
 		if (magnet_held() && !power_switched()) {
 			power_switch(true);
@@ -788,7 +807,7 @@ static int air_serial(void)                   /* the humidity sensor's serial nu
 
 int main(void)
 {
-	static const struct unit_io io = { io_send, io_file, io_off, io_log, io_event, io_table, io_parts, NULL };
+	static const struct unit_io io = { io_send, io_file, io_off, io_log, io_event, io_table, io_parts, io_smp, NULL };
 	const uint8_t *gauge_kept;
 	enum power_run run;
 	uint32_t t0 = now_ms();
@@ -883,6 +902,7 @@ int main(void)
 		LOG_WRN("BOOT.LOG not written");
 	}
 	boot_whole(now_ms() - t0);
+	boot_image_keep();
 	k_thread_start(sensors);
 	k_thread_start(ticker);
 	k_thread_start(radio);

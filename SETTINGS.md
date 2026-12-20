@@ -74,20 +74,17 @@ starts by START and ends by STOP or the time.
 | name | default | range | what |
 |---|---|---|---|
 | `LIVE` | on | on, off | the live view in flight |
-| `LIVE_CHANNEL` | B | A, B | the live view in flight: B at 5 mW without a limit, or A at up to 500 mW and 10 % for reach |
-| `LINK_CHANNEL` | B | A, B | commands and answers: B, or A for reach and for finding a unit fallen far |
+| `LIVE_CHANNEL` | auto | A, B, auto | the live view in flight: B, SF7/250 at 5 mW without a limit; A, SF12/125 at up to 500 mW, a frame no sooner than ten times its time on air; auto, B while Ham hears it well and A out of B's reach (`RADIO.md`, *The channel in flight*) |
 | `BEACON_CHANNEL` | A | A, B | the beacon after the landing |
-| `LIVE_HZ` | 20 | 1–30 | its packets a second in flight |
-| `LIVE_MODE` | SF7/250 | SF7/250–SF9/125 | its LoRa mode |
+| `LIVE_EVERY_MS` | 50 | 33–60 000 ms | a live packet this often in flight — 20 a second by default; once a minute for a slow view far away |
 | `LIVE_GNSS_BY` | frames | off, frames, ms | the position in the live view … |
 | `LIVE_GNSS_N` | 10 | 1–255 frames, 100–10 000 ms | … in every n-th frame, or every n ms |
 | `LIVE_READY_HZ` | 0 | 0–10 | the live view before the start, channel B; 0 off |
 | `BEACON_EVERY_S` | 60 | 5–3600 s | the position once landed … |
 | `BEACON_FAST_MIN` | 10 | 0–120 min | … every 5 s for this long first |
-| `BEACON_MODE` | SF12/125 | SF9–SF12 | its LoRa mode |
 | `BEACON_ACC_M` | 10 | 2–100 m | a fix this good replaces the one the beacon sends; a worse one does not |
 | `TX_DBM` | 14 | 0–22 dBm | the power; its top is the SX1262's 22 dBm at 3.3 V, on the unit's 3.0 V rail a little under it — 2 dB less at 2.7 V (Semtech SX1261/2 rev 1.2, Table 3-9); on channel B 5 dBm at most, its 5 mW (`RADIO.md`, *The two channels*) — Ham may lower it while finding, until the next arming |
-| `LISTEN_MS` | 100 | 0–1000 ms | listening after each packet sent |
+| `LISTEN_MS` | 100 | 0–1000 ms | listening after each packet sent in flight and landed, and 12 symbols of its mode more (`RADIO.md`, *When a unit listens*) |
 | `UNIT` | 1 | 1–63 | the unit's number in its set (Hams are 64–67) |
 | `SET` | — | 1–65 535 | the set's number, given with its key on the cable (`TIROS.SET`, `RADIO.md`) |
 | `NAME` | — | 8 characters | the unit's name, shown by Ham |

@@ -28,7 +28,7 @@ static size_t live(uint8_t *f, uint8_t sender, float height, uint8_t phase, int 
 	struct head h = { FRAME_LIVE, 4711, sender, ADDR_ALL, (uint8_t)++unit_count };
 	float p = 101325.0f * powf(1.0f - 2.25577e-5f * height, 5.25588f);
 	struct live l = { unit_count, (int32_t)lrintf(p * 64), 120, 180, phase, 0, 3900, gnss,
-			  { 491951234, 166078901, (int16_t)(300 + height), 3, 9 }, unit_count };
+			  { 491951234, 166078901, (int16_t)(300 + height), 3, 9 }, unit_count, 0 };
 	return frame_live_put(f, &h, &l);
 }
 
@@ -56,16 +56,16 @@ int main(void)
 	n = beacon(f, 1, PHASE_READY, 1);
 	memcpy(g, f, n);
 	CHECK(ham_log_line(line, sizeof line, f, n, -71, 8, 1000) > 0 && !strncmp(line, "1000,-71,8,01", 13));
-	CHECK(ham_rx(&ham, f, n, -71, 8, 1000) == HAM_RX_BEACON);
+	CHECK(ham_rx(&ham, CH_B, f, n, -71, 8, 1000) == HAM_RX_BEACON);
 	CHECK(ham.unit[1].have_fix && ham.unit[1].fix.lat_e7 == 491951234 && ham.unit[1].phase == PHASE_READY);
-	CHECK(ham_rx(&ham, g, n, -71, 8, 1100) == HAM_RX_BAD_TAG);            /* the same frame again */
+	CHECK(ham_rx(&ham, CH_B, g, n, -71, 8, 1100) == HAM_RX_BAD_TAG);            /* the same frame again */
 	/* another set, another unit's forged beacon */
 	n = beacon(f, 2, PHASE_READY, 1);
 	unit_count--;                                  /* unit 2's count is its own, not unit 1's */
 	f[1] ^= 1;
-	CHECK(ham_rx(&ham, f, n, -80, 5, 1200) == HAM_RX_OTHER_SET);
+	CHECK(ham_rx(&ham, CH_B, f, n, -80, 5, 1200) == HAM_RX_OTHER_SET);
 	f[1] ^= 1; f[7] ^= 0x40;
-	CHECK(ham_rx(&ham, f, n, -80, 5, 1200) == HAM_RX_BAD_TAG && !ham.unit[2].known);
+	CHECK(ham_rx(&ham, CH_B, f, n, -80, 5, 1200) == HAM_RX_BAD_TAG && !ham.unit[2].known);
 
 	/* a flight's live view: 300 frames, every 50 ms; frames 100–102 lost on the way */
 	for (int i = 0; i < 300; i++) {
@@ -74,7 +74,7 @@ int main(void)
 		if (hgt < 0) hgt = 0;
 		n = live(f, 1, hgt, ph, i % 10 == 0);
 		if (i >= 100 && i <= 102) continue;
-		if (ham_rx(&ham, f, n, -60, 9, 2000 + (uint32_t)i * 50) != HAM_RX_LIVE) { failed++; printf("FAIL live %d\n", i); }
+		if (ham_rx(&ham, CH_B, f, n, -60, 9, 2000 + (uint32_t)i * 50) != HAM_RX_LIVE) { failed++; printf("FAIL live %d\n", i); }
 		if (i == 80) {
 			printf("  t %.2f s: %.1f m, %.1f m/s\n", t, ham.unit[1].alt_m, ham.unit[1].vs_ms);
 			CHECK(fabsf(ham.unit[1].alt_m - (60 * t - 4.9f * t * t)) < 0.5f);   /* the height to 0.5 m */
@@ -86,19 +86,19 @@ int main(void)
 	CHECK(ham.unit[1].lost == 3 && ham.unit[1].phase == PHASE_LANDED);
 	/* the beacon after the live frames: the count moved on, still taken */
 	n = beacon(f, 1, PHASE_LANDED, 1);
-	CHECK(ham_rx(&ham, f, n, -90, -3, 20000) == HAM_RX_BEACON);
+	CHECK(ham_rx(&ham, CH_B, f, n, -90, -3, 20000) == HAM_RX_BEACON);
 
 	/* out of reach for 1000 frames, then a beacon: found a few rounds on */
 	unit_count += 1000;
 	n = beacon(f, 1, PHASE_LANDED, 1);
-	CHECK(ham_rx(&ham, f, n, -95, -8, 20500) == HAM_RX_BEACON && ham.unit[1].count_signed == unit_count);
+	CHECK(ham_rx(&ham, CH_B, f, n, -95, -8, 20500) == HAM_RX_BEACON && ham.unit[1].count_signed == unit_count);
 	CHECK(ham.unit[1].lost == 3 + 1000);                                  /* the thousand counted lost */
 
 	/* a Ham joining late: the unit's count far on; the rounds searched */
 	ham_start(&late, 4711, KEY, 65, ccm_openssl);
 	unit_count = 0x1234;
 	n = beacon(f, 3, PHASE_ON, 1);
-	CHECK(ham_rx(&late, f, n, -70, 7, 100) == HAM_RX_BEACON && late.unit[3].count_signed == 0x1235);
+	CHECK(ham_rx(&late, CH_B, f, n, -70, 7, 100) == HAM_RX_BEACON && late.unit[3].count_signed == 0x1235);
 
 	/* a command: made by the master, opened as the unit opens it; a backup makes none */
 	n = ham_command(&ham, f, 1, CMD_ARM, 0, 0);
@@ -114,18 +114,16 @@ int main(void)
 		h.count = (uint8_t)unit_count;
 		n = frame_answer_put(f, &h, &a);
 		seal_frame(ccm_openssl, KEY, f, n, unit_count, 0);
-		CHECK(ham_rx(&ham, f, n, -66, 6, 21000) == HAM_RX_ANSWER && ham.unit[1].answer.result == RESULT_DONE);
+		CHECK(ham_rx(&ham, CH_B, f, n, -66, 6, 21000) == HAM_RX_ANSWER && ham.unit[1].answer.result == RESULT_DONE);
 	}
 
-	/* the channel: unit 1 landed, unit 3 on the pad heard long ago — Ham listens for beacons */
-	CHECK(ham_listen(&ham, 22000) == HAM_LISTEN_BEACON);
+	/* held: unit 1 landed listens after its beacons alone; a unit not known is commanded at once */
 	CHECK(ham_held(&ham, 1, 22000) && !ham_held(&ham, 9, 22000));
 	{
 		unit_count = top(1);
-		size_t m = live(f, 1, 0, PHASE_READY, 0);   /* back on the pad: the live view again */
-		ham_rx(&ham, f, m, -50, 9, 22100);
-		CHECK(ham_listen(&ham, 22200) == HAM_LISTEN_LIVE && !ham_held(&ham, 1, 22200));
-		CHECK(ham_listen(&ham, 30000) == HAM_LISTEN_LIVE);     /* on the pad, not landed: B stays */
+		size_t m = live(f, 1, 0, PHASE_READY, 0);   /* back on the pad: the live view again, on B */
+		ham_rx(&ham, CH_B, f, m, -50, 9, 22100);
+		CHECK(!ham_held(&ham, 1, 22200) && ham.unit[1].ch == CH_B);
 	}
 
 	/* a table sent whole: cut at line ends, signed, joined as the unit joins it */
@@ -164,7 +162,7 @@ int main(void)
 			hd.count = (uint8_t)unit_count;
 			m = frame_piece_put(f, &hd, uc, (uint8_t)i, 2, (const uint8_t *)ut + a, b);
 			seal_frame(ccm_openssl, KEY, f, m, unit_count, 0);
-			CHECK(ham_rx(&ham, f, m, -60, 8, 23000) == HAM_RX_PIECE);
+			CHECK(ham_rx(&ham, CH_B, f, m, -60, 8, 23000) == HAM_RX_PIECE);
 		}
 		CHECK(ham_table_text(&ham, 1, back, sizeof back) == strlen(ut) && !strcmp(back, ut));
 		CHECK(ham_table_text(&ham, 3, back, sizeof back) == 0);
@@ -186,7 +184,7 @@ int main(void)
 		hd.count = (uint8_t)unit_count;
 		size_t m = frame_piece_put(f, &hd, crc32_update(0, recs, sizeof recs), 0, 1, recs, sizeof recs);
 		seal_frame(ccm_openssl, KEY, f, m, unit_count, 0);
-		CHECK(ham_rx(&ham, f, m, -60, 8, 23500) == HAM_RX_PIECE);
+		CHECK(ham_rx(&ham, CH_B, f, m, -60, 8, 23500) == HAM_RX_PIECE);
 		CHECK(ham_bootlog_records(&ham, 3, got, 2) == 0);
 		CHECK(ham_bootlog_records(&ham, 1, got, 2) == 2 && !memcmp(got, recs, sizeof recs));
 		js[0] = 0;
@@ -196,16 +194,31 @@ int main(void)
 		      strstr(js, "end=switch phase=landed ran=3600s\nstart=212 ") && !strstr(strstr(js, "start=212"), "end="));
 	}
 
-	/* lost while climbing: silent a minute, Ham turns to A */
+	/* LIVE_CHANNEL auto: a live frame asking for a word, heard on B — strong, B; weak, A; a frame
+	 * asking nothing, no word; a backup Ham gives none */
 	{
-		static struct ham lost;
-		uint8_t g[64];
-		ham_start(&lost, 4711, KEY, ADDR_HAM_MASTER, ccm_openssl);
+		static struct ham lk;
+		uint8_t g[64], c[16];
+		size_t m, k;
+		ham_start(&lk, 4711, KEY, ADDR_HAM_MASTER, ccm_openssl);
 		unit_count = 900;
-		size_t m = live(g, 5, 300, PHASE_CLIMB, 0);
-		ham_rx(&lost, g, m, -100, -5, 1000);
-		CHECK(ham_listen(&lost, 1000 + 59000) == HAM_LISTEN_LIVE);
-		CHECK(ham_listen(&lost, 1000 + 61000) == HAM_LISTEN_BEACON);
+		m = live(g, 5, 300, PHASE_CLIMB, 0);
+		g[21] |= 0x02;
+		CHECK(ham_rx(&lk, CH_B, g, m, -90, 5, 1000) == HAM_RX_LIVE && lk.unit[5].ask);
+		k = ham_link(&lk, c, 5);
+		CHECK(k == 12 && c[6] == CMD_LINK && c[7] == CH_B && !lk.unit[5].ask && ham_link(&lk, c, 5) == 0);
+		CHECK(seal_open(ccm_openssl, KEY, c, k, lk.count, 0) == 0);
+		m = live(g, 5, 400, PHASE_CLIMB, 0);
+		g[21] |= 0x02;
+		ham_rx(&lk, CH_B, g, m, -118, -4, 1100);             /* 3.5 dB above SF7's floor: too little */
+		CHECK(ham_link(&lk, c, 5) == 12 && c[7] == CH_A);
+		m = live(g, 5, 500, PHASE_DESCENT, 0);              /* on A, asking nothing */
+		ham_rx(&lk, CH_A, g, m, -100, 0, 1200);
+		CHECK(ham_link(&lk, c, 5) == 0 && lk.unit[5].ch == CH_A && ham_held(&lk, 5, 1200));
+		m = live(g, 5, 450, PHASE_DESCENT, 0);
+		g[21] |= 0x02;
+		ham_rx(&backup, CH_B, g, m, -80, 8, 1300);
+		CHECK(backup.unit[5].ask && ham_link(&backup, c, 5) == 0);
 	}
 
 	/* the page's state */
@@ -215,58 +228,66 @@ int main(void)
 	CHECK(strstr(js, "\"fix\":{\"lat\":49.1951234,\"lon\":16.6078901") != 0);
 	CHECK(ham_json(&ham, js, 40, 22000) == 0);                               /* too small: nothing half */
 
-	/* a landed unit armed again: by its answer it is on the pad, its session begun anew, and Ham turns
-	 * back to channel B for it */
+	/* a landed unit armed again: by its answer it is on the pad, its session begun anew, commanded at
+	 * once and given a table again */
 	{
 		struct answer a = { CMD_ARM, RESULT_DONE, -66, 0x9A41C2E0u };
 		unit_count = top(1);
 		n = beacon(f, 1, PHASE_LANDED, 1);
-		CHECK(ham_rx(&ham, f, n, -70, 7, 30000) == HAM_RX_BEACON && ham_listen(&ham, 40000) == HAM_LISTEN_BEACON);
+		CHECK(ham_rx(&ham, CH_A, f, n, -70, 7, 30000) == HAM_RX_BEACON && ham.unit[1].ch == CH_A && ham_held(&ham, 1, 40000));
+		{
+			static uint8_t tf[PIECES_MAX][HAM_FRAME_MAX];
+			size_t tl[PIECES_MAX];
+			uint32_t tc;
+			CHECK(ham_table_frames(&ham, 1, "LAND_G 5\n", 9, tf, tl, &tc) == 0);   /* landed: disarmed first */
+		}
 		struct head h = { FRAME_ANSWER, 4711, 1, ADDR_HAM_MASTER, (uint8_t)++unit_count };
 		n = frame_answer_put(f, &h, &a);
 		seal_frame(ccm_openssl, KEY, f, n, unit_count, 0);
-		CHECK(ham_rx(&ham, f, n, -66, 6, 41000) == HAM_RX_ANSWER);
+		CHECK(ham_rx(&ham, CH_B, f, n, -66, 6, 41000) == HAM_RX_ANSWER);
 		CHECK(ham.unit[1].phase == PHASE_READY && ham.unit[1].events == 1 && ham.unit[1].alt_max_m == 0);
-		CHECK(ham_listen(&ham, 41000) == HAM_LISTEN_LIVE && ham_listen(&ham, 60000) == HAM_LISTEN_LIVE &&
-		      !ham_held(&ham, 1, 60000));
-		/* another unit lands: the one ready and silent on its pad still holds Ham on channel B, an
-		 * hour on as well — it sends nothing until its launch */
+		CHECK(!ham_held(&ham, 1, 60000));
+		{
+			static uint8_t tf[PIECES_MAX][HAM_FRAME_MAX];
+			size_t tl[PIECES_MAX];
+			uint32_t tc;
+			CHECK(ham_table_frames(&ham, 1, "LAND_G 5\n", 9, tf, tl, &tc) == 1);   /* on the pad: taken */
+		}
+		/* another unit lands: held for its beacons; the one on the pad is not */
 		unit_count = 0;
 		n = beacon(f, 5, PHASE_LANDED, 1);
-		CHECK(ham_rx(&ham, f, n, -70, 7, 61000) == HAM_RX_BEACON && ham.unit[5].phase == PHASE_LANDED);
-		CHECK(ham_listen(&ham, 70000) == HAM_LISTEN_LIVE && ham_listen(&ham, 3700000) == HAM_LISTEN_LIVE);
-		/* it flies: silent ten seconds, still B; silent a minute, lost, and looked for on A */
+		CHECK(ham_rx(&ham, CH_B, f, n, -70, 7, 61000) == HAM_RX_BEACON && ham.unit[5].phase == PHASE_LANDED);
+		CHECK(ham_held(&ham, 5, 70000) && !ham_held(&ham, 1, 3700000));
+		/* it flies: commands to it wait for its frames */
 		unit_count = top(1);
 		n = live(f, 1, 50, PHASE_CLIMB, 0);
-		CHECK(ham_rx(&ham, f, n, -70, 7, 3700000) == HAM_RX_LIVE && ham.unit[1].phase == PHASE_CLIMB);
-		CHECK(ham_listen(&ham, 3710000) == HAM_LISTEN_LIVE && ham_listen(&ham, 3761000) == HAM_LISTEN_BEACON);
+		CHECK(ham_rx(&ham, CH_B, f, n, -70, 7, 3700000) == HAM_RX_LIVE && ham.unit[1].phase == PHASE_CLIMB);
+		CHECK(ham_held(&ham, 1, 3710000));                                   /* flying: after its frames */
 
-		/* a unit forgotten. Unit 1 armed and gone — ready, it would hold Ham on B for good: forgotten,
-		 * it is not in the state, nothing is held for it, and the channel is chosen without it */
+		/* a unit forgotten: it is not in the state and nothing is held for it */
 		uint8_t old[64];
 		size_t old_n;
 		unit_count = top(1);
 		h.count = (uint8_t)++unit_count;
 		n = frame_answer_put(f, &h, &a);
 		seal_frame(ccm_openssl, KEY, f, n, unit_count, 0);
-		CHECK(ham_rx(&ham, f, n, -66, 6, 3800000) == HAM_RX_ANSWER && ham.unit[1].phase == PHASE_READY);
-		CHECK(ham_listen(&ham, 3900000) == HAM_LISTEN_LIVE);
+		CHECK(ham_rx(&ham, CH_B, f, n, -66, 6, 3800000) == HAM_RX_ANSWER && ham.unit[1].phase == PHASE_READY);
 		ham_forget(&ham, 1);
-		CHECK(!ham.unit[1].known && ham_listen(&ham, 3900000) == HAM_LISTEN_BEACON && !ham_held(&ham, 1, 3900000));
+		CHECK(!ham.unit[1].known && !ham_held(&ham, 1, 3900000));
 		CHECK(ham_json(&ham, js, sizeof js, 3900000) > 0 && !strstr(js, "\"id\":1,") && strstr(js, "\"id\":5,"));
-		/* unit 5, landed and switched off, forgotten: no unit landed is left, Ham back on B. A beacon
-		 * of it heard before is not taken again — its count stays; its next one makes it known anew */
+		/* unit 5, landed and switched off, forgotten. A beacon of it heard before is not taken again —
+		 * its count stays; its next one makes it known anew */
 		unit_count = top(5);
 		old_n = beacon(old, 5, PHASE_LANDED, 1);
 		memcpy(f, old, old_n);
-		CHECK(ham_rx(&ham, f, old_n, -70, 7, 3900000) == HAM_RX_BEACON);
+		CHECK(ham_rx(&ham, CH_B, f, old_n, -70, 7, 3900000) == HAM_RX_BEACON);
 		ham_forget(&ham, 5);
-		CHECK(!ham.unit[5].known && ham_listen(&ham, 3910000) == HAM_LISTEN_LIVE);
+		CHECK(!ham.unit[5].known);
 		memcpy(f, old, old_n);
-		CHECK(ham_rx(&ham, f, old_n, -70, 7, 3910000) == HAM_RX_BAD_TAG && !ham.unit[5].known);
+		CHECK(ham_rx(&ham, CH_B, f, old_n, -70, 7, 3910000) == HAM_RX_BAD_TAG && !ham.unit[5].known);
 		n = beacon(f, 5, PHASE_LANDED, 1);
-		CHECK(ham_rx(&ham, f, n, -70, 7, 3920000) == HAM_RX_BEACON && ham.unit[5].known &&
-		      ham.unit[5].phase == PHASE_LANDED && ham_listen(&ham, 3920000) == HAM_LISTEN_BEACON);
+		CHECK(ham_rx(&ham, CH_B, f, n, -70, 7, 3920000) == HAM_RX_BEACON && ham.unit[5].known &&
+		      ham.unit[5].phase == PHASE_LANDED && ham_held(&ham, 5, 3920000));
 		ham_forget(&ham, 0);                                                     /* no such unit: nothing done */
 		ham_forget(&ham, HAM_UNITS);
 		CHECK(ham.unit[5].known);

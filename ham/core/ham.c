@@ -110,7 +110,7 @@ static void live_taken(struct ham_unit *u, const struct live *l, uint32_t t_ms)
 	}
 }
 
-enum ham_rx ham_rx(struct ham *h, uint8_t *in, size_t len, int16_t rssi_dbm, int8_t snr_db, uint32_t t_ms)
+enum ham_rx ham_rx(struct ham *h, int ch, uint8_t *in, size_t len, int16_t rssi_dbm, int8_t snr_db, uint32_t t_ms)
 {
 	struct head hd;
 	struct ham_unit *u;
@@ -140,6 +140,7 @@ enum ham_rx ham_rx(struct ham *h, uint8_t *in, size_t len, int16_t rssi_dbm, int
 		u->count_live = whole;
 		u->have_live = 1;
 		live_taken(u, &l, t_ms);
+		u->ask = l.ask;
 	} else {
 		int hidden = hd.type == FRAME_BEACON && h->beacon_hidden;
 		if (hd.type == FRAME_COMMAND) {
@@ -180,6 +181,15 @@ enum ham_rx ham_rx(struct ham *h, uint8_t *in, size_t len, int16_t rssi_dbm, int
 				ps->from = hd.sender;
 			}
 			ps->state = pieces_add(&ps->p, crc, piece, pieces, (const char *)pl, plen);
+		} else if (hd.type == FRAME_SMP) {
+			uint8_t frag;
+			const uint8_t *pl;
+			size_t plen;
+			if (hd.target != h->me || hd.sender != h->smp.to || h->smp.whole ||
+			    frame_smp_get(in, len, &frag, &pl, &plen)) {
+				return HAM_RX_OTHER;
+			}
+			h->smp.whole = smpfrag_add(&h->smp.in, frag, pl, plen) == 1;
 		} else if (hd.type == FRAME_ANSWER) {
 			if (hd.target != h->me || frame_answer_get(in, len, &u->answer)) {
 				return HAM_RX_OTHER;
@@ -201,6 +211,10 @@ enum ham_rx ham_rx(struct ham *h, uint8_t *in, size_t len, int16_t rssi_dbm, int
 		}
 	}
 	h->last_sender = hd.sender;
+	if (hd.type != FRAME_LIVE) {
+		u->ask = 0;
+	}
+	u->ch = ch == CH_A ? CH_A : CH_B;
 	u->known = 1;
 	u->frames++;
 	u->heard_ms = t_ms;
@@ -211,33 +225,9 @@ enum ham_rx ham_rx(struct ham *h, uint8_t *in, size_t len, int16_t rssi_dbm, int
 	case FRAME_LIVE: return HAM_RX_LIVE;
 	case FRAME_ANSWER: return HAM_RX_ANSWER;
 	case FRAME_TABLE: case FRAME_LOG: return HAM_RX_PIECE;
+	case FRAME_SMP: return h->smp.whole ? HAM_RX_SMP : HAM_RX_OTHER;
 	default: return HAM_RX_OTHER;
 	}
-}
-
-static int landed(const struct ham_unit *u, uint32_t t_ms)
-{
-	return u->phase == PHASE_LANDED ||
-	       ((u->phase == PHASE_CLIMB || u->phase == PHASE_DESCENT) && t_ms - u->heard_ms > HAM_LOST_MS);
-}
-
-enum ham_listen ham_listen(const struct ham *h, uint32_t t_ms)
-{
-	int any_landed = 0;
-	for (int i = 1; i < HAM_UNITS; i++) {
-		const struct ham_unit *u = &h->unit[i];
-		if (!u->known) {
-			continue;
-		}
-		if (landed(u, t_ms)) {
-			any_landed = 1;
-		} else if (u->phase >= PHASE_READY || t_ms - u->heard_ms < HAM_FLYING_RECENT_MS) {
-			/* a unit ready or flying comes first, heard or silent — ready, it sends nothing until
-			 * its launch; one awake and not ready, while it is heard */
-			return HAM_LISTEN_LIVE;
-		}
-	}
-	return any_landed ? HAM_LISTEN_BEACON : HAM_LISTEN_LIVE;
 }
 
 int ham_held(const struct ham *h, uint8_t target, uint32_t t_ms)
@@ -246,8 +236,20 @@ int ham_held(const struct ham *h, uint8_t target, uint32_t t_ms)
 	if (target < 1 || target >= HAM_UNITS || !h->unit[target].known) {
 		return 0;                       /* unknown, or all of the set: at once, for those on the pad */
 	}
+	(void)t_ms;
 	u = &h->unit[target];
-	return listen_held((enum phase)u->phase) || landed(u, t_ms);
+	return listen_held((enum phase)u->phase);   /* flying or landed: it listens after its frames alone */
+}
+
+size_t ham_link(struct ham *h, uint8_t *out, uint8_t unit)
+{
+	struct ham_unit *u;
+	if (unit < 1 || unit >= HAM_UNITS || !h->unit[unit].ask || h->me != ADDR_HAM_MASTER) {
+		return 0;
+	}
+	u = &h->unit[unit];
+	u->ask = 0;
+	return ham_command(h, out, unit, CMD_LINK, 1, u->ch == CH_B && u->snr_db >= LINK_SNR_MIN_DB ? CH_B : CH_A);
 }
 
 void ham_forget(struct ham *h, uint8_t id)
@@ -279,7 +281,8 @@ size_t ham_table_frames(struct ham *h, uint8_t target, const char *text, size_t 
 	size_t count = 0, at = 0;
 	int bad;
 
-	if (h->me != ADDR_HAM_MASTER || ham_table_check(text, len, &bad)) {
+	if (h->me != ADDR_HAM_MASTER || ham_table_check(text, len, &bad) ||
+	    (target >= 1 && target < HAM_UNITS && h->unit[target].known && h->unit[target].phase >= PHASE_CLIMB)) {
 		return 0;
 	}
 	*crc = crc32_update(0, (const uint8_t *)text, len);
@@ -320,6 +323,40 @@ size_t ham_table_frames(struct ham *h, uint8_t target, const char *text, size_t 
 		at += n;
 	}
 	return count;
+}
+
+size_t ham_smp_frames(struct ham *h, uint8_t target, const uint8_t *frame, size_t len,
+		      uint8_t frames[HAM_SMP_FRAMES][HAM_SMP_FRAME_MAX], size_t lens[HAM_SMP_FRAMES])
+{
+	size_t count = smpfrag_count(len);
+
+	if (h->me != ADDR_HAM_MASTER || target < 1 || target >= HAM_UNITS || !count ||
+	    (h->unit[target].known && h->unit[target].phase >= PHASE_CLIMB)) {
+		return 0;
+	}
+	h->smp.to = target;
+	h->smp.whole = 0;
+	smpfrag_reset(&h->smp.in);
+	for (size_t i = 0; i < count; i++) {
+		size_t n = len - i * SMP_PIECE_MAX < SMP_PIECE_MAX ? len - i * SMP_PIECE_MAX : SMP_PIECE_MAX;
+		struct head hd = { FRAME_SMP, h->set, h->me, target, 0 };
+		h->count++;
+		hd.count = (uint8_t)h->count;
+		lens[i] = frame_smp_put(frames[i], &hd, smpfrag_byte(i, count), frame + i * SMP_PIECE_MAX, n);
+		if (!lens[i] || seal_frame(h->ccm, h->key, frames[i], lens[i], h->count, 0)) {
+			return 0;
+		}
+	}
+	return count;
+}
+
+size_t ham_smp_answer(const struct ham *h, uint8_t *out, size_t cap)
+{
+	if (!h->smp.whole || h->smp.in.len > cap) {
+		return 0;
+	}
+	memcpy(out, h->smp.in.buf, h->smp.in.len);
+	return h->smp.in.len;
 }
 
 size_t ham_table_text(const struct ham *h, uint8_t unit, char *out, size_t cap)
@@ -382,7 +419,7 @@ size_t ham_json(const struct ham *h, char *out, size_t cap, uint32_t t_ms)
 
 	PUT("{\"set\":%u,\"me\":%u,\"t\":%lu,\"listen\":\"%s\",\"table\":{\"from\":%u,\"have\":%u,\"of\":%u,\"whole\":%s},"
 	    "\"log\":{\"from\":%u,\"whole\":%s},\"units\":[", h->set, h->me, (unsigned long)t_ms,
-	    ham_listen(h, t_ms) == HAM_LISTEN_BEACON ? "A SF12/125" : "B SF7/250", h->table.from,
+	    "A SF12/125 + B SF7/250", h->table.from,
 	    (unsigned)__builtin_popcount(h->table.p.have), h->table.p.count, h->table.state == PIECES_WHOLE ? "true" : "false",
 	    h->log.from, h->log.state == PIECES_WHOLE ? "true" : "false");
 	for (int i = 1; i < HAM_UNITS; i++) {
@@ -390,13 +427,13 @@ size_t ham_json(const struct ham *h, char *out, size_t cap, uint32_t t_ms)
 		if (!u->known) {
 			continue;
 		}
-		PUT("%s{\"id\":%d,\"phase\":%u,\"events\":%u,\"cell\":%u,\"rssi\":%d,\"snr\":%d,\"ago\":%lu,"
-		    "\"frames\":%lu,\"lost\":%lu", first ? "" : ",", i, u->phase, u->events, u->cell_mv, u->rssi_dbm,
+		PUT("%s{\"id\":%d,\"phase\":%u,\"events\":%u,\"cell\":%u,\"ch\":\"%c\",\"rssi\":%d,\"snr\":%d,\"ago\":%lu,"
+		    "\"frames\":%lu,\"lost\":%lu", first ? "" : ",", i, u->phase, u->events, u->cell_mv, u->ch == CH_A ? 'A' : 'B', u->rssi_dbm,
 		    u->snr_db, (unsigned long)(t_ms - u->heard_ms), (unsigned long)u->frames, (unsigned long)u->lost);
 		first = 0;
 		if (u->have_live_frame) {
-			PUT(",\"alt\":%.1f,\"vs\":%.1f,\"max\":%.1f,\"acc\":%.2f,\"roll\":%d", u->alt_m, u->vs_ms,
-			    u->alt_max_m, u->live.accel_cg / 100.0, u->live.roll_dps);
+			PUT(",\"alt\":%.1f,\"vs\":%.1f,\"max\":%.1f,\"acc\":%.2f,\"roll\":%d", (double)u->alt_m, (double)u->vs_ms,
+			    (double)u->alt_max_m, u->live.accel_cg / 100.0, u->live.roll_dps);
 		}
 		if (u->have_beacon) {
 			PUT(",\"acc_m\":%u,\"age_min\":%u,\"hears_ham\":%d", u->beacon.accuracy_m, u->beacon.age_min,

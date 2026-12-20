@@ -35,8 +35,8 @@ GROUND_LOSS_DB = 20         # the unit lying in grass — a rough allowance, to 
 SENSITIVITY_DBM = {         # SX1262, LoRa 125 kHz, Rx boosted (SX1261/2 datasheet rev 1.2, Table 3-8);
     7: -124, 9: -129, 10: -132, 12: -137,   # SF7 and SF12 from the table, SF9 and SF10 between, ~2.5 dB a step
 }
-LIVE_PAYLOAD_B = 32         # one live-view packet (the design's notes)
-BEACON_PAYLOAD_B = 20       # one position packet
+LIVE_PAYLOAD_B = 22         # one live-view frame (RADIO.md, 2; 37 B with the GNSS)
+BEACON_PAYLOAD_B = 26       # the beacon (RADIO.md, 1)
 PREAMBLE = 8
 CODING_RATE = 1             # 4/5
 FLIGHT_S = 20               # a flight lasts ~20 s
@@ -57,7 +57,8 @@ LDO_OFF_UA = 0.07           # the memory's or the GNSS's regulator, disabled, ea
 RADIO_SLEEP_UA = 1.62       # the Wio-SX1262 module asleep, its TCXO and switch with it (Seeed's sheet V1.0)
 LORA_TX_MA = {14: 45, 22: 125}   # 14: SX1262 optimal settings (Semtech rev 1.2, Table 3-6); 22: the Wio module (Seeed V1.0)
 LORA_RX_MA = 5.3            # LoRa 125 kHz, Rx boosted, DC-DC (SX1261/2 datasheet rev 1.2, Table 3-5)
-LISTEN_S = 0.1              # the window after each packet (PRINCIPLE.md)
+LISTEN_S = 0.1              # the window after each packet, LISTEN_MS (SETTINGS.md) ...
+LISTEN_A_S = 0.494          # ... and 12 symbols of the mode more: 394 ms on channel A, SF12/125 (RADIO.md)
 SHIP_UA = 0.37              # nPM1300 ship mode, IQSHIP (nPM1300 PS v1.1)
 HALL_UA = 1.6               # DRV5032ZE/AJ, 20 Hz, on the cell at 3 V, typical (TI SLVSDC7H)
 BEACON_EVERY_S = 60         # landed: once a minute
@@ -108,7 +109,7 @@ BARO_NOISE_PA = 1.0         # an order for a small barometer in a fast mode — 
 
 # --- Able on a long flight ----------------------------------------------
 ABLE_LONG_MAH = 600        # an example cell
-ABLE_PACKET_B = 16         # a packet once a minute, an example
+ABLE_PACKET_B = 22         # a live frame once a minute far away, on channel A (LIVE_EVERY_MS 60000)
 ABLE_PACKET_EVERY_S = 60
 
 

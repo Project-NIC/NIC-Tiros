@@ -1,0 +1,19 @@
+/* NIC-Tiros — Hamilton's RRAM, two image slots (hamilton/FIRMWARE.md, The updates): MCUboot's
+ * 96 KB, its serial recovery on the USB in it; the two slots of 952 KB each from 0x18000; the
+ * storage, the settings and the boot log, its last 36 KB. Read by both devicetrees, the
+ * application's and MCUboot's (boards/, sysbuild/mcuboot.overlay), so that the two agree. */
+&boot_partition {
+	reg = <0x0 DT_SIZE_K(96)>;
+};
+
+&slot0_partition {
+	reg = <0x18000 DT_SIZE_K(952)>;
+};
+
+&slot1_partition {
+	reg = <0x106000 DT_SIZE_K(952)>;
+};
+
+&storage_partition {
+	reg = <0x1f4000 DT_SIZE_K(36)>;
+};

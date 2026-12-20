@@ -12,8 +12,9 @@
 
 <p align="center"><img src="../pictures/Ham.jpg" width="500" alt="Ham"/></p>
 
-**A bought board and software** (`PARTS.md`, *Ham*): Seeed's XIAO ESP32-S3 & Wio-SX1262 kit — LoRa
-at 868 MHz with an antenna socket, Wi-Fi, a cell and its charger, USB; others as well. Copied from
+**A board of its own and software** ([`BOARD.md`](BOARD.md)): Fanstel's WM02C20C module — the
+nRF54LM20A with Wi-Fi at 2.4 and 5 GHz, Bluetooth LE and USB — two Wio-SX1262 for LoRa at
+868 MHz, each on its own antenna socket, Nordic's nPM1300 charging a LiFePO4 cell. Copied from
 the professionals: the **radiosonde hunters' ESP32 receivers** (rdzTTGOsonde: a LoRa board that
 hears a sonde, shows it on its own web page and a map, and leads the hunter to it), **Meshtastic**
 and **ExpressLRS** (a LoRa device serving its own page over its own Wi-Fi). **No app:** the phone's
@@ -21,15 +22,27 @@ or the computer's browser shows Ham's page (`REQUIREMENTS.md`).
 
 ## What Ham does
 
-- **Hears every frame** of its set on both channels (`RADIO.md`), checks the tags, and **writes
-  down every frame heard** with its arrival time and signal into a file of its own — what arrived,
-  even what was lost by the unit itself.
-- **Commands** — Ham 1 alone, the master; Hams 2–4 hear and write down, the backups.
+- **Hears every frame** of its set on both channels at once, a radio on each (`RADIO.md`; [two
+  radios](#two-radios)), checks the tags, and **passes every frame to the page as it comes**, with
+  its arrival time and signal — what arrived, and what the unit lost. **Ham keeps nothing.** One
+  trial: **a buffer**, off at every start and switched on from the page, holds the latest frames'
+  lines in 256 kB of Ham's memory, for a page away a while to fetch.
+- **Commands** — Ham 1 alone, the master; Hams 2–4 hear, the backups.
 - **Draws the set:** its number and key, at random; gives them on the cable as `TIROS.SET`,
   offered for download on its page, copied onto the unit's disk.
-- **Keeps the user's tables** — the profiles, named ("rocket C6", "glider") — sends one whole to a
-  unit (`RADIO.md`, 5) and reads it back by its CRC.
+- **Sends the user's tables** — the profiles, named ("rocket C6", "glider"), kept by the page, in
+  the browser or in a file, never in Ham — one whole to a unit (`RADIO.md`, 5), and reads it back
+  by its CRC.
 - **Reads the boot log** of a unit (LOG_GET) and shows it.
+- **Brings a unit a new firmware** by the radio, the unit on the pad: the page uploads the image
+  by SMP, Ham relays it (`RADIO.md`, 7). On the cable the unit takes one into its boot loader.
+
+## Two radios
+
+**Two Wio-SX1262 modules, one on channel A, one on channel B,** each on its own SPI and in its
+channel's one mode — A SF12/125, B SF7/250 — both listening all the time (`RADIO.md`, *The two
+channels*): nothing switched, a unit followed from the near channel to the far one and back
+without a frame missed for listening elsewhere. Their pins and antennas: [`BOARD.md`](BOARD.md).
 
 ## One page for every system — nothing to install
 
@@ -40,8 +53,8 @@ leaned on,** since Safari has none of them: Web Bluetooth, WebUSB, Web Serial �
 gives Ham its Wi-Fi where a browser has it, the cable doing the same everywhere. The unit on its
 cable is a disk, which every system opens, a phone's too.
 
-**The same page opened from a file,** with no Ham at all: it reads a record or Ham's log from the
-disk and turns it into CSV, GPX or ULog for the free tools that already exist — the page manages
+**The same page opened from a file,** with no Ham at all: it reads a record from the disk and
+turns it into CSV, GPX or ULog for the free tools that already exist — the page manages
 the units, shows and converts; the analysis is the free tools'.
 
 **The record shown, as an oscilloscope shows it:** a window of the record — 10 s, or any length
@@ -108,7 +121,7 @@ so the phone keeps its internet and its map; a phone joining a device's own netw
 and the systems leave it again. The network's name and password are given to Ham once, by
 **either of two ways**:
 
-- **over the USB cable** — Ham a USB network adapter (CDC-NCM) beside its disk, its page opened over
+- **over the USB cable** — Ham a USB network adapter (CDC-NCM), its page opened over
   the cable; the way that holds on every system with a USB network — tested on an iPhone
   with USB-C, Android, Windows, macOS, Linux;
 - **over Bluetooth LE** — from a browser that has Web Bluetooth (Chrome and Edge on Android,
@@ -116,8 +129,7 @@ and the systems leave it again. The network's name and password are given to Ham
   project's own pages, or opened from a file. Safari has none — an iPhone takes the cable.
 
 Then Ham is found on the network as `ham.local` (mDNS), its address told over Bluetooth and on the
-cable as well. Ham's ESP32-S3 hears **2.4 GHz only**: a phone's hotspot set to 2.4 GHz (an
-iPhone's *Maximise Compatibility*).
+cable as well. Ham's Wi-Fi takes **2.4 and 5 GHz** alike: a phone's hotspot as it is.
 
 ## The page's lock
 

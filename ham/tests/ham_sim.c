@@ -37,9 +37,9 @@ int main(void)
 			struct head hd = { FRAME_LIVE, 4711, 1, ADDR_ALL, (uint8_t)++count[1] };
 			float p = 101325.0f * powf(1.0f - 2.25577e-5f * hgt, 5.25588f);
 			struct live l = { ms, (int32_t)lrintf(p * 64), (int16_t)(t > 0 && t < 1.5f ? 720 : 100), (int16_t)(ph == PHASE_CLIMB ? 200 : 0),
-					  ph, ev, 3950, ms % 1000 == 0, { 491951234 + (int32_t)(t > 0 ? t * 300 : 0), 166078901, (int16_t)(300 + hgt), 3, 11 }, ms };
+					  ph, ev, 3950, ms % 1000 == 0, { 491951234 + (int32_t)(t > 0 ? t * 300 : 0), 166078901, (int16_t)(300 + hgt), 3, 11 }, ms, 0 };
 			size_t n = frame_live_put(f, &hd, &l);
-			if (ms % 1900 != 0) ham_rx(&h, f, n, rssi, 8, ms);     /* now and then one lost */
+			if (ms % 1900 != 0) ham_rx(&h, CH_B, f, n, rssi, 8, ms);     /* now and then one lost */
 		}
 		if (ms % 5000 == 0) {                          /* the beacons, hidden */
 			for (uint8_t id = 1; id <= 3; id += 2) {
@@ -48,7 +48,7 @@ int main(void)
 						    (uint8_t)(id == 1 ? 3 : 9), 0, id == 1 ? ph : PHASE_ON, (uint16_t)(id == 1 ? 3950 : 3710), -70 };
 				size_t n = frame_beacon_put(f, &hd, &b);
 				seal_frame(ccm_openssl, KEY, f, n, count[id], 1);
-				ham_rx(&h, f, n, id == 1 ? rssi : -88, id == 1 ? 7 : 2, ms);
+				ham_rx(&h, CH_B, f, n, id == 1 ? rssi : -88, id == 1 ? 7 : 2, ms);
 			}
 		}
 		if (ms % 250 == 0 && ham_json(&h, js, sizeof js, ms)) {

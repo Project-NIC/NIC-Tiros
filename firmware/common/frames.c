@@ -66,7 +66,7 @@ size_t frame_live_put(uint8_t *out, const struct head *h, const struct live *l)
 	out[18] = l->phase;
 	out[19] = l->events;
 	out[20] = cell_step(l->cell_mv);
-	out[21] = l->has_gnss ? 0x01 : 0x00;
+	out[21] = (uint8_t)((l->has_gnss ? 0x01 : 0x00) | (l->ask ? 0x02 : 0x00));
 	if (!l->has_gnss) {
 		return LIVE_LEN;
 	}
@@ -119,6 +119,18 @@ size_t frame_piece_put(uint8_t *out, const struct head *h, uint32_t whole_crc, u
 	return PIECE_HEAD_LEN + len + TAG_LEN;
 }
 
+size_t frame_smp_put(uint8_t *out, const struct head *h, uint8_t frag, const uint8_t *p, size_t len)
+{
+	if (len > SMP_PIECE_MAX) {
+		return 0;
+	}
+	frame_head_put(out, h);
+	out[6] = frag;
+	memcpy(out + SMP_HEAD_LEN, p, len);
+	memset(out + SMP_HEAD_LEN + len, 0, TAG_LEN);
+	return SMP_HEAD_LEN + len + TAG_LEN;
+}
+
 static void fix_get(const uint8_t *p, struct fix *f)
 {
 	f->lat_e7 = get_i32(p);
@@ -155,6 +167,7 @@ int frame_live_get(const uint8_t *in, size_t len, struct live *l)
 	l->events = in[19];
 	l->cell_mv = (uint16_t)(in[20] * 20u);
 	l->has_gnss = (in[21] & 0x01) != 0;
+	l->ask = (in[21] & 0x02) != 0;
 	if (l->has_gnss != (len == LIVE_GNSS_LEN)) {
 		return -1;
 	}
@@ -194,5 +207,17 @@ int frame_piece_get(const uint8_t *in, size_t len, uint32_t *whole_crc, uint8_t 
 	*pieces = in[11];
 	*payload = in + PIECE_HEAD_LEN;
 	*plen = len - PIECE_HEAD_LEN - TAG_LEN;
+	return 0;
+}
+
+int frame_smp_get(const uint8_t *in, size_t len, uint8_t *frag, const uint8_t **p, size_t *plen)
+{
+	if (len < SMP_HEAD_LEN + 1 + TAG_LEN || len > SMP_HEAD_LEN + SMP_PIECE_MAX + TAG_LEN ||
+	    in[0] != FRAME_SMP) {
+		return -1;
+	}
+	*frag = in[6];
+	*p = in + SMP_HEAD_LEN;
+	*plen = len - SMP_HEAD_LEN - TAG_LEN;
 	return 0;
 }

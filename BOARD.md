@@ -20,12 +20,12 @@ named where it is used.
 
 ## The inlet
 
-**J1, the contact**, the M8 D-coded four-pole socket in the box's wall, soldered from inside and
-potted, its four wires to four pads on the board ([`PARTS.md`](PARTS.md), *The contact — M8*):
-pole 1 D+, 2 VBUS, 3 D−, 4 GND, the data on one pair, the supply on the other.
+**J1, the contact**, open until the box is designed, its four wires to four pads on the board
+([`PARTS.md`](PARTS.md), *The contact*): D+, VBUS, D− and GND, the data on one pair, the supply
+on the other.
 
 **D1, the TVS**, from VBUS to GND: SMF12A, one-way, its cathode on VBUS, at its band, its anode on
-GND, at the pads where J1's wires land ([`PARTS.md`](PARTS.md), *The contact — M8*): standing off
+GND, at the pads where J1's wires land ([`PARTS.md`](PARTS.md), *The contact*): standing off
 12 V, breaking down at 13.3–14.7 V, clamping 19.9 V at 10.1 A, its forward drop 3.5 V at most at
 25 A (Hongjiacheng's SMF sheet, Rev 2.2), under the 22 V U2's VBUS bears (nPM1300 PS v1.1,
 table 5).
@@ -132,8 +132,8 @@ table 82, the GPIO's use [`PINS.md`](PINS.md)'s.
 | 16 | P1.06 | LORA_MISO: U4 2 |
 | 17 | VBUS | VBUS_MOD: C4 10 µF |
 | 18 | DECUSB | C37 2.2 µF to GND |
-| 19 | D+ | USB_DP: J1 pole 1; D2 pin 1 |
-| 20 | D− | USB_DM: J1 pole 3; D2 pin 2 |
+| 19 | D+ | USB_DP: J1's D+ pad; D2 pin 1 |
+| 20 | D− | USB_DM: J1's D− pad; D2 pin 2 |
 | 21 | TXRTUNE | R30 200 Ω 1 % to GND |
 | 22 | P1.07 | BARO_SCL: U10 1; R26 2.2 kΩ to +3V0_SEN |
 | 23 | P1.08 | BARO_SDA: U10 2; R27 2.2 kΩ to +3V0_SEN |
@@ -198,8 +198,8 @@ listing.
 The 2.4 GHz radio is not used, so its matching network at ANT is not fitted — in Nordic's reference
 L1, L2, L3, C8, C9 and C10, names of Nordic's, not this board's.
 
-**The USB pair**, from J1's poles 1 and 3 to pins 19 and 20, D2 at the pads: a 90 Ω pair, short
-and straight, kept twisted to the contact ([`PARTS.md`](PARTS.md), *The contact — M8*).
+**The USB pair**, from J1's D+ and D− pads to pins 19 and 20, D2 at the pads: a 90 Ω pair, short
+and straight, kept twisted to the contact ([`PARTS.md`](PARTS.md), *The contact*).
 
 ## U4 — the radio
 
@@ -306,8 +306,8 @@ The pull-ups on +3V0_SD, not +3V0, so that a memory switched off is not fed thro
 
 | net | from | to | capacitors |
 |---|---|---|---|
-| VBUS | J1 pole 2 | D1; U2 VBUS (21); TP3 | C1 1 µF and C2 100 nF at U2 |
-| USB_DP, USB_DM | J1 poles 1 and 3 | D2 pins 1 and 2; U1 D+ (19) and D− (20) | — |
+| VBUS | J1's VBUS pad | D1; U2 VBUS (21); TP3 | C1 1 µF and C2 100 nF at U2 |
+| USB_DP, USB_DM | J1's D+ and D− pads | D2 pins 1 and 2; U1 D+ (19) and D− (20) | — |
 | VBUS_MOD | U2 VBUSOUT (22) | U1 VBUS (17) | C3 1 µF at U2; C4 10 µF at U1 |
 | VSYS | U2 VSYS (20), with PVDD (4), VOUT1 (1) and VOUT2 (32) | U5 IN (4) and EN (3); U6 IN (4); U13 IN (4); D3's anodes; TP1 | C5 10 µF and C6 100 nF at U2; C13 1 µF at U5; C16 1 µF at U6; C46 1 µF at U13 |
 | BAT | the cell's plus through J2 | U2 VBAT (19); U8 VCC (1); Q1's gate (1); R25 | C7 2.2 µF at U2; C9 100 nF at U8 |
@@ -369,7 +369,7 @@ under table 17), acquiring 8.5–14.5 mA at VCC and some 2.4 mA at V_IO, typical
 | X2 | TKD SF20WK32768D91T004: 32.768 kHz, CL 9 pF, ±20 ppm at 25 °C; ESR 80 kΩ, C0 1.5 pF and drive 0.5 µW at most | 2012 | C2838163 | ✔ | ✔ |
 | L1 | Murata LQM21PN4R7MGRD: 4.7 µH ±20 %, 0.23 Ω ±25 %, 0.8 A at 85 °C and 0.6 A at 125 °C (Murata JELF243B-0026J-01, 3); the reference's L1 asks 120 mA and 0.65 Ω at most (table 88) | 0805 | C86090 | ✔ | ✔ |
 | FB1, FB2 | Murata BLM18PG121SN1D, 120 Ω | 0603 | C14709 | ✔ | ✔ |
-| J1 | M8 D-coded four-pole socket, wired to four pads | — | by hand | ✔ | ✔ |
+| J1 | the contact, open until the box is designed, wired to four pads | — | by hand | ✔ | ✔ |
 | J2 | JST SM03B-SRSS-TB | SH 3 | C160403 | ✔ | ✔ |
 | J3 | Same Sky MSD-4-A, microSD, push-push, −40 to +85 °C | — | C22367949 | — | ✔ |
 | J4 | Hirose U.FL-R-SMT-1(80) | U.FL | C88374 | ✔ | ✔ |

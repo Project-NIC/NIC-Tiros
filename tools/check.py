@@ -90,6 +90,7 @@ for f, pat, want in (
         ("RADIO.md", r"## 3 A command[^\n]*?\d+–(\d+) B", int(cmd.group(1))),
         ("RADIO.md", r"## 4 The answer[^\n]*?(\d+) B", d["ANSWER_LEN"]),
         ("RADIO.md", r"## 6 A piece of the boot log[^\n]*?up to (\d+) B", log_piece),
+        ("RADIO.md", r"## 7 A frame of SMP[^\n]*?up to (\d+) B", d["SMP_HEAD_LEN"] + d["SMP_PIECE_MAX"] + d["TAG_LEN"]),
         ("BOOTLOG.md", r"frame \*\*type 6[^\n]*\| (\d+) B;", log_piece)):
     m = re.search(pat, text[f])
     if not m or int(m.group(1)) != want:

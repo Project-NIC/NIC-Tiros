@@ -113,13 +113,13 @@ and the start after it, whose card gave no answer in time and which still runs; 
 line, broken here to fit the page.
 
 ```log
-start=1234 reset=pin fw=0.7.0 commit=c2156c34 utc=2027-03-14T09:21:07Z cell=3920mV temp=21C
+start=1234 reset=pin fw=0.9.0 commit=c2156c34 utc=2027-03-14T09:21:07Z cell=3920mV temp=21C
   steps=clocks:3,power:12,settings:2,card:180,fs:95,motion:4,baro:4,mag:5,humidity:9,gnss:310,
   radio:22,usb:- took=650ms end=switch phase=landed ran=2210s
-start=1235 reset=power pmic=shipmodeexit fw=0.7.0 commit=c2156c34 cell=3310mV temp=-4C
+start=1235 reset=power pmic=shipmodeexit fw=0.9.0 commit=c2156c34 cell=3310mV temp=-4C
   steps=clocks:3,power:12,settings:2,card:8191+:timeout,fs:-,motion:-,baro:-,mag:-,humidity:-,
   gnss:-,radio:-,usb:- end=watchdog
-start=1236 reset=watchdog1 fw=0.7.0 commit=c2156c34 cell=3300mV temp=-4C
+start=1236 reset=watchdog1 fw=0.9.0 commit=c2156c34 cell=3300mV temp=-4C
   steps=clocks:3,power:12,settings:2,card:1500:timeout,fs:2:error,motion:4,baro:4,mag:5,
   humidity:9,gnss:310,radio:22,usb:- took=1890ms errno=5
 ```

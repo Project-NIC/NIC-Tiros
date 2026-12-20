@@ -1,0 +1,254 @@
+/* NIC-Tiros — Ham's board on the nRF54LM20-DK's devicetree (ham/BOARD.md): the module Fanstel
+ * WM02C20C, its nRF7002 inside on SPI22; radio A on SPI21 and radio B on SPI20, both on port P3,
+ * their SCKs on P3's two clock pins (the nRF54LM20A's datasheet v1.0, table 83); the nPM1300 on
+ * I2C30; the USB a network adapter (CDC-NCM). Built against nRF Connect SDK v3.4.0. */
+#include <zephyr/dt-bindings/gpio/nordic-nrf-gpio.h>
+
+/ {
+	chosen {
+		/delete-property/ zephyr,console;
+		/delete-property/ zephyr,shell-uart;
+		/delete-property/ zephyr,uart-mcumgr;
+		zephyr,wifi = &wlan0;
+	};
+
+	aliases {
+		watchdog0 = &wdt31;
+	};
+
+	/* the nRF7002's coexistence with the 2.4 GHz radio, on the module's own pins */
+	nrf_radio_coex: coex {
+		compatible = "nordic,nrf7002-coex";
+		status = "okay";
+		status0-gpios = <&gpio1 8 GPIO_ACTIVE_HIGH>;
+		req-gpios = <&gpio1 9 GPIO_ACTIVE_HIGH>;
+		grant-gpios = <&gpio1 12 (GPIO_PULL_DOWN | GPIO_ACTIVE_LOW)>;
+	};
+
+	ham_ins {
+		compatible = "gpio-keys";
+		a_busy: a_busy { gpios = <&gpio3 9 GPIO_ACTIVE_HIGH>; };
+		a_dio1: a_dio1 { gpios = <&gpio3 10 GPIO_ACTIVE_HIGH>; };
+		b_busy: b_busy { gpios = <&gpio1 29 GPIO_ACTIVE_HIGH>; };
+		b_dio1: b_dio1 { gpios = <&gpio1 30 GPIO_ACTIVE_HIGH>; };
+	};
+
+	ham_outs {
+		compatible = "gpio-leds";
+		a_reset: a_reset { gpios = <&gpio3 8 GPIO_ACTIVE_LOW>; };
+		a_rf_sw: a_rf_sw { gpios = <&gpio3 11 GPIO_ACTIVE_HIGH>; };   /* high to receive */
+		b_reset: b_reset { gpios = <&gpio1 28 GPIO_ACTIVE_LOW>; };
+		b_rf_sw: b_rf_sw { gpios = <&gpio1 31 GPIO_ACTIVE_HIGH>; };
+	};
+};
+
+&pinctrl {
+	spi21_ham: spi21_ham {
+		group1 {
+			psels = <NRF_PSEL(SPIM_SCK, 3, 4)>, <NRF_PSEL(SPIM_MOSI, 3, 5)>,
+				<NRF_PSEL(SPIM_MISO, 3, 6)>;
+		};
+	};
+	spi21_ham_sleep: spi21_ham_sleep {
+		group1 {
+			psels = <NRF_PSEL(SPIM_SCK, 3, 4)>, <NRF_PSEL(SPIM_MOSI, 3, 5)>,
+				<NRF_PSEL(SPIM_MISO, 3, 6)>;
+			low-power-enable;
+		};
+	};
+	spi20_ham: spi20_ham {
+		group1 {
+			psels = <NRF_PSEL(SPIM_SCK, 3, 3)>, <NRF_PSEL(SPIM_MOSI, 3, 2)>,
+				<NRF_PSEL(SPIM_MISO, 3, 1)>;
+		};
+	};
+	spi20_ham_sleep: spi20_ham_sleep {
+		group1 {
+			psels = <NRF_PSEL(SPIM_SCK, 3, 3)>, <NRF_PSEL(SPIM_MOSI, 3, 2)>,
+				<NRF_PSEL(SPIM_MISO, 3, 1)>;
+			low-power-enable;
+		};
+	};
+	spi22_ham: spi22_ham {
+		group1 {
+			psels = <NRF_PSEL(SPIM_SCK, 1, 11)>, <NRF_PSEL(SPIM_MOSI, 1, 6)>,
+				<NRF_PSEL(SPIM_MISO, 1, 7)>;
+		};
+	};
+	spi22_ham_sleep: spi22_ham_sleep {
+		group1 {
+			psels = <NRF_PSEL(SPIM_SCK, 1, 11)>, <NRF_PSEL(SPIM_MOSI, 1, 6)>,
+				<NRF_PSEL(SPIM_MISO, 1, 7)>;
+			low-power-enable;
+		};
+	};
+	i2c30_ham: i2c30_ham {
+		group1 {
+			psels = <NRF_PSEL(TWIM_SCL, 0, 4)>, <NRF_PSEL(TWIM_SDA, 0, 3)>;
+		};
+	};
+	i2c30_ham_sleep: i2c30_ham_sleep {
+		group1 {
+			psels = <NRF_PSEL(TWIM_SCL, 0, 4)>, <NRF_PSEL(TWIM_SDA, 0, 3)>;
+			low-power-enable;
+		};
+	};
+};
+
+/* radio A, channel A */
+&spi21 {
+	status = "okay";
+	pinctrl-0 = <&spi21_ham>;
+	pinctrl-1 = <&spi21_ham_sleep>;
+	pinctrl-names = "default", "sleep";
+	cs-gpios = <&gpio3 7 GPIO_ACTIVE_LOW>;
+	radio_a: radio@0 { compatible = "vnd,spi-device"; reg = <0>; spi-max-frequency = <8000000>; };
+};
+
+/* radio B, channel B */
+&spi20 {
+	status = "okay";
+	pinctrl-0 = <&spi20_ham>;
+	pinctrl-1 = <&spi20_ham_sleep>;
+	pinctrl-names = "default", "sleep";
+	cs-gpios = <&gpio3 0 GPIO_ACTIVE_LOW>;
+	radio_b: radio@0 { compatible = "vnd,spi-device"; reg = <0>; spi-max-frequency = <8000000>; };
+};
+
+/* the nRF7002 inside the module: its pins are the module's own (Fanstel's BM20C specification
+ * v1.00, the pin table's WM20 column) */
+&spi22 {
+	status = "okay";
+	pinctrl-0 = <&spi22_ham>;
+	pinctrl-1 = <&spi22_ham_sleep>;
+	pinctrl-names = "default", "sleep";
+	cs-gpios = <&gpio1 10 GPIO_ACTIVE_LOW>;
+
+	nrf70: nrf7002-spi@0 {
+		compatible = "nordic,nrf7002-spi";
+		status = "okay";
+		reg = <0>;
+		spi-max-frequency = <8000000>;
+		iovdd-ctrl-gpios = <&gpio1 5 GPIO_ACTIVE_HIGH>;
+		bucken-gpios = <&gpio1 4 GPIO_ACTIVE_HIGH>;
+		host-irq-gpios = <&gpio1 14 GPIO_ACTIVE_HIGH>;
+		wifi-max-tx-pwr-2g-dsss = <21>;
+		wifi-max-tx-pwr-2g-mcs0 = <16>;
+		wifi-max-tx-pwr-2g-mcs7 = <16>;
+		wifi-max-tx-pwr-5g-low-mcs0 = <13>;
+		wifi-max-tx-pwr-5g-low-mcs7 = <13>;
+		wifi-max-tx-pwr-5g-mid-mcs0 = <13>;
+		wifi-max-tx-pwr-5g-mid-mcs7 = <13>;
+		wifi-max-tx-pwr-5g-high-mcs0 = <12>;
+		wifi-max-tx-pwr-5g-high-mcs7 = <12>;
+
+		wlan0: wlan0 {
+			compatible = "nordic,wlan";
+		};
+	};
+};
+
+/* the nPM1300: its interrupt on P0.00; the charge for LiFePO4, as the units' */
+&i2c30 {
+	status = "okay";
+	pinctrl-0 = <&i2c30_ham>;
+	pinctrl-1 = <&i2c30_ham_sleep>;
+	pinctrl-names = "default", "sleep";
+	clock-frequency = <I2C_BITRATE_FAST>;
+
+	pmic: pmic@6b {
+		compatible = "nordic,npm1300";
+		reg = <0x6b>;
+		host-int-gpios = <&gpio0 0 GPIO_ACTIVE_HIGH>;
+		pmic-int-pin = <0>;
+
+		pmic_charger: charger {
+			compatible = "nordic,npm1300-charger";
+			term-microvolt = <3500000>;
+			current-microamp = <200000>;
+			dischg-limit-microamp = <1000000>;
+			/* USB 2.0's own 500 mA, any port's: Ham takes some 0.4 A of it at most, the charge the rest */
+			vbus-limit-microamp = <500000>;
+			thermistor-ohms = <10000>;
+			thermistor-beta = <3380>;
+			thermistor-cold-millidegrees = <0>;
+			thermistor-cool-millidegrees = <10000>;
+			thermistor-warm-millidegrees = <40000>;
+			thermistor-hot-millidegrees = <45000>;
+			charging-enable;
+		};
+
+		pmic_regulators: regulators {
+			compatible = "nordic,npm1300-regulator";
+		};
+	};
+};
+
+&zephyr_udc0 {
+	status = "okay";
+
+	cdc_ncm_eth0: cdc_ncm_eth0 {
+		compatible = "zephyr,cdc-ncm-ethernet";
+		remote-mac-address = "00005E005301";
+	};
+};
+
+/* the kit's own users of these pins, unused here */
+&uart20 {
+	status = "disabled";
+};
+
+&uart21 {
+	status = "disabled";
+};
+
+&spi00 {
+	status = "disabled";
+};
+
+&pwm20 {
+	status = "disabled";
+};
+
+&wdt31 {
+	status = "okay";
+};
+
+&gpio0 {
+	status = "okay";
+};
+
+&gpio1 {
+	status = "okay";
+};
+
+&gpio3 {
+	status = "okay";
+};
+
+/* the RRAM with one application slot (MCUboot's single slot, its recovery over the USB cable):
+ * MCUboot 96 kB with its USB, the application to 0x1b0000, the frames' buffer 256 kB, the
+ * settings 24 kB */
+/delete-node/ &slot1_partition;
+
+&boot_partition {
+	reg = <0x0 DT_SIZE_K(96)>;
+};
+
+&slot0_partition {
+	reg = <0x18000 DT_SIZE_K(1632)>;
+};
+
+&storage_partition {
+	reg = <0x1f0000 DT_SIZE_K(24)>;
+};
+
+&cpuapp_rram {
+	partitions {
+		buffer_partition: partition@1b0000 {
+			compatible = "zephyr,mapped-partition";
+			label = "buffer";
+			reg = <0x1b0000 DT_SIZE_K(256)>;
+		};
+	};
+};

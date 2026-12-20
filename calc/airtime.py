@@ -6,10 +6,9 @@ where a symbol lasts 16.38 ms or more, as 6.1.1 advises). The frame sizes: RADIO
 import math, os
 
 here = os.path.dirname(os.path.abspath(__file__))
-FRAMES = {"beacon": 26, "live": 22, "live + GNSS": 37, "command": 11, "answer": 17, "table piece (200 B)": 216}
+FRAMES = {"beacon": 26, "live": 22, "live + GNSS": 37, "command": 11, "answer": 17, "table piece (200 B)": 216,
+          "SMP, an upload (180 B)": 216, "SMP, its answer": 29}
 MODES = [(7, 250), (7, 125), (9, 125), (12, 125)]
-DUTY_S_HOUR = 360     # 10 % of an hour, 869.40-869.65 MHz — the hour as the observation time to be confirmed in EN 300 220
-FLIGHT_S = 20
 
 def toa_ms(pl, sf, bw_khz, pre=8, cr=1, crc=1, header=1):
     ts = 2 ** sf / bw_khz                       # ms
@@ -23,17 +22,29 @@ out = ["# NIC-Tiros — the frames' time on air (`calc/airtime.py`)", "",
        "|---|---|" + "---|" * len(MODES)]
 for name, pl in FRAMES.items():
     out.append(f"| {name} | {pl} | " + " | ".join(f"{toa_ms(pl, s, b):.1f} ms" for s, b in MODES) + " |")
-out += ["", "## The live view at SF7/250", "",
-        "| rate | GNSS in | the channel busy | a 20 s flight takes of the hour's 360 s (10 %) | minutes a hour it may run |",
-        "|---|---|---|---|---|"]
+out += ["", "## The live view on channel B, SF7/250 — no limit", "",
+        "| rate | GNSS in | the channel busy |",
+        "|---|---|---|"]
 for hz in (5, 10, 20, 30):
     for every in (0, 10, 1):
         t = toa_ms(22, 7, 250) if every == 0 else ((every - 1) * toa_ms(22, 7, 250) + toa_ms(37, 7, 250)) / every
-        busy = hz * t / 1000
         gn = "never" if every == 0 else ("every frame" if every == 1 else f"every {every}th")
-        out.append(f"| {hz} Hz | {gn} | {busy*100:.0f} % | {busy*FLIGHT_S:.1f} s | {DUTY_S_HOUR/busy/60:.1f} |")
-pl, t = 450, toa_ms(216, 7, 250)
-out += ["", f"A table of {pl} B (the 33 settings of today) is {math.ceil(pl/200)} pieces, {math.ceil(pl/200)*t:.0f} ms in the 5 mW band.",
+        out.append(f"| {hz} Hz | {gn} | {hz * t / 10:.0f} % |")
+out += ["", "## The live view on channel A, SF12/125 — 10 % within any hour", "",
+        "A frame no sooner than ten times its time on air, so the live view alone keeps the 10 %:", "",
+        "| frame | bytes | on air | the next no sooner than |",
+        "|---|---|---|---|"]
+for name, pl in (("live", 22), ("live + GNSS", 37)):
+    out.append(f"| {name} | {pl} | {toa_ms(pl, 12, 125):.0f} ms | {10 * toa_ms(pl, 12, 125) / 1000:.1f} s |")
+pl, t = 546, toa_ms(216, 7, 250)
+out += ["", f"A table of {pl} B (the 41 settings of today, by default) is {math.ceil(pl/200)} pieces, "
+        f"{math.ceil(pl/200)*t:.0f} ms on channel B.",
         f"A beacon at SF12/125 every 60 s: {toa_ms(26,12,125)/600:.1f} % of the time; every 5 s: {toa_ms(26,12,125)/50:.0f} %."]
+# a unit's firmware by the radio (RADIO.md, 7): the first request 137 B of the image, every other
+# 180 B, each in a frame of 216 B, each answered in 29 B; the turns and Ham's page not counted
+img = 226820                                   # Hamilton's signed image, hamilton/FIRMWARE.md
+req = 1 + math.ceil((img - 137) / 180)
+t = req * (toa_ms(216, 7, 250) + toa_ms(29, 7, 250)) / 1000
+out += [f"A firmware of {img} B (Hamilton's image) is {req} requests, {t / 60:.1f} min on air on channel B."]
 open(os.path.join(here, "out", "airtime.md"), "w").write("\n".join(out) + "\n")
 print("\n".join(out))

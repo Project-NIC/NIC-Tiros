@@ -1,0 +1,30 @@
+/* NIC-Tiros — MCUboot's devicetree for Ham: this file stands in place of MCUboot's own
+ * app.overlay, so its one line is repeated here — MCUboot in the boot partition; the recovery's
+ * serial port on the USB cable; Ham's partitions as the application's overlay sets them. */
+/ {
+	chosen {
+		zephyr,code-partition = &boot_partition;
+	};
+};
+
+&zephyr_udc0 {
+	status = "okay";
+
+	boot_cdc_acm_uart: boot_cdc_acm_uart {
+		compatible = "zephyr,cdc-acm-uart";
+	};
+};
+
+/delete-node/ &slot1_partition;
+
+&boot_partition {
+	reg = <0x0 DT_SIZE_K(96)>;
+};
+
+&slot0_partition {
+	reg = <0x18000 DT_SIZE_K(1632)>;
+};
+
+&storage_partition {
+	reg = <0x1f0000 DT_SIZE_K(24)>;
+};

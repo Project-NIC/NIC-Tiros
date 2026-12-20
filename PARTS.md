@@ -22,7 +22,7 @@ sheet is not read. The pins are in [`PINS.md`](PINS.md).
 | power | **Nordic nPM1300** | QFN32, 5 × 5 mm | charging from the contact's 5 V (USB or any), 32–800 mA; dynamic power path (a weak source taken as it comes); the cell's gauge, LEDs, two load switches; **its two bucks not used**; IQ 0.8 µA | read |
 | the 3.0 V | three **TI TPS7A2030** (TPS7A2030PDQNR), linear regulators | X2SON, 1 × 1 mm | 300 mA each; 3.0 V ±1.5 %; at most 140 mV lost at 300 mA; 6.5 µA with no load, 0.07 µA disabled; input 1.6–6.0 V, so the cable's 5 V taken | read |
 | wake | **TI DRV5032ZE**, or the AJ at 9.5 mT for a weaker magnet — a Hall switch, open-drain, fed from the cell, on the nPM1300's SHPHLD through an AO3400A (*The power tree*) | SOT-23 / X2SON | a magnet held to the sealed case wakes the unit from the ship mode (370 nA); 1.6 µA typical at 3 V, 20 Hz; no glass to break — a reed (Coto CT05, 100 G) weighed, `WHY.md` | read (TI SLVSDC7H) |
-| contact | **M8, D-coded, four poles** (IEC 61076-2-104), a panel socket, **male on the unit** — Baker and Able alike, one cable | Ø 8 mm thread; some Ø 10–13 mm over its nut, 15–20 mm deep with its solder cups | USB 2.0 (VBUS, D+, D−, GND) and any 5 V; IP67 mated, capped when not; screwed on; soldered from inside and potted | **all plastic** — body and coupling nut; the pins **brass, gold-plated** or otherwise finished, **no iron or steel** beside the magnetometer (the nickel under the gold a few µm); to be found among the makers' parts |
+| contact | **open until the box is designed**: four poles, sealed, Baker and Able alike, one cable; the candidate looked at **M8, D-coded, four poles** (IEC 61076-2-104), a panel socket, **male on the unit** | Ø 8 mm thread; some Ø 10–13 mm over its nut, 15–20 mm deep with its solder cups | USB 2.0 (VBUS, D+, D−, GND) and any 5 V; IP67 mated, capped when not; screwed on; soldered from inside and potted | **all plastic** — body and coupling nut; the pins **brass, gold-plated** or otherwise finished, **no iron or steel** beside the magnetometer (the nickel under the gold a few µm); to be found among the makers' parts |
 | the wake's guard | **AOS AO3400A**, an N-channel MOSFET, 30 V, with 10 kΩ | SOT-23 | keeps the cable's 5 V on SHPHLD from the Hall switch's output (*The power tree*) | read (AOS Rev 3.1) |
 | the contact's guard | **SMF12A**, a one-way TVS, 12 V (Hongjiacheng, R+O) | SOD-123FL | a surge on the contact's VBUS held under the nPM1300's 22 V (*The contact — M8*) | read (Hongjiacheng SMF Rev2.2) |
 | motion | **ST LSM6DSV320X** | LGA-14 | ±16 g and ±320 g at once, gyro ±4000 °/s, to 7.68 kHz, FIFO 4.5 KB; 0.8 mA | read |
@@ -160,7 +160,7 @@ ones in parallel, a capacitor chosen by what it keeps at its working voltage.
 | memory, Baker | **CSNP1GCR01-BOW** | CS V1.1 | **C2691593** |
 | memory, Able | **Same Sky MSD-4-A**, push-push, −40 to +85 °C, 5 000 cycles — none found among JLCPCB's basic parts | Same Sky MSD-4-A rev. 1.02 | **C22367949** |
 | radio | **Seeed Wio-SX1262**, the IPEX version | Seeed V1.0 | Seeed's own; not at LCSC as far as known |
-| contact | **M8 D-coded four-pole male panel socket, all plastic, brass gold-plated pins** — the maker's part to be found against that | the chosen maker's | panel-mounted and hand-wired, not placed by JLCPCB |
+| contact | **open until the box is designed** (*The contact*) | the chosen maker's | panel-mounted and hand-wired, not placed by JLCPCB |
 | GNSS socket | a U.FL receptacle (Hirose U.FL-R-SMT-1 or its LCSC equal) | — | in EasyEDA |
 | cell | **JST SM03B-SRSS-TB** (SH, 3 pins, side entry) | JST's SR/SZ catalog | in EasyEDA |
 | the 3.0 V regulators, three | **TI TPS7A2030PDQNR** (X2SON-4, 1 × 1 mm) | TI SBVS338H | **C5220164** |
@@ -180,7 +180,7 @@ All on the Wio-SX1262's **U.FL** socket, a bought antenna on its lead, nothing s
 | **Baker in a 20 mm body** (inside some 17–18 mm) | **ETEILY ET-868HCA-5L10C-U**, a coil | 32 mm, Ø ~5; 10 cm of 1.13 mm coax, U.FL | 864–868 MHz; "3 dBi" the seller's — a coil is some −3 to −6 dB in truth | the only one that fits and comes on U.FL |
 | **Baker in a 30–40 mm body, or in the nose** | **Linx ANT-868-WRT-UFL**, a dipole puck | Ø 19 × 10 mm; 216 mm, U.FL; its counterpoise in the lead, no ground plane | VSWR ≤ 1.4, peak 3.8 dBi, 48 % (its sheet) | the one professional piece with measured figures |
 | **Able, in its sealed box** | **Linx ANT-868-WRT-UFL** under the lid | as above | as above | nothing through the wall; **should the reach not do**, Ebyte TX868-JZ-5 outside on a second SMA bulkhead (2.0 dBi, SWR ≤ 1.5, its sheet), the same Kinghelm lead as the GNSS's (C367438) to the module's socket |
-| **Ham** | the antenna in Seeed's kit (2 dBi, U.FL) | — | — | for finding, a rod on a U.FL–SMA lead, turned by hand |
+| **Ham** | **Ebyte TX868-JZ-5** on each radio, through the box's wall | SMA; Kinghelm's U.FL–SMA bulkhead lead (C367438) to each module's IPEX | 2.0 dBi, SWR ≤ 1.5 (its sheet) | the two at least 12 dB apart ([`ham/BOARD.md`](ham/BOARD.md)); for finding, a rod in place of one, turned by hand |
 
 The pattern in the rocket is not to be decided on paper: the first flight's log measures it — the
 signal at Ham against the unit's attitude from its IMU.
@@ -210,16 +210,13 @@ A wire need not be straight: it may follow the inside of the body, or be folded 
 
 ## Ham
 
-**Seeed's XIAO ESP32-S3 & Wio-SX1262 kit** — one bought board, chosen for simplicity: an SX1262 as
-the units', a U.FL/IPEX socket for the 868 MHz antenna, Wi-Fi, a cell charged by the board itself
-(100 mA), USB-C; Meshtastic runs on it, so it is known in the field. The rest is software
-([`ham/`](ham/README.md)), a box and a good antenna. The S3 is an older chip, but Ham stands beside
-the phone: no 5 GHz, no newer Wi-Fi is wanted. **Why not the newer ESP32-C5:** no board was found
-with the LoRa built on it sensibly; the S3's kit is bought whole — the power brought to it, the
-board put in a neat box, its two antennas (868 MHz and Wi-Fi) clicked on, nothing else done.
-**Others will do as well** — new chips bring new boards (an ESP32-C5 or C6 with an SX1262: LilyGO's
-T-LoRa C6, M5Stack's Unit C6L, Heltec's RadioCore RCC6); any board with an SX1262 at 868 MHz, an
-antenna socket and a cell's charger.
+**A board of its own** ([`ham/BOARD.md`](ham/BOARD.md)): Fanstel's **WM02C20C** module — the
+nRF54LM20A with the nRF7002, Wi-Fi at 2.4 and 5 GHz, Bluetooth LE, USB — two of Seeed's
+**Wio-SX1262** modules (11.6 × 11 mm, 12 pads, IPEX), each on its own SPI, one for each channel
+(`RADIO.md`, *The two channels*); **Nordic's nPM1300** charging a LiFePO4 cell, LTOPOW's
+LFP103042, from a USB-C socket; one buck-boost, **TI's TPS63020** at 3.3 V, for the module and both
+radios. Ham's worst draw 533 mA at 3.3 V — the module's Wi-Fi sending and both radios at +22 dBm.
+The rest is software ([`ham/`](ham/README.md)), a box and two antennas.
 
 ## Open
 
@@ -232,9 +229,11 @@ antenna socket and a cell's charger.
    contacts, soldered, IP67, −40 °C) has a housing of nickel-plated zinc.
 4. The sheets marked "to read".
 
-## The contact — M8
+## The contact
 
-**An M8 D-coded four-pole socket**, the industry's small round connector:
+**Open until the box is designed.** Whatever it is, it carries USB 2.0 on four poles — the data
+on one pair, the supply on the other — and bears what follows. **The candidate looked at: an M8
+D-coded four-pole socket**, the industry's small round connector:
 cheap, made by many, an O-ring in its face, **soldered from inside and potted**, so
 water past the seal stops at the potting. **Four poles are USB 2.0 exactly** — the data on one of
 the D-coding's two pairs, **1 D+, 3 D−**, the supply on the other, **2 VBUS, 4 GND** — the record

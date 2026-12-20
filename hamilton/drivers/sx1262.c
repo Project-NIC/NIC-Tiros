@@ -4,6 +4,9 @@
 
 #define IRQ_TX_DONE 0x0001
 #define IRQ_RX_DONE 0x0002
+#define IRQ_PREAMBLE 0x0004
+#define IRQ_HEADER_VALID 0x0010
+#define IRQ_HEADER_ERR 0x0020
 #define IRQ_CRC_ERR 0x0040
 #define IRQ_CAD_DONE 0x0080
 #define IRQ_CAD_DET 0x0100
@@ -67,6 +70,7 @@ int sx_set(struct sx *r, const struct sx_mode *m)
 	cmd(io, 0x8E, tx, 2);
 	r->mode = *m;
 	r->listening = 0;
+	r->incoming = 0;
 	return 0;
 }
 
@@ -117,6 +121,7 @@ void sx_listen(struct sx *r)
 	packet_params(r->io, 255);
 	cmd(r->io, 0x82, rx, 3);
 	r->listening = 1;
+	r->incoming = 0;
 }
 
 int sx_poll(struct sx *r, uint8_t *buf, size_t cap, int16_t *rssi_dbm, int8_t *snr_db)
@@ -133,12 +138,17 @@ int sx_poll(struct sx *r, uint8_t *buf, size_t cap, int16_t *rssi_dbm, int8_t *s
 		return 0;
 	}
 	f = irq_take(io);
-	if (f & IRQ_CRC_ERR) {
-		return -1;
+	if (f & (IRQ_CRC_ERR | IRQ_HEADER_ERR)) {
+		r->incoming = 0;
+		return f & IRQ_CRC_ERR ? -1 : 0;
 	}
 	if (!(f & IRQ_RX_DONE)) {
+		if (f & (IRQ_PREAMBLE | IRQ_HEADER_VALID)) {
+			r->incoming = 1;
+		}
 		return 0;
 	}
+	r->incoming = 0;
 	xfer(io, st_tx, st, 4);
 	size_t len = st[2] > cap ? cap : st[2];
 	tx[1] = st[3];
@@ -206,6 +216,7 @@ int sx_send(struct sx *r, const uint8_t *buf, size_t len)
 	cmd(io, 0x83, none, 3);
 	f = wait_irq(io, IRQ_TX_DONE | IRQ_TIMEOUT, 3 + sx_airtime_us(r, len) / 1000 + 100);
 	r->listening = 0;
+	r->incoming = 0;
 	return (f & IRQ_TX_DONE) ? 0 : -1;
 }
 
@@ -214,6 +225,7 @@ void sx_sleep(struct sx *r)
 	uint8_t warm = 0x04;                                                          /* warm start, config kept */
 	cmd(r->io, 0x84, &warm, 1);
 	r->listening = 0;
+	r->incoming = 0;
 }
 
 uint32_t sx_airtime_us(const struct sx *r, size_t len)

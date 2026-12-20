@@ -41,7 +41,7 @@ static void test_frames(void)
 	CHECK(b[20] == 165);           /* 3300 mV / 20 */
 	CHECK((int8_t)b[21] == -97);
 
-	struct live l = { 123456, 101325 * 64, 312, -720, PHASE_CLIMB, 0x01, 3300, 0, { 0 }, 0 };
+	struct live l = { 123456, 101325 * 64, 312, -720, PHASE_CLIMB, 0x01, 3300, 0, { 0 }, 0, 0 };
 	h.type = FRAME_LIVE;
 	CHECK(frame_live_put(b, &h, &l) == LIVE_LEN);
 	CHECK(get_u32(b + 6) == 123456 && get_i32(b + 10) == 101325 * 64 && b[21] == 0);
@@ -81,7 +81,8 @@ static void test_settings(void)
 	}
 	settings_defaults(&s);
 	CHECK(settings_get(&s, "REC_CLIMB") == 1000 && settings_get(&s, "LAUNCH_G") == 1.0f);
-	CHECK((int)settings_get(&s, "LIVE_CHANNEL") == 1 && (int)settings_get(&s, "BEACON_CHANNEL") == 0);
+	CHECK((int)settings_get(&s, "LIVE_CHANNEL") == CH_AUTO && (int)settings_get(&s, "BEACON_CHANNEL") == CH_A &&
+	      settings_get(&s, "LIVE_EVERY_MS") == 50 && settings_index("LIVE_MODE") < 0 && settings_index("LINK_CHANNEL") < 0);
 
 	size_t n = settings_render(&s, buf, sizeof(buf));
 	printf("  the default table: %zu B, CRC-32 %08X\n", n, settings_crc(&s));
@@ -194,7 +195,7 @@ static void test_decode_seal(void)
 	struct head h = { FRAME_BEACON, 4711, 1, ADDR_ALL, 0x05 };
 	struct beacon b = { { 491951234, 166078901, 312, 3, 11 }, 4, 0, PHASE_LANDED, 4020, -71 }, b2;
 	struct live l = { 1234, 101325 * 64, 950, -20, PHASE_CLIMB, 0x01, 3900, 1,
-			  { 491951234, 166078901, 400, 3, 9 }, 1200 }, l2;
+			  { 491951234, 166078901, 400, 3, 9 }, 1200, 1 }, l2;
 	struct answer a = { CMD_ARM, RESULT_DONE, -60, 0x9A41C2E0u }, a2;
 	uint32_t whole;
 	size_t n;
@@ -230,7 +231,7 @@ static void test_decode_seal(void)
 	      l2.pressure_64pa == 101325 * 64 && l2.roll_dps == -20 && l2.cell_mv == 3900);
 	l.has_gnss = 0;
 	n = frame_live_put(f, &h, &l);
-	CHECK(n == LIVE_LEN && frame_live_get(f, n, &l2) == 0 && !l2.has_gnss);
+	CHECK(n == LIVE_LEN && frame_live_get(f, n, &l2) == 0 && !l2.has_gnss && l2.ask && f[21] == 0x02);   /* asking Ham */
 	/* the count: the next above the last; a replay refused */
 	CHECK(seal_count(0x1FE, 1, 0xFF, &whole) == 0 && whole == 0x1FF);
 	CHECK(seal_count(0x1FF, 1, 0x00, &whole) == 0 && whole == 0x200);
@@ -246,19 +247,25 @@ static void test_listen(void)
 	int bad;
 
 	settings_defaults(&s);
-	u = listen_when(&s, PHASE_ON);
+	/* on the pad B all the time, whatever the table; in flight the live view's channel; landed the
+	 * beacon's — each channel in its one mode, the window LISTEN_MS and twelve symbols */
+	u = listen_when(&s, PHASE_ON, CH_A);
 	CHECK(u.continuous && u.freq_hz == CHANNEL_B_HZ && u.sf == 7 && u.bw_khz == 250);
-	u = listen_when(&s, PHASE_CLIMB);
-	CHECK(!u.continuous && u.after_ms == 100 && u.freq_hz == CHANNEL_B_HZ && u.sf == 7);
-	u = listen_when(&s, PHASE_LANDED);
-	CHECK(!u.continuous && u.after_ms == 100 && u.freq_hz == CHANNEL_A_HZ && u.sf == 12 && u.bw_khz == 125);
+	u = listen_when(&s, PHASE_CLIMB, CH_B);
+	CHECK(!u.continuous && u.after_ms == 100 + 7 && u.freq_hz == CHANNEL_B_HZ && u.sf == 7);
+	u = listen_when(&s, PHASE_CLIMB, CH_A);
+	CHECK(!u.continuous && u.after_ms == 100 + 394 && u.freq_hz == CHANNEL_A_HZ && u.sf == 12 && u.bw_khz == 125);
+	u = listen_when(&s, PHASE_LANDED, CH_B);
+	CHECK(!u.continuous && u.after_ms == 100 + 394 && u.freq_hz == CHANNEL_A_HZ && u.sf == 12 && u.bw_khz == 125);
 	CHECK(!listen_held(PHASE_READY) && listen_held(PHASE_DESCENT) && listen_held(PHASE_LANDED));
-	const char *far = "LIVE_CHANNEL A\nLIVE_MODE SF9/125\nBEACON_MODE SF10/125\nLISTEN_MS 300\n";
-	CHECK(settings_take(&s, far, strlen(far), &bad) == TABLE_TAKEN);
-	u = listen_when(&s, PHASE_DESCENT);
-	CHECK(u.freq_hz == CHANNEL_A_HZ && u.sf == 9 && u.bw_khz == 125 && u.after_ms == 300);
-	u = listen_when(&s, PHASE_LANDED);
-	CHECK(u.sf == 10 && u.after_ms == 300);
+	const char *near = "BEACON_CHANNEL B\nLISTEN_MS 300\n";
+	CHECK(settings_take(&s, near, strlen(near), &bad) == TABLE_TAKEN);
+	u = listen_when(&s, PHASE_LANDED, CH_A);
+	CHECK(u.freq_hz == CHANNEL_B_HZ && u.sf == 7 && u.bw_khz == 250 && u.after_ms == 300 + 7);
+	const char *old = "LIVE_MODE SF9/125\n";            /* a setting that is no more: the table refused whole */
+	CHECK(settings_take(&s, old, strlen(old), &bad) != TABLE_TAKEN);
+	const char *slow = "LIVE_CHANNEL auto\nLIVE_EVERY_MS 60000\n";
+	CHECK(settings_take(&s, slow, strlen(slow), &bad) == TABLE_TAKEN && settings_get(&s, "LIVE_EVERY_MS") == 60000);
 }
 
 static void test_recfile(void)
@@ -552,7 +559,7 @@ static void test_bootlog(void)
 	char text[3 * BOOT_LINE_MAX] = "";
 
 	bootlog_new(&r, 1234, 1u << 0);                 /* the reset pin */
-	r.fw[1] = 7;
+	r.fw[1] = 9;
 	r.commit = 0xC2156C34;
 	r.utc = 1805016067;
 	r.cell_mv = 3920;
@@ -567,7 +574,7 @@ static void test_bootlog(void)
 	bootlog_pack(&r, b + 2 * BOOTLOG_BYTES);        /* the oldest of three: a whole flight */
 	bootlog_new(&r, 1235, 0);
 	r.pmic = 1u << 0;                               /* ship mode left */
-	r.fw[1] = 7;
+	r.fw[1] = 9;
 	r.commit = 0xC2156C34;
 	r.cell_mv = 3310;
 	r.temp_c = -4;
@@ -578,7 +585,7 @@ static void test_bootlog(void)
 	r.end = BOOTLOG_END_WATCHDOG;
 	bootlog_pack(&r, b + BOOTLOG_BYTES);            /* its start hung at the card: closed by the next */
 	bootlog_new(&r, 1236, 1u << 2);                 /* the watchdog */
-	r.fw[1] = 7;
+	r.fw[1] = 9;
 	r.commit = 0xC2156C34;
 	r.cell_mv = 3300;
 	r.temp_c = -4;
@@ -595,13 +602,13 @@ static void test_bootlog(void)
 	      (q.step[STEP_CARD] & BOOTLOG_MS_MAX) == BOOTLOG_MS_MAX);
 	CHECK(hamilton_boot_text(b, 3, true, text_put, text) == 3);
 	CHECK(!strcmp(text,
-		      "start=1234 reset=pin fw=0.7.0 commit=c2156c34 utc=2027-03-14T09:21:07Z cell=3920mV "
+		      "start=1234 reset=pin fw=0.9.0 commit=c2156c34 utc=2027-03-14T09:21:07Z cell=3920mV "
 		      "temp=21C steps=clocks:3,power:12,settings:2,card:180,fs:95,motion:4,baro:4,mag:5,"
 		      "humidity:9,gnss:310,radio:22,usb:- took=650ms end=switch phase=landed ran=2210s\n"
-		      "start=1235 reset=power pmic=shipmodeexit fw=0.7.0 commit=c2156c34 cell=3310mV "
+		      "start=1235 reset=power pmic=shipmodeexit fw=0.9.0 commit=c2156c34 cell=3310mV "
 		      "temp=-4C steps=clocks:3,power:12,settings:2,card:8191+:timeout,fs:-,motion:-,baro:-,"
 		      "mag:-,humidity:-,gnss:-,radio:-,usb:- end=watchdog\n"
-		      "start=1236 reset=watchdog1 fw=0.7.0 commit=c2156c34 cell=3300mV temp=-4C "
+		      "start=1236 reset=watchdog1 fw=0.9.0 commit=c2156c34 cell=3300mV temp=-4C "
 		      "steps=clocks:3,power:12,settings:2,card:1500:timeout,fs:2:error,motion:4,baro:4,"
 		      "mag:5,humidity:9,gnss:310,radio:22,usb:- took=1890ms errno=5\n"));
 	text[0] = 0;

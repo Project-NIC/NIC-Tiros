@@ -9,14 +9,18 @@
 
 enum frame_type {
 	FRAME_BEACON = 1, FRAME_LIVE = 2, FRAME_COMMAND = 3, FRAME_ANSWER = 4,
-	FRAME_TABLE = 5, FRAME_LOG = 6,
+	FRAME_TABLE = 5, FRAME_LOG = 6, FRAME_SMP = 7,
 };
 
 enum command {
 	CMD_ARM = 1, CMD_DISARM = 2, CMD_START = 3, CMD_STOP = 4, CMD_POWER = 5,
 	CMD_PING = 7, CMD_TABLE_GET = 8, CMD_LOG_GET = 9, CMD_OFF = 10,
+	/* the channel of the live view in flight, its argument 0 A, 1 B — Ham's word, never answered */
+	CMD_LINK = 11,
 	/* In an answer to a table received: 128, the commands keeping 1–127 (RADIO.md, 4). */
 	ANSWER_TABLE_RECEIVED = 128,
+	/* In an answer to a frame of SMP refused: 129, its result 1 refused or 5 too far (RADIO.md, 7). */
+	ANSWER_SMP = 129,
 };
 
 enum result {
@@ -41,6 +45,8 @@ enum phase { PHASE_ON = 0, PHASE_READY = 1, PHASE_CLIMB = 2, PHASE_DESCENT = 3, 
 #define TABLE_PIECE_TEXT_MAX 200u
 #define LOG_PIECE_RECORDS_MAX 3u
 #define LOG_RECORD_LEN 64u
+#define SMP_HEAD_LEN 7u   /* head, the fragment */
+#define SMP_PIECE_MAX 205u /* of an SMP frame in one: the longest frame, 216 B, less head and tag */
 
 struct head {
 	uint8_t type;
@@ -75,6 +81,7 @@ struct live {
 	int has_gnss;
 	struct fix fix;
 	uint32_t fix_step;      /* the fix's own step, on the record's time line */
+	int ask;                /* a word of Ham's asked for: LINK, the channel to send on (RADIO.md) */
 };
 
 struct answer {
@@ -92,6 +99,8 @@ size_t frame_answer_put(uint8_t *out, const struct head *h, const struct answer 
 /* A piece of the table (type 5) or of the boot log (type 6): payload up to its limit. */
 size_t frame_piece_put(uint8_t *out, const struct head *h, uint32_t whole_crc, uint8_t piece,
 		       uint8_t pieces, const uint8_t *payload, size_t len);
+/* A fragment of an SMP frame (type 7): its fragment byte (smpfrag.h), up to SMP_PIECE_MAX. */
+size_t frame_smp_put(uint8_t *out, const struct head *h, uint8_t frag, const uint8_t *p, size_t len);
 
 /* The other way, for Ham: each checks the length and the type, 0 good, −1 not this frame. The tag
  * is checked first, by seal.h. A beacon hidden by BEACON_SECRET is opened before it is read. */
@@ -101,5 +110,7 @@ int frame_answer_get(const uint8_t *in, size_t len, struct answer *a);
 /* A piece: its whole's CRC, its number and count; *payload points into in, *plen its length. */
 int frame_piece_get(const uint8_t *in, size_t len, uint32_t *whole_crc, uint8_t *piece,
 		    uint8_t *pieces, const uint8_t **payload, size_t *plen);
+/* A fragment of an SMP frame, either way: its fragment byte; *p into in, *plen its length. */
+int frame_smp_get(const uint8_t *in, size_t len, uint8_t *frag, const uint8_t **p, size_t *plen);
 
 #endif

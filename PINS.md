@@ -49,7 +49,7 @@ P0. **To check against Nordic's QFN52 reference layout** before the board is dra
 | P0.09 | 30 | pressure INT | in |
 | P0.03 · clock | 25 | field INT | in |
 | P0.04 · clock | 26 | LoRa RF_SW — the module's pin 1, high to receive, low to send (as Seeed's kit drives it) | out |
-| D+, D− | 19, 20 | USB, the M8 contact's poles 1 and 3 (one pair) | — |
+| D+, D− | 19, 20 | USB, the contact's data pair | — |
 | XC1, XC2 | 37, 38 | the 32 MHz crystal | — |
 | ANT | 34 | the radio, unused — left open, a pad to GND kept empty ([`BOARD.md`](BOARD.md)) | — |
 

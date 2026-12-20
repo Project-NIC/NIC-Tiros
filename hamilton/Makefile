@@ -12,7 +12,7 @@ test: tests/test_drivers.c tests/test_sx1262.c $(DRV)
 	$(CC) $(CFLAGS) -I$(TIROS)/common -o tests/test_sx1262 tests/test_sx1262.c drivers/sx1262.c $(TIROS)/common/airtime.c -lm
 	./tests/test_sx1262
 	$(CC) $(CFLAGS) -Iunit -I$(TIROS)/common -I$(SDK)/bootlog -I../ham/core -o tests/test_unit tests/test_unit.c unit/unit.c ../ham/core/ham.c $(TIROS)/tests/ccm_openssl.c \
-		$(addprefix $(TIROS)/common/,frames.c seal.c settings.c pieces.c crc32.c bootnames.c listen.c hamilton.c airtime.c lastfix.c recfile.c) \
+		$(addprefix $(TIROS)/common/,frames.c seal.c settings.c pieces.c crc32.c bootnames.c listen.c hamilton.c airtime.c lastfix.c recfile.c smpfrag.c) \
 		$(SDK)/bootlog/bootlog.c -lm -lcrypto
 	./tests/test_unit
 	$(CC) $(CFLAGS) -Iunit -o tests/test_timeline tests/test_timeline.c unit/timeline.c -lm

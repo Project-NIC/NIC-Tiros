@@ -12,9 +12,8 @@ static const char *const W_ARM[] = { "radio", "auto", NULL };
 static const char *const W_HEIGHT[] = { "baro", "gnss", "either", NULL };
 static const char *const W_ONOFF[] = { "on", "off", NULL };
 static const char *const W_AB[] = { "A", "B", NULL };
-static const char *const W_LIVEMODE[] = { "SF7/250", "SF7/125", "SF8/125", "SF9/125", NULL };
+static const char *const W_ABAUTO[] = { "A", "B", "auto", NULL };
 static const char *const W_GNSSBY[] = { "off", "frames", "ms", NULL };
-static const char *const W_BEACONMODE[] = { "SF9/125", "SF10/125", "SF11/125", "SF12/125", NULL };
 static const char *const W_HEATER[] = { "auto", "off", NULL };
 static const char *const W_CELL[] = { "lfp", "lipo", NULL };
 
@@ -43,17 +42,14 @@ const struct setting_def setting_defs[SETTINGS_COUNT] = {
 	N("IDLE_OFF_MIN", 10, 1, 1440, 1),
 	N("SESSION_MAX_S", 0, 60, 86400, 1),
 	W("LIVE", 0, W_ONOFF),
-	W("LIVE_CHANNEL", 1, W_AB),
-	W("LINK_CHANNEL", 1, W_AB),
+	W("LIVE_CHANNEL", 2, W_ABAUTO),
 	W("BEACON_CHANNEL", 0, W_AB),
-	N("LIVE_HZ", 20, 1, 30, 0),
-	W("LIVE_MODE", 0, W_LIVEMODE),
+	N("LIVE_EVERY_MS", 50, 33, 60000, 0),
 	W("LIVE_GNSS_BY", 1, W_GNSSBY),
 	N("LIVE_GNSS_N", 10, 1, 10000, 0), /* 1–255 frames or 100–10 000 ms, checked by its BY */
 	N("LIVE_READY_HZ", 0, 0, 10, 0),
 	N("BEACON_EVERY_S", 60, 5, 3600, 0),
 	N("BEACON_FAST_MIN", 10, 0, 120, 0),
-	W("BEACON_MODE", 3, W_BEACONMODE),
 	N("BEACON_ACC_M", 10, 2, 100, 0),
 	N("TX_DBM", 14, 0, 22, 0),        /* the SX1262's top; on the unit's 3.0 V rail a little under it */
 	N("LISTEN_MS", 100, 0, 1000, 0),

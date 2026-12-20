@@ -34,6 +34,7 @@ void boot_step(unsigned step, unsigned result, int err, uint32_t ms);   /* a ste
 void boot_power(uint8_t pmic, uint16_t cell_mv);
 void boot_number(uint32_t number);                      /* the store up: the run before closed */
 void boot_whole(uint32_t ms);                           /* the start came to its end */
+void boot_image_keep(void);                             /* a new image confirmed, its run whole */
 void boot_utc(uint32_t utc);                            /* the start's UTC, once known */
 void boot_phase(int phase);                             /* kept through a watchdog's reset */
 void boot_end(uint8_t end);                             /* an orderly end, by the run itself */

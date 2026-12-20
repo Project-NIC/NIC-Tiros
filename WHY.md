@@ -10,6 +10,31 @@
 
 ---
 
+## One radio in Ham, and modes to set
+
+**One SX1262 in Ham, switched between the channels** — B while a unit was on the pad or flying, A
+once all had landed: set aside. A receiver hears one spreading factor, the one set before (Semtech
+SX1261/2 rev 1.2, 6.1.1.1); listening on one channel it missed the other, and a unit flown out of
+B's reach was looked for on A only after a minute's silence. **The channels' modes set in the
+table** (`LIVE_MODE`, `BEACON_MODE`) and **the commands' channel** (`LINK_CHANNEL`) went with it:
+Ham would have had to follow every unit's settings. **Semtech's SX1302,** a gateway's chip — eight
+125 kHz channels each hearing every spreading factor at once and one of 250 or 500 kHz (Semtech's
+product page) — set aside: a gateway's board for what two SX1262 do. **What holds:** two SX1262
+in Ham, each channel in one fixed mode, both heard at once (`RADIO.md`, *The two channels*).
+
+## A bought board for Ham, its log and its tables
+
+**Seeed's XIAO ESP32-S3 & Wio-SX1262 kit** — one bought board, chosen at first for simplicity: set
+aside once Ham needed two radios at once. The second radio wired beside it on a carrier, sharing
+the kit's SPI; its Wi-Fi at 2.4 GHz alone; its charger 100 mA; a project on ESP-IDF apart from the
+units' Zephyr. **What holds:** a board of Ham's own — Fanstel's WM02C20C, the units' nRF54LM20A
+with the nRF7002 for the Wi-Fi at 2.4 and 5 GHz; two Wio-SX1262, each on its own SPI; the
+nPM1300 — on the units' Zephyr ([`ham/BOARD.md`](ham/BOARD.md)). **Ham's log**, every frame
+written into a file in its flash, set aside: Ham is a converter between the radio and the page,
+on a cell or on the cable, and keeps nothing; one trial stays, the buffer, off unless the page
+switches it on. **The tables kept in Ham** set aside: the page keeps them, in the browser or in a
+file.
+
 ## The standing station
 
 A weather station standing in an orchard for months, in the weather and in the gardener's way, is a
@@ -30,8 +55,7 @@ Every figure names its maker's document where it is used.
   log over USB. Wi-Fi is Ham's alone, for the phone.
 - **Espressif's C5, C6, C61, C3** (their sheets) — USB only as a serial port, never a disk; no SD
   host; one general SPI to share. **The classic ESP32** — no USB at all. **The S3** — older. **The
-  S31** — everything, but far more than a unit asleep on a field needs. Ham, a receiver beside the
-  phone, takes a bought S3 board after all, for simplicity.
+  S31** — everything, but far more than a unit asleep on a field needs.
 - **One-chip LoRa (STM32WL)** — no USB: the log could leave only over a UART and an adapter.
 - **The STM32H5** (its sheet, Table 33) — asleep with its RAM kept 0.15–0.27 mA, fifty to a
   hundred times the U5's; USB full-speed only.

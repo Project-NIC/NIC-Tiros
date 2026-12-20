@@ -56,7 +56,7 @@ which the position's pulse each second ties to true time. No common sample clock
 
 | link | between | carries |
 |---|---|---|
-| **LoRa, 868 MHz** | Baker / Able ↔ Ham | two channels: the live view, commands and setting up on the low-power one; the position after landing on the 500 mW one, slow and robust — [`RADIO.md`](RADIO.md). The unit listens a moment after each packet it sends. |
+| **LoRa, 868 MHz** | Baker / Able ↔ Ham | two channels: the live view, commands and setting up on the low-power one; the position after landing, and the live view out of the near one's reach, on the 500 mW one, slow and robust; Ham hears both at once — [`RADIO.md`](RADIO.md). The unit listens a moment after each packet it sends. |
 | **USB** | a unit ↔ a computer | the log as a disk; setting up; charging |
 | **USB** | Ham ↔ a computer | what arrived; setting up |
 | **Wi-Fi** | Ham ↔ a phone | over the phone's own network, the page: the live view, the position, the commands |

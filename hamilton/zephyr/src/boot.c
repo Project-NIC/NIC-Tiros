@@ -7,6 +7,7 @@
 #include <hal/nrf_power.h>
 #include <hal/nrf_reset.h>
 #include <zephyr/drivers/sensor.h>
+#include <zephyr/dfu/mcuboot.h>
 #include <zephyr/drivers/watchdog.h>
 #include <zephyr/fatal.h>
 #include <zephyr/kernel.h>
@@ -66,6 +67,7 @@ void boot_begin(void)
 	br.fw[1] = APP_VERSION_MINOR;
 	br.fw[2] = APP_PATCHLEVEL;
 	br.commit = FW_COMMIT;
+	br.confirmed = boot_is_img_confirmed();
 	if (device_is_ready(die) && !sensor_sample_fetch(die) && !sensor_channel_get(die, SENSOR_CHAN_DIE_TEMP, &t)) {
 		br.temp_c = (int8_t)CLAMP(t.val1 + (t.val2 >= 500000) - (t.val2 <= -500000), -127, 127);
 	}
@@ -126,6 +128,15 @@ void boot_whole(uint32_t ms)
 	br.took_10ms = (uint16_t)CLAMP(ms / 10, 1, UINT16_MAX);
 	save();
 	k_mutex_unlock(&lock);
+}
+
+/* A new image runs as a test until it confirms itself: its run whole, the watchdog running, it is
+ * kept; one that hangs before is taken back by MCUboot at the next reset (hamilton/FIRMWARE.md) */
+void boot_image_keep(void)
+{
+	if (!boot_is_img_confirmed()) {
+		boot_write_img_confirmed();
+	}
 }
 
 void boot_utc(uint32_t utc)

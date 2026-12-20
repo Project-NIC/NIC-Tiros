@@ -90,8 +90,14 @@ int main(void)
 	CHECK(sx_poll(&r, buf, sizeof buf, &rssi, &snr) == 0 && c.rf == 1 && find(&c, 0x82, &n));
 	memcpy(c.rx, "\x02\x67\x12\x01\xff\x05hello", 11); c.rxlen = 11; c.irq = 0x0002;
 	CHECK(sx_poll(&r, buf, sizeof buf, &rssi, &snr) == 11 && !memcmp(buf + 6, "hello", 5) && rssi == -70 && snr == 7);
+	c.irq = 0x0004;                                                              /* a preamble heard */
+	CHECK(sx_poll(&r, buf, sizeof buf, &rssi, &snr) == 0 && r.incoming);
+	c.irq = 0x0020;                                                              /* its header spoilt */
+	CHECK(sx_poll(&r, buf, sizeof buf, &rssi, &snr) == 0 && !r.incoming);
+	c.irq = 0x0010;                                                              /* a header heard */
+	CHECK(sx_poll(&r, buf, sizeof buf, &rssi, &snr) == 0 && r.incoming);
 	c.irq = 0x0040 | 0x0002;
-	CHECK(sx_poll(&r, buf, sizeof buf, &rssi, &snr) == -1);                     /* a CRC error */
+	CHECK(sx_poll(&r, buf, sizeof buf, &rssi, &snr) == -1 && !r.incoming);      /* a CRC error */
 
 	/* a frame sent: the channel busy twice, then free */
 	c.logn = 0; c.cad_busy = 2;

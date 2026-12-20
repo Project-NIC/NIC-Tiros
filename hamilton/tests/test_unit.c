@@ -1,6 +1,7 @@
 /* NIC-Tiros — a unit and a Ham on one made-up field: the unit's logic (unit.c) and Ham's core
  * (ham/core) talking over an air that carries a frame only to a radio listening on its
- * channel and in its mode. A table sent and read back, ARM, a rocket's flight in the live view,
+ * channel and in its mode — Ham with a radio on each channel, hearing both. A table sent and read
+ * back, ARM, a rocket's flight in the live view, out of B's reach and on A, back on B by Ham's word,
  * the landing, the beacons on A, a POWER held for the next beacon; the files per phase; TIROS.SET;
  * the power by the table and the channel, a table from too far, an idle unit kept awake, a new
  * session's bits. */
@@ -22,13 +23,15 @@ static struct ham ham;
 static uint32_t now;
 static int off, end_why, files[3], file_rates[4], nfiles, to_ham, to_unit, lost_air;
 static int ham_at = -30;          /* how strong the unit hears Ham, dBm: close by, as a table asks */
+static int b_out;                 /* the unit out of channel B's reach, both ways */
+static int word_due;              /* a frame heard that asked for Ham's word: LINK, after the tick */
+static struct radio_use word_mode;
 
-/* Ham listens as ham_listen says: B in the live view's mode, or A in the beacon's */
+/* Ham hears both channels at once, each in its one mode */
 static int ham_hears(const struct radio_use *m)
 {
-	enum ham_listen l = ham_listen(&ham, now);
-	return l == HAM_LISTEN_BEACON ? m->freq_hz == CHANNEL_A_HZ && m->sf == 12 && m->bw_khz == 125
-				      : m->freq_hz == CHANNEL_B_HZ && m->sf == 7 && m->bw_khz == 250;
+	return (m->freq_hz == CHANNEL_A_HZ && m->sf == 12 && m->bw_khz == 125) ||
+	       (m->freq_hz == CHANNEL_B_HZ && m->sf == 7 && m->bw_khz == 250 && !b_out);
 }
 
 static int u_send(void *ctx, const uint8_t *frame, size_t len, const struct radio_use *m)
@@ -37,7 +40,11 @@ static int u_send(void *ctx, const uint8_t *frame, size_t len, const struct radi
 	(void)ctx;
 	if (!ham_hears(m)) { lost_air++; return 0; }       /* sent, not heard */
 	memcpy(f, frame, len);
-	ham_rx(&ham, f, len, -70, 7, now);
+	ham_rx(&ham, m->freq_hz == CHANNEL_A_HZ ? CH_A : CH_B, f, len, -70, 7, now);
+	if (ham.unit[f[3]].ask) {
+		word_due = 1;
+		word_mode = *m;
+	}
 	to_ham++;
 	return 0;
 }
@@ -70,6 +77,21 @@ static void u2_file(void *ctx, enum recfile_act a, unsigned index, uint32_t hz)
 static void u_event(void *ctx, uint8_t e, uint32_t t) { (void)ctx; (void)t; events_seen |= 1 << e; }
 static uint32_t kept_crc;
 static void u_table(void *ctx, const struct settings *s) { (void)ctx; kept_crc = settings_crc(s); }
+/* MCUmgr as the unit has it, here an echo: the frame taken kept, an answer of answer_len given back
+ * at once (on the unit the answer comes from MCUmgr's own thread, by unit_smp_out) */
+static uint8_t smp_got[SMP_FRAME_MAX];
+static size_t smp_got_len, answer_len;
+static int smp_calls;
+static void u_smp(void *ctx, const uint8_t *frame, size_t len)
+{
+	static uint8_t a[SMP_FRAME_MAX];
+	(void)ctx;
+	smp_calls++;
+	memcpy(smp_got, frame, len);
+	smp_got_len = len;
+	for (size_t i = 0; i < answer_len; i++) a[i] = (uint8_t)(i * 7 + 3);
+	unit_smp_out(&unit, a, answer_len, now);
+}
 static unsigned u_log(void *ctx, uint8_t *out, unsigned n)
 {
 	(void)ctx;
@@ -86,7 +108,8 @@ static int ham_send(const uint8_t *frame, size_t len, const struct radio_use *m)
 {
 	uint8_t f[256];
 	struct radio_use um;
-	if (!unit_listening(&unit, now, &um) || um.freq_hz != m->freq_hz || um.sf != m->sf || um.bw_khz != m->bw_khz) {
+	if (!unit_listening(&unit, now, &um) || um.freq_hz != m->freq_hz || um.sf != m->sf || um.bw_khz != m->bw_khz ||
+	    (b_out && m->freq_hz == CHANNEL_B_HZ)) {
 		lost_air++;
 		return -1;
 	}
@@ -113,7 +136,7 @@ static float rocket(float t, float *acc)
 
 int main(void)
 {
-	static const struct unit_io io = { u_send, u_file, u_off, u_log, u_event, u_table, 0, 0 };
+	static const struct unit_io io = { u_send, u_file, u_off, u_log, u_event, u_table, 0, u_smp, 0 };
 	static uint8_t fr[PIECES_MAX][HAM_FRAME_MAX];
 	size_t lens[PIECES_MAX], k, n;
 	uint8_t f[64];
@@ -152,6 +175,51 @@ int main(void)
 	n = ham_command(&ham, f, 1, CMD_TABLE_GET, 0, 0);
 	ham_send(f, n, &LIVE_B);
 	CHECK(ham_table_text(&ham, 1, text, sizeof text) > 0 && strstr(text, "LIVE_READY_HZ 2"));
+	/* SMP relayed (RADIO.md, 7): a frame of one fragment, 205 B, to MCUmgr whole and its answer back */
+	{
+		static uint8_t sf[HAM_SMP_FRAMES][HAM_SMP_FRAME_MAX], req[SMP_FRAME_MAX], got[SMP_FRAME_MAX];
+		size_t sl[HAM_SMP_FRAMES];
+		for (size_t i = 0; i < sizeof req; i++) req[i] = (uint8_t)(i * 13 + 1);
+		k = ham_smp_frames(&ham, 1, req, SMP_PIECE_MAX, sf, sl);
+		CHECK(k == 1 && sl[0] == 216 && sf[0][0] == FRAME_SMP && sf[0][6] == 0x00);
+		answer_len = 18;
+		for (size_t i = 0; i < k; i++) ham_send(sf[i], sl[i], &LIVE_B);
+		CHECK(smp_calls == 1 && smp_got_len == SMP_PIECE_MAX && !memcmp(smp_got, req, SMP_PIECE_MAX));
+		CHECK(ham_smp_answer(&ham, got, sizeof got) == 18 && got[0] == 3 && got[17] == (uint8_t)(17 * 7 + 3));
+		/* a frame of 500 B in three, an answer of 300 B in two */
+		k = ham_smp_frames(&ham, 1, req, 500, sf, sl);
+		CHECK(k == 3 && sf[0][6] == 0x40 && sf[1][6] == 0x81 && sf[2][6] == 0xC2 && sl[2] == 90 + 11);
+		CHECK(ham_smp_answer(&ham, got, sizeof got) == 0);        /* the earlier answer let go */
+		answer_len = 300;
+		for (size_t i = 0; i < k; i++) ham_send(sf[i], sl[i], &LIVE_B);
+		CHECK(smp_calls == 2 && smp_got_len == 500 && !memcmp(smp_got, req, 500));
+		CHECK(ham_smp_answer(&ham, got, sizeof got) == 300 && got[299] == (uint8_t)(299 * 7 + 3));
+		/* a fragment lost: nothing to MCUmgr, the next frame whole again */
+		k = ham_smp_frames(&ham, 1, req, 500, sf, sl);
+		ham_send(sf[0], sl[0], &LIVE_B);
+		ham_send(sf[2], sl[2], &LIVE_B);
+		CHECK(smp_calls == 2);
+		answer_len = 18;
+		k = ham_smp_frames(&ham, 1, req, 100, sf, sl);
+		ham_send(sf[0], sl[0], &LIVE_B);
+		CHECK(smp_calls == 3 && smp_got_len == 100);
+		/* from a Ham too far: answered 129, too far; the unit ready: 129, refused */
+		ham_at = -66;
+		k = ham_smp_frames(&ham, 1, req, 100, sf, sl);
+		ham_send(sf[0], sl[0], &LIVE_B);
+		CHECK(smp_calls == 3 && ham.unit[1].answer.command == ANSWER_SMP &&
+		      ham.unit[1].answer.result == RESULT_TOO_FAR && ham_smp_answer(&ham, got, sizeof got) == 0);
+		ham_at = -30;
+		unit.h.state = ST_READY;
+		k = ham_smp_frames(&ham, 1, req, 100, sf, sl);
+		ham_send(sf[0], sl[0], &LIVE_B);
+		CHECK(smp_calls == 3 && ham.unit[1].answer.command == ANSWER_SMP &&
+		      ham.unit[1].answer.result == RESULT_REFUSED);
+		unit.h.state = ST_ON;
+		/* what Ham refuses to make: to all, nothing, too long */
+		CHECK(!ham_smp_frames(&ham, ADDR_ALL, req, 100, sf, sl) && !ham_smp_frames(&ham, 1, req, 0, sf, sl) &&
+		      !ham_smp_frames(&ham, 1, req, SMP_FRAME_MAX + 1, sf, sl));
+	}
 	/* the boot log */
 	n = ham_command(&ham, f, 1, CMD_LOG_GET, 1, 0);
 	ham_send(f, n, &LIVE_B);
@@ -172,7 +240,8 @@ int main(void)
 	CHECK(!ham.unit[1].have_answer);
 
 	/* the flight: launched at 10 s by the acceleration, 1 ms ticks for 3 minutes */
-	int power_sent = 0, ham_beacons = 0;
+	int power_sent = 0, ham_beacons = 0, words = 0;
+	uint32_t to_a = 0, to_b = 0, a_frames = 0, a_last = 0, a_gap = 0xFFFFFFFFu;
 	float top = 0;
 	for (now = 1000; now < 180000; now++) {
 		float t = now / 1000.0f - 10.0f, acc, hgt = rocket(t, &acc);
@@ -180,12 +249,28 @@ int main(void)
 				      now % 100 == 0, { 491951234 + (int32_t)(t > 0 ? t * 100 : 0), 166078901, (int16_t)(300 + hgt), 3, 11 }, 3.0f };
 		if (hgt > top) top = hgt;
 		uint32_t before = ham.unit[1].frames;
+		int ch_before = unit.live_ch;
+		b_out = t >= 6.0f && t < 12.0f;               /* past the top, out of B's reach six seconds */
 		unit_tick(&unit, &in, now);
+		if (word_due) {                               /* Ham's word in the unit's window after its frame */
+			word_due = 0;
+			n = ham_link(&ham, f, 1);
+			if (n && ham_send(f, n, &word_mode) == 0) words++;
+		}
+		if (unit.live_ch != ch_before && unit.h.state >= ST_CLIMB) {
+			if (unit.live_ch == CH_A && !to_a) to_a = now;
+			if (unit.live_ch == CH_B && to_a && !to_b) to_b = now;
+		}
+		if (ham.unit[1].frames > before && ham.unit[1].ch == CH_A && unit.h.state != ST_LANDED &&
+		    ham.unit[1].have_live_frame && ham.last_sender == 1) {
+			if (a_frames++ && now - a_last < a_gap) a_gap = now - a_last;
+			a_last = now;
+		}
 		if (ham.unit[1].frames > before && ham.last_sender == 1 && ham.unit[1].phase == PHASE_LANDED && ham.unit[1].have_beacon)
 			ham_beacons++;
 		/* a POWER asked 20 s after the landing: Ham holds it for the unit's next frame */
 		if (unit.h.state == ST_LANDED && now - unit.landed_ms == 20000) {
-			CHECK(ham_held(&ham, 1, now) && ham_listen(&ham, now) == HAM_LISTEN_BEACON);
+			CHECK(ham_held(&ham, 1, now) && ham.unit[1].ch == CH_A);
 			power_sent = -1;
 		}
 		if (power_sent == -1 && ham.unit[1].frames > before) {       /* its beacon heard: within its LISTEN_MS */
@@ -195,6 +280,15 @@ int main(void)
 	}
 	printf("  the top %.1f m; Ham's highest %.1f m; %d frames to Ham, %d to the unit, %d unheard; %d beacons heard\n",
 	       top, ham.unit[1].alt_max_m, to_ham, to_unit, lost_air, ham_beacons);
+	printf("  out of B's reach at 16 s: on A at %.1f s, %u frames there %.1f s apart at least, B again at %.1f s; "
+	       "%d words of Ham's\n", to_a / 1000.0, a_frames, a_gap / 1000.0, to_b / 1000.0, words);
+	/* three asks unanswered, a second apart: on A; there no sooner than ten times a frame's time on
+	 * air; a frame on B 30 s on, answered: B again. Ham's words: the six asks before the outage, and
+	 * the probe's */
+	CHECK(to_a >= 16000 + 2000 && to_a <= 16000 + 4000);
+	CHECK(a_frames >= 1 && (a_frames == 1 || a_gap >= 14000));
+	CHECK(to_b > 22000 && to_b <= to_a + LINK_PROBE_MS + 1000);
+	CHECK(words >= 7);
 	CHECK(fabsf(ham.unit[1].alt_max_m - top) < 1.5f);                         /* the live view's height */
 	CHECK(unit.h.state == ST_LANDED && ham.unit[1].phase == PHASE_LANDED);
 	CHECK((ham.unit[1].events & 0x0F) == 0x0F);                                /* armed, launched, apogee, landed */
@@ -218,27 +312,27 @@ int main(void)
 		unit_tick(&unit, &calm, ++now);
 		CHECK(unit.h.state == ST_READY && unit.events == 0x01);
 		CHECK(unit_power(&unit, CHANNEL_A_HZ) == 10);
-		/* Ham has it on the pad again by its answer and turns back to channel B: the next flight heard */
+		/* Ham has it on the pad again by its answer: commanded at once, on B */
 		CHECK(ham.unit[1].phase == PHASE_READY && ham.unit[1].events == 0x01 && ham.unit[1].alt_max_m == 0);
-		CHECK(ham_listen(&ham, now) == HAM_LISTEN_LIVE);
-		now += 10000;                                                          /* silent on the pad, and still B */
-		CHECK(ham_listen(&ham, now) == HAM_LISTEN_LIVE);
+		CHECK(!ham_held(&ham, 1, now));
+		now += 10000;                                                          /* silent on the pad */
+		CHECK(!ham_held(&ham, 1, now));
 		n = ham_command(&ham, f, 1, CMD_START, 0, 0);
 		CHECK(ham_send(f, n, &LIVE_B) == 0);
 		for (uint32_t end = now + 1000; now < end; ) unit_tick(&unit, &calm, ++now);
 		CHECK(unit.h.state == ST_CLIMB && ham.unit[1].phase == PHASE_CLIMB && ham.unit[1].events == 0x03);
-		/* STOP in the window after a live frame; landed, Ham on A for its beacon */
+		/* STOP in the window after a live frame; landed, its beacon on A */
 		until = now + 120000;
 		while (!unit_listening(&unit, now, &um) && now < until) unit_tick(&unit, &calm, ++now);
 		n = ham_command(&ham, f, 1, CMD_STOP, 0, 0);
 		CHECK(ham_send(f, n, &LIVE_B) == 0);
 		while (!(unit_listening(&unit, now, &um) && um.freq_hz == CHANNEL_A_HZ) && now < until) unit_tick(&unit, &calm, ++now);
-		CHECK(unit.h.state == ST_LANDED && ham.unit[1].phase == PHASE_LANDED && ham_listen(&ham, now) == HAM_LISTEN_BEACON);
-		/* DISARM, landed: on, and Ham on channel B for it */
+		CHECK(unit.h.state == ST_LANDED && ham.unit[1].phase == PHASE_LANDED && ham_held(&ham, 1, now));
+		/* DISARM, landed: on, on the pad again */
 		n = ham_command(&ham, f, 1, CMD_DISARM, 0, 0);
 		CHECK(ham_send(f, n, &BEACON_A) == 0);
 		unit_tick(&unit, &calm, ++now);
-		CHECK(unit.h.state == ST_ON && ham.unit[1].phase == PHASE_ON && ham_listen(&ham, now) == HAM_LISTEN_LIVE);
+		CHECK(unit.h.state == ST_ON && ham.unit[1].phase == PHASE_ON && !ham_held(&ham, 1, now));
 	}
 
 	/* TIROS.SET */
@@ -253,7 +347,7 @@ int main(void)
 	/* why a file ends (RECORD.md, The end): a second unit recording while ready */
 	{
 		static struct unit u2;
-		static const struct unit_io io2 = { u2_send, u2_file, u_off, u_log, 0, 0, u2_parts, 0 };
+		static const struct unit_io io2 = { u2_send, u2_file, u_off, u_log, 0, 0, u2_parts, 0, 0 };
 		struct unit_in still = { 1.0f, 0.0f, 101325 * 64, 0, 3950, 0, 0, { 0 }, 0.0f };
 		uint32_t t2 = 0;
 
@@ -310,7 +404,7 @@ int main(void)
 	 * minute for eleven of IDLE_OFF_MIN's ten; then nothing heard, and off */
 	{
 		static struct unit u3;
-		static const struct unit_io io3 = { u2_send, u2_file, u_off, u_log, 0, 0, 0, 0 };
+		static const struct unit_io io3 = { u2_send, u2_file, u_off, u_log, 0, 0, 0, 0, 0 };
 		struct unit_in calm = { 1.0f, 0.0f, 101325 * 64, 0, 3950, 0, 0, { 0 }, 0.0f };
 		uint32_t t3 = 0;
 
@@ -336,13 +430,8 @@ int main(void)
 		unit_tick(&u3, &calm, t3 += 10);
 		CHECK(u3.h.state == ST_ON && u3.events == 0);
 
-		/* a table on channel A is not taken, however close its Ham */
+		/* on the pad a table is taken, on B */
 		unit_init(&u3, 4711, KEY, 3, ccm_openssl, &io3, 0, 0);
-		u3.s.v[settings_index("LINK_CHANNEL")] = 0;
-		k = ham_table_frames(&ham, 3, "LAND_G 5\n", 9, fr, lens, &crc);
-		for (size_t i = 0; i < k; i++) unit_rx(&u3, fr[i], lens[i], -30, 0);
-		CHECK(settings_get(&u3.s, "LAND_G") == 3);
-		u3.s.v[settings_index("LINK_CHANNEL")] = 1;
 		k = ham_table_frames(&ham, 3, "LAND_G 5\n", 9, fr, lens, &crc);
 		for (size_t i = 0; i < k; i++) unit_rx(&u3, fr[i], lens[i], -30, 0);
 		CHECK(settings_get(&u3.s, "LAND_G") == 5);
@@ -364,15 +453,22 @@ int main(void)
 		}
 		CHECK(u3.h.state == ST_LANDED && t3 < 610000 && f2_why == 16);
 
-		/* landed, a table is taken — never in flight is all (RADIO.md, 5): its beacons on channel B
-		 * here, the table in the window after one */
+		/* landed, a table is refused — on the pad alone (RADIO.md, 5), though its beacons go on channel
+		 * B here and the table comes in the window after one, close by; disarmed, it is taken */
 		struct radio_use um;
 		uint32_t until = t3 + 120000;
 		u3.s.v[settings_index("BEACON_CHANNEL")] = 1;
 		while (!(unit_listening(&u3, t3, &um) && um.freq_hz == CHANNEL_B_HZ) && t3 < until) unit_tick(&u3, &calm, t3 += 10);
-		k = ham_table_frames(&ham, 3, "LAND_G 5\n", 9, fr, lens, &crc);
+		k = ham_table_frames(&ham, 3, "LAND_G 4\n", 9, fr, lens, &crc);   /* this Ham has not heard it land */
 		for (size_t i = 0; i < k; i++) unit_rx(&u3, fr[i], lens[i], -30, t3);
-		CHECK(u3.h.state == ST_LANDED && settings_get(&u3.s, "LAND_G") == 5 && last2_result == RESULT_DONE);
+		CHECK(u3.h.state == ST_LANDED && settings_get(&u3.s, "LAND_G") == 3 && last2_result == RESULT_REFUSED);
+		n = ham_command(&ham, f, 3, CMD_DISARM, 0, 0);
+		unit_rx(&u3, f, n, -60, t3);
+		unit_tick(&u3, &calm, t3 += 10);
+		for (size_t i = 0; i < k; i++) unit_rx(&u3, fr[i], lens[i], -30, t3);   /* the same table, again */
+		k = ham_table_frames(&ham, 3, "LAND_G 4\n", 9, fr, lens, &crc);
+		for (size_t i = 0; i < k; i++) unit_rx(&u3, fr[i], lens[i], -30, t3);
+		CHECK(u3.h.state == ST_ON && settings_get(&u3.s, "LAND_G") == 4 && last2_result == RESULT_DONE);
 		/* in flight it is refused, close by and on channel B though it is */
 		n = ham_command(&ham, f, 3, CMD_ARM, 0, 0);
 		unit_rx(&u3, f, n, -60, t3);
@@ -383,20 +479,23 @@ int main(void)
 		do unit_tick(&u3, &calm, t3 += 10); while (!unit_listening(&u3, t3, &um) && t3 < until);
 		k = ham_table_frames(&ham, 3, "LAND_G 7\n", 9, fr, lens, &crc);
 		for (size_t i = 0; i < k; i++) unit_rx(&u3, fr[i], lens[i], -30, t3);
-		CHECK(u3.h.state == ST_CLIMB && um.freq_hz == CHANNEL_B_HZ && settings_get(&u3.s, "LAND_G") == 5 &&
+		CHECK(u3.h.state == ST_CLIMB && um.freq_hz == CHANNEL_B_HZ && settings_get(&u3.s, "LAND_G") == 4 &&
 		      last2_type == FRAME_ANSWER && last2_result == RESULT_REFUSED);
 
-		/* TABLE_GET and LOG_GET: their pieces on channel B only — asked on A, refused in one answer */
-		unit_init(&u3, 4711, KEY, 3, ccm_openssl, &io3, 0, 0);
-		u3.s.v[settings_index("LINK_CHANNEL")] = 0;
+		/* TABLE_GET and LOG_GET: their pieces on channel B only — asked on A, in a landed unit's window
+		 * after its beacon, refused in one answer; on the pad, sent */
+		u3.s.v[settings_index("BEACON_CHANNEL")] = 0;
+		for (until = t3 + 400000; u3.h.state != ST_LANDED && t3 < until; ) unit_tick(&u3, &calm, t3 += 10);
+		until = t3 + 120000;
+		while (!(unit_listening(&u3, t3, &um) && um.freq_hz == CHANNEL_A_HZ) && t3 < until) unit_tick(&u3, &calm, t3 += 10);
 		sent2 = 0;
 		n = ham_command(&ham, f, 3, CMD_TABLE_GET, 0, 0);
-		unit_rx(&u3, f, n, -60, 0);
-		CHECK(sent2 == 1 && last2_type == FRAME_ANSWER && last2_result == RESULT_REFUSED);
+		unit_rx(&u3, f, n, -60, t3);
+		CHECK(u3.h.state == ST_LANDED && sent2 == 1 && last2_type == FRAME_ANSWER && last2_result == RESULT_REFUSED);
 		n = ham_command(&ham, f, 3, CMD_LOG_GET, 1, 0);
-		unit_rx(&u3, f, n, -60, 0);
+		unit_rx(&u3, f, n, -60, t3);
 		CHECK(sent2 == 2 && last2_type == FRAME_ANSWER && last2_result == RESULT_REFUSED);
-		u3.s.v[settings_index("LINK_CHANNEL")] = 1;
+		unit_init(&u3, 4711, KEY, 3, ccm_openssl, &io3, 0, 0);
 		n = ham_command(&ham, f, 3, CMD_TABLE_GET, 0, 0);
 		unit_rx(&u3, f, n, -60, 0);
 		CHECK(sent2 > 2 && last2_type == FRAME_TABLE);
