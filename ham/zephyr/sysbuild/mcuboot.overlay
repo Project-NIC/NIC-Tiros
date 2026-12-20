@@ -4,6 +4,18 @@
 / {
 	chosen {
 		zephyr,code-partition = &boot_partition;
+		zephyr,boot-mode = &boot_mode0;
+	};
+};
+
+/* the boot mode Ham sets before its restart, to stay in the serial recovery */
+&gpregret1 {
+	status = "okay";
+
+	boot_mode0: boot_mode@0 {
+		compatible = "zephyr,retention";
+		status = "okay";
+		reg = <0x0 0x1>;
 	};
 };
 

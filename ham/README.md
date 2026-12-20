@@ -35,7 +35,11 @@ or the computer's browser shows Ham's page (`REQUIREMENTS.md`).
   by its CRC.
 - **Reads the boot log** of a unit (LOG_GET) and shows it.
 - **Brings a unit a new firmware** by the radio, the unit on the pad: the page uploads the image
-  by SMP, Ham relays it (`RADIO.md`, 7). On the cable the unit takes one into its boot loader.
+  by SMP, Ham relays it (`RADIO.md`, 7). On the cable the unit takes one into its boot loader,
+  sent from the page (Web Serial) or a computer's `mcumgr`.
+- **Takes its own new firmware over the cable:** restarted from its page into its recovery, it
+  waits on the cable until the page, opened from its file or over HTTPS, sends the image (Web
+  Serial).
 
 ## Two radios
 
@@ -47,11 +51,17 @@ without a frame missed for listening elsewhere. Their pins and antennas: [`BOARD
 ## One page for every system — nothing to install
 
 **Ham's page is the application:** plain HTML and JavaScript over HTTP, the same on Linux, Windows,
-macOS, Android and an iPhone, nothing installed, its files free to download and open. It leans only
-on what every browser has — Apple's included: a page, a form, a file chosen and a file saved. **Not
-leaned on,** since Safari has none of them: Web Bluetooth, WebUSB, Web Serial — Web Bluetooth only
-gives Ham its Wi-Fi where a browser has it, the cable doing the same everywhere. The unit on its
-cable is a disk, which every system opens, a phone's too.
+macOS, Android and an iPhone, nothing installed, its files free to download and open. All a flight
+wants leans only on what the browsers on all of them have, Safari's included: a page, a form, a file
+chosen and a file saved. **Two things lean on more, where a browser has it:** Web Bluetooth gives
+Ham its Wi-Fi, the cable doing the same without it; **Web Serial sends a firmware over the cable** —
+Ham's own, or a unit's when the radio does not serve — from Chrome, Edge or Opera on Windows, macOS
+or Linux, Firefox from 151, Chrome on Android from 148 and Samsung Internet from 31, the page opened
+from its file or over HTTPS. **Neither on an iPhone, an iPad or in Safari,** which, with every
+browser built on its engine as an iPhone's are, has neither: there a unit's firmware goes by the
+radio, and Ham's own from a computer or an Android phone. The unit on its cable is a disk in FAT,
+which the computers open, and a phone whose port takes a USB disk. What runs where, from which
+version, and why not elsewhere: [`COMPATIBILITY.md`](../COMPATIBILITY.md).
 
 **The same page opened from a file,** with no Ham at all: it reads a record from the disk and
 turns it into CSV, GPX or ULog for the free tools that already exist — the page manages
@@ -116,20 +126,23 @@ the barometer's own number.
 
 ## How a phone or a computer reaches Ham
 
-**Ham joins the user's own network** — the phone's hotspot out of doors, the home Wi-Fi at home —
-so the phone keeps its internet and its map; a phone joining a device's own network loses both,
-and the systems leave it again. The network's name and password are given to Ham once, by
-**either of two ways**:
+**Ham joins the user's own network** — the phone's hotspot out of doors, the home Wi-Fi at home — so
+the phone stays on a network with the internet, and its map with it. The network's name and
+password are given to Ham once, by **either of two ways**:
 
-- **over the USB cable** — Ham a USB network adapter (CDC-NCM), its page opened over
-  the cable; the way that holds on every system with a USB network — tested on an iPhone
-  with USB-C, Android, Windows, macOS, Linux;
-- **over Bluetooth LE** — from a browser that has Web Bluetooth (Chrome and Edge on Android,
-  Windows, macOS). Web Bluetooth wants a secure page: the setting-up page served over HTTPS from the
-  project's own pages, or opened from a file. Safari has none — an iPhone takes the cable.
+- **over the USB cable** — Ham a USB network adapter (CDC-NCM), its page opened over the cable; the
+  class Windows 11, macOS, Linux, Android and an iPhone with USB-C take without a driver of their
+  own, by their makers' pages, macOS's by third parties' ([`COMPATIBILITY.md`](../COMPATIBILITY.md))
+  — to be tried with each on the first board;
+- **over Bluetooth LE** — from a browser that has Web Bluetooth: Chrome, Edge and Opera on Windows
+  and macOS, Chrome and Samsung Internet on Android; on Linux it is off unless switched on,
+  and Firefox and Safari have none. Web Bluetooth wants a secure page: the setting-up page served
+  over HTTPS from the project's own pages, or opened from a file. A browser on an iPhone is built on
+  Safari's engine; Bluefy, one that adds Web Bluetooth, is untried — an iPhone takes the cable.
 
-Then Ham is found on the network as `ham.local` (mDNS), its address told over Bluetooth and on the
-cable as well. Ham's Wi-Fi takes **2.4 and 5 GHz** alike: a phone's hotspot as it is.
+Then Ham is found on the network as `ham.local` (mDNS) where the system resolves that name, and by
+its address everywhere: the address is told over Bluetooth and on the cable as well. Ham's Wi-Fi
+takes **2.4 and 5 GHz** alike: a phone's hotspot as it is.
 
 ## The page's lock
 

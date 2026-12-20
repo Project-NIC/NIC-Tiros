@@ -130,6 +130,8 @@ class H(http.server.BaseHTTPRequestHandler):
         if p == "/api/cmd": asked.add(form.get("cmd"))
         if p == "/api/forget" and not (form.get("unit", "").isdigit() and 1 <= int(form["unit"]) <= 63):
             return self.send(400, '{"error":"the unit\'s number, 1-63"}')
+        if p == "/api/recovery":
+            print(p, flush=True); return self.send(200, '{"ok":true}')
         if p in ("/api/cmd", "/api/wifi", "/api/forget"):
             print(p, json.dumps({k: v for k, v in form.items() if k != "pass"}), flush=True)
             return self.send(200, '{"ok":true}')

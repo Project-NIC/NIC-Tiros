@@ -128,7 +128,7 @@ connected on the IPEX build; 11 BUSY; 12 DIO1. Its TCXO is fed from the SX1262's
 Kinghelm's C367438, through the box's wall; **each antenna** Ebyte's TX868-JZ-5, 2.0 dBi, SWR
 1.5 at the most (its sheet) — channel B's 7 dBm into it stays under 5 mW e.r.p. (`RADIO.md`).
 **The two antennas at least 12 dB apart**: Ham sends 22 dBm on A while B listens, and an SX1262
-takes 10 dBm at its input at the most (Semtech SX1261/2 rev 1.2, table 3-2) — measured on the
+takes 10 dBm at its input at the most (Semtech SX1261/2 rev 1.2, table 3-2) — to be measured on the
 first board.
 
 ## The parts
@@ -166,5 +166,6 @@ first board.
 
 1. M1 and M2's order number: Seeed's sheet lists 113110064 and 102010710 on its last page; the
    bare module's to be confirmed with Seeed when ordered.
-2. The two antennas' isolation, 12 dB at least, measured on the first board in its box.
-3. The module's VBUS regulator's draw, as on every nRF54LM20A board: published nowhere, measured.
+2. The two antennas' isolation, 12 dB at least, to be measured on the first board in its box.
+3. The module's VBUS regulator's draw, as on every nRF54LM20A board: published nowhere, to be
+   measured.

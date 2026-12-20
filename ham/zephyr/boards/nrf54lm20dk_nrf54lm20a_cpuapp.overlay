@@ -10,6 +10,7 @@
 		/delete-property/ zephyr,shell-uart;
 		/delete-property/ zephyr,uart-mcumgr;
 		zephyr,wifi = &wlan0;
+		zephyr,boot-mode = &boot_mode0;
 	};
 
 	aliases {
@@ -250,5 +251,17 @@
 			label = "buffer";
 			reg = <0x1b0000 DT_SIZE_K(256)>;
 		};
+	};
+};
+
+/* the boot mode, kept through a soft reset in GPREGRET[0], the devicetree's gpregret1: Ham asks
+ * MCUboot to stay in its serial recovery (POST /api/recovery), as MCUboot's own overlay reads it */
+&gpregret1 {
+	status = "okay";
+
+	boot_mode0: boot_mode@0 {
+		compatible = "zephyr,retention";
+		status = "okay";
+		reg = <0x0 0x1>;
 	};
 };

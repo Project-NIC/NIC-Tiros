@@ -8,7 +8,9 @@
      Plain HTML and JavaScript, nothing fetched from elsewhere. Ham's API: GET /api/state,
      POST /api/cmd, POST /api/forget, POST /api/wifi, GET /api/challenge, POST /api/login,
      POST /api/buffer, GET /api/log (the buffer's lines while it is on), POST /api/smp (a frame of
-     SMP for a unit, its answer back). -->
+     SMP for a unit, its answer back), POST /api/recovery (Ham restarted into MCUboot's serial
+     recovery). Opened from its file or over HTTPS, in a browser with Web Serial, it also sends a
+     firmware over the USB cable into that recovery, Ham's or a unit's. -->
 <style>
 :root { --bg:#f6f7f9; --card:#fff; --ink:#1b1e23; --mute:#6b7280; --line:#dde1e6; --acc:#1f6feb;
   --ok:#1a7f37; --warn:#b26b00; --bad:#c62828; --c0:#1f6feb; --c1:#d9480f; --c2:#2b8a3e; --c3:#7048e8; --c4:#c2255c; --c5:#0b7285; }
@@ -133,17 +135,29 @@ textarea { font-family:ui-monospace, monospace; font-size:13px; min-height:180px
 </section>
 
 <section id="unitv">
-  <div class="card"><b>Ham</b>
+  <div class="card net"><b>Ham</b>
     <p class="mute" id="hcell"></p>
     <p class="mute">Ham joins your network — the phone's hotspot, at 2.4 or 5 GHz. Its name and password given here, over the USB cable or this page.</p>
     <input type="text" id="ssid" placeholder="network name" autocomplete="off">
     <input type="password" id="wpass" placeholder="its password" style="margin-top:8px">
     <div class="row" style="margin-top:8px"><button class="b p" id="wifi">give it to Ham</button><span class="mute" id="wres"></span></div></div>
-  <div class="card"><b>The set</b><p class="mute">A unit joins Ham's set by TIROS.SET copied onto its disk on the cable: the set, its key, the unit's number.</p>
+  <div class="card net"><b>The set</b><p class="mute">A unit joins Ham's set by TIROS.SET copied onto its disk on the cable: the set, its key, the unit's number.</p>
     <div class="row"><input type="text" id="snum" inputmode="numeric" placeholder="the unit's number, 1–63" style="width:12em"><button class="b" id="setdl">download TIROS.SET</button></div></div>
-  <div class="card"><b>The buffer</b> <span class="mute">— a trial</span>
+  <div class="card net"><b>The buffer</b> <span class="mute">— a trial</span>
     <p class="mute">Ham keeps nothing: what it hears comes here as it comes. Switched on, it also writes every frame's line — time, signal, bytes — into its own 256 kB, the oldest overwritten, for this page to fetch after a while away. Off again at every start of Ham's.</p>
     <div class="row"><label><input type="checkbox" id="buf"> on</label><button class="b" id="logdl" disabled>download</button></div></div>
+  <div class="card"><b>Firmware over the cable</b> <span class="mute">— Ham's own, or a unit's when the radio does not serve</span>
+    <div class="net"><p class="mute">Restarted here into its recovery, its USB cable in first, Ham waits on the cable, its Wi-Fi off, until a firmware comes —
+      sent by this page opened from its file or from the project's pages — or until that page restarts it without one.</p>
+      <div class="row"><button class="b" id="crec">restart Ham into its recovery</button><span class="mute" id="crecres"></span></div></div>
+    <div id="cser" hidden><p class="mute">The image chosen, then the port: <i>Ham recovery</i>, or a unit's <i>Tiros recovery</i>. A unit
+      switched on with its cable in listens 3 s; a port this browser has been allowed before is taken the moment it appears.</p>
+      <div class="row"><label class="b">choose the image<input type="file" id="cfile" accept=".bin" hidden></label>
+        <button class="b p" id="csend">send over the cable</button><button class="b" id="cleave">restart without a firmware</button>
+        <span class="mute" id="cres"></span></div></div>
+    <p class="mute" id="cnone" hidden>Sending it over the cable wants Web Serial, on a page opened from its file or over HTTPS:
+      Chrome, Edge or Opera on Windows, macOS or Linux, Firefox from 151; Chrome on Android from 148, Samsung Internet from 31.
+      Safari has none, nor any browser on an iPhone or an iPad.</p></div>
 </section>
 </main>
 
@@ -159,7 +173,7 @@ const $ = id => document.getElementById(id), css = n => getComputedStyle(documen
 const PH = ["on", "ready", "climb", "descent", "landed"], CMD = { 1:"ARM", 2:"DISARM", 3:"START", 4:"STOP", 5:"POWER", 7:"PING", 8:"TABLE_GET", 9:"LOG_GET", 10:"OFF", 128:"table", 129:"firmware" };
 const RES = ["done", "refused", "unknown", "out of range", "pieces missing", "too far"];
 const EV = { 1:"armed", 2:"launched", 4:"apogee", 8:"landed" };       /* the live view's event bits, as the record's */
-const online = location.protocol.startsWith("http");
+const online = location.protocol === "http:";        /* Ham serves plain HTTP alone: HTTPS is the project's pages */
 let token = "", state = null, page = "field";
 
 function toast(t) { $("toast").innerHTML = `<span>${t}</span>`; clearTimeout(toast.t); toast.t = setTimeout(() => $("toast").innerHTML = "", 2500); }
@@ -406,15 +420,30 @@ function cbDecode(b) {                       /* what MCUmgr answers: maps, lists
   return item();
 }
 let smpSeq = 0;
-async function smp(id, group, cmd, body) {   /* one request, its answer's map; a lost answer asked again */
+async function smpVia(send, group, cmd, body) {   /* one request, its answer's map, whichever way it goes */
   const seq = smpSeq++ & 255, f = new Uint8Array([0x0A, 0, body.length >> 8, body.length & 255, 0, group, seq, cmd, ...body]);
+  const m = cbDecode((await send(f)).subarray(8));
+  if (m.err || m.rc) throw new Error("answered error " + (m.err ? m.err.group + "/" + m.err.rc : m.rc));
+  return m;
+}
+const byRadio = id => async f => {           /* through Ham to a unit; a lost answer asked again */
   for (let tries = 0; ; tries++) {
     const r = await fetch("/api/smp?unit=" + id, { method: "POST", body: f, headers: { "X-Ham-Token": token, "Content-Type": "application/octet-stream" } });
     if (r.status === 504 && tries < 5) continue;
     if (!r.ok) throw new Error(((await r.json().catch(() => ({}))).error) || r.status);
-    const a = new Uint8Array(await r.arrayBuffer()), m = cbDecode(a.subarray(8));
-    if (m.err || m.rc) throw new Error("the unit answered error " + (m.err ? m.err.group + "/" + m.err.rc : m.rc));
-    return m;
+    return new Uint8Array(await r.arrayBuffer());
+  }
+};
+const smp = (id, group, cmd, body) => smpVia(byRadio(id), group, cmd, body);
+async function upload(send, img, first, rest, sha, say) {   /* the image request by request, from the offset each answer names */
+  for (let off = 0; off < img.length; ) {
+    const n = Math.min(off ? rest : first, img.length - off), data = img.subarray(off, off + n);
+    const body = off ? cb.map(["off", cb.uint(off), "data", cb.bytes(data)])
+      : cb.map(["len", cb.uint(img.length), "off", cb.uint(0), ...(sha ? ["sha", cb.bytes(sha)] : []), "data", cb.bytes(data)]);
+    const next = (await smpVia(send, 1, 1, body)).off;
+    if (typeof next !== "number" || next <= off && off) throw new Error("the upload stood still at " + off);
+    off = next;
+    say(Math.floor(100 * off / img.length) + " %");
   }
 }
 function imageHash(img) {                    /* the image's own hash, its TLV, which MCUboot names it by */
@@ -434,18 +463,94 @@ $("fwsend").onclick = async () => {
   if (!hash) return say("not an image signed for MCUboot");
   const sha = Uint8Array.from(sha256(img).match(/../g), h => parseInt(h, 16));
   try {
-    for (let off = 0; off < img.length; ) {       /* 137 B in the first request, 180 B in the rest: a frame each */
-      const n = Math.min(off ? 180 : 137, img.length - off), data = img.subarray(off, off + n);
-      const body = off ? cb.map(["off", cb.uint(off), "data", cb.bytes(data)])
-        : cb.map(["len", cb.uint(img.length), "off", cb.uint(0), "sha", cb.bytes(sha), "data", cb.bytes(data)]);
-      off = (await smp(id, 1, 1, body)).off;
-      say(Math.floor(100 * off / img.length) + " %");
-    }
+    await upload(byRadio(id), img, 137, 180, sha, say);   /* 137 B in the first request, 180 B in the rest: a frame each */
     await smp(id, 1, 0, cb.map(["hash", cb.bytes(hash), "confirm", [0xF4]]));   /* for a test */
     await smp(id, 0, 5, [0xA0]);                                                  /* the restart */
     say("sent: the unit starts it and keeps it once its start is whole");
   } catch (e) { say(e.message); }
 };
+
+/* ---- over the cable: MCUboot's serial recovery, SMP's serial framing — the frame's length, the
+ * frame, its CRC-16 (CCITT, from 0), in base64 lines of 123 B at most, the first begun 6 9, the
+ * rest 4 20; written straight over the old firmware, then the restart. Web Serial: Chrome, Edge,
+ * Opera and Firefox 151 on a computer, Chrome 148 and Samsung Internet 31 on Android ---- */
+function crc16(b) { let c = 0; for (const x of b) { c ^= x << 8; for (let i = 0; i < 8; i++) c = c & 0x8000 ? (c << 1 ^ 0x1021) & 0xffff : c << 1 & 0xffff; } return c; }
+function serialLines(f) {
+  const all = new Uint8Array(f.length + 4), c = crc16(f);
+  all.set([(f.length + 2) >> 8, (f.length + 2) & 255]); all.set(f, 2); all.set([c >> 8, c & 255], f.length + 2);
+  let s = "";
+  for (let o = 0; o < all.length; o += 90) s += (o ? "\x04\x14" : "\x06\x09") + btoa(String.fromCharCode(...all.subarray(o, o + 90))) + "\n";
+  return s;
+}
+async function openCable(port) {
+  await port.open({ baudRate: 115200 });
+  const rd = port.readable.getReader(), wr = port.writable.getWriter(), dec = new TextDecoder();
+  let text = "", acc = [], wake = null, dead = null;
+  (async () => { try { for (;;) { const { value, done } = await rd.read(); if (done) break; text += dec.decode(value, { stream: true }); if (wake) wake(); } }
+    catch (e) { dead = e; if (wake) wake(); } })();
+  const take = () => {                       /* a whole answer from the lines read so far, its CRC right, or null */
+    for (let i; (i = text.indexOf("\n")) >= 0; ) {
+      const line = text.slice(0, i).replace(/\r$/, ""); text = text.slice(i + 1);
+      if (line.startsWith("\x06\x09")) acc = []; else if (!line.startsWith("\x04\x14")) continue;
+      try { acc.push(...Uint8Array.from(atob(line.slice(2)), ch => ch.charCodeAt(0))); } catch (e) { acc = []; continue; }
+      if (acc.length > 2 && acc.length === (acc[0] << 8 | acc[1]) + 2) {
+        const f = Uint8Array.from(acc.slice(2)); acc = [];
+        if (!crc16(f)) return f.subarray(0, f.length - 2);
+      }
+    }
+    return null;
+  };
+  const send = async f => {
+    for (let tries = 0; tries < 3; tries++) {
+      await wr.write(new TextEncoder().encode(serialLines(f)));
+      for (const until = Date.now() + 5000; ; ) {
+        const a = take(); if (a && a[6] === f[6]) return a; if (a) continue;
+        if (dead) throw dead;
+        const left = until - Date.now(); if (left <= 0) break;
+        await new Promise(r => { wake = r; setTimeout(r, left); }); wake = null;
+      }
+    }
+    throw new Error("no answer on the cable");
+  };
+  const close = async () => { try { await rd.cancel(); } catch (e) {} rd.releaseLock(); wr.releaseLock(); await port.close().catch(() => {}); };
+  return { send, close };
+}
+const cable = { img: null, busy: false };
+async function cableSend(port, img = cable.img) {   /* without an image: the restart alone */
+  const say = t => $("cres").textContent = t;
+  if (cable.busy) return; cable.busy = true;
+  let link;
+  try {
+    link = await openCable(port);
+    if (img) await upload(link.send, img, 512, 512, null, say);
+    await smpVia(link.send, 0, 5, [0xA0]);                                     /* the restart */
+    say(img ? "sent: it starts the new firmware" : "restarted: it starts the firmware it has");
+  } catch (e) { say(e.message); }
+  finally { if (link) await link.close(); cable.busy = false; }
+}
+$("cfile").onchange = async () => {
+  const f = $("cfile").files[0]; cable.img = null;
+  if (!f) return;
+  const img = new Uint8Array(await f.arrayBuffer());
+  if (!imageHash(img)) return $("cres").textContent = "not an image signed for MCUboot";
+  cable.img = img; $("cres").textContent = "the image ready: the port next";
+};
+$("csend").onclick = async () => {
+  if (!cable.img) return $("cres").textContent = "choose the image first";
+  let port; try { port = await navigator.serial.requestPort(); } catch (e) { return $("cres").textContent = "no port chosen"; }
+  cableSend(port);
+};
+$("cleave").onclick = async () => {
+  let port; try { port = await navigator.serial.requestPort(); } catch (e) { return $("cres").textContent = "no port chosen"; }
+  cableSend(port, null);
+};
+if ("serial" in navigator) navigator.serial.addEventListener("connect", e => { if (cable.img) cableSend(e.target); });
+$("crec").onclick = async () => {
+  if (!confirm("Restart Ham into its recovery? Its USB cable in, it then waits on it for a firmware, its Wi-Fi off.")) return;
+  try { await api("/api/recovery", {}); $("crecres").textContent = "Ham waits on its cable: send the firmware from this page opened from its file"; }
+  catch (e) { $("crecres").textContent = e.message; }
+};
+$("cser").hidden = !("serial" in navigator); $("cnone").hidden = "serial" in navigator;
 
 let ac; function beep(f) { try { ac = ac || new AudioContext(); const o = ac.createOscillator(); o.frequency.value = f; o.connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.06); } catch (e) {} }
 $("copy").onclick = () => { const t = $("dfix").textContent; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("copied"), () => prompt("copy:", t)); };
@@ -589,10 +694,11 @@ $("gpx").onclick = () => { if (!rec || !rec.gnss.length) return toast("no fixes 
   const pts = rec.gnss.map(p => `<trkpt lat="${p.lat.toFixed(7)}" lon="${p.lon.toFixed(7)}"><ele>${p.h.toFixed(1)}</ele><time>${new Date((rec.t0 + p.t) * 1000).toISOString()}</time></trkpt>`).join("\n");
   save(`${rec.name || "record"}.gpx`, `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="NIC-Tiros Ham" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${rec.name}</name><trkseg>\n${pts}\n</trkseg></trk></gpx>\n`, "application/gpx+xml"); };
 
-/* ---- start: from Ham, the lock first; from a file, the record alone ---- */
+/* ---- start: from Ham, the lock first; from a file or the project's pages, the record and the cable ---- */
 if (online) { show("field"); poll.lock = 1; api("/api/state").then(s => { state = s; render(); poll.lock = 0; poll(); }).catch(() => { show("login");
   api("/api/challenge").then(c => { if (c.set_pw) { $("ltitle").textContent = "Choose Ham's password"; $("lnote").textContent = "Twelve characters at least; Ham keeps only its SHA-256."; } }).catch(() => {}); }); }
-else { document.querySelectorAll("nav button").forEach(b => { if (b.dataset.v !== "record") b.style.display = "none"; }); show("record"); }
+else { document.querySelectorAll("nav button").forEach(b => { if (b.dataset.v !== "record" && b.dataset.v !== "unitv") b.style.display = "none"; });
+  document.querySelectorAll("#unitv .net").forEach(e => e.hidden = true); show("record"); }
 </script>
 </body>
 </html>

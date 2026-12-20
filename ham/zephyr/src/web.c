@@ -3,15 +3,20 @@
  * POST /api/cmd; POST /api/forget; POST /api/wifi; POST /api/buffer; GET /api/log, the buffer's
  * lines while it is on; GET /api/set?number=N, the set's TIROS.SET; GET and POST /api/table;
  * GET /api/bootlog?unit=N; POST /api/smp?unit=N, a frame of SMP for the unit as the body, its
- * answer the reply's. Every /api/ but the challenge and the login asks for a token. */
+ * answer the reply's; POST /api/recovery, Ham restarted into MCUboot's serial recovery, where it
+ * waits on the USB cable for a firmware. Every /api/ but the challenge and the login asks for a
+ * token. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <zephyr/kernel.h>
+#include <zephyr/retention/bootmode.h>
+#include <zephyr/sys/reboot.h>
 #include "app.h"
 #include "bootlog.h"
 #include "http.h"
 #include "net.h"
+#include "pmic.h"
 
 /* the page and the map's library, gzipped at the build */
 static const uint8_t page_gz[] = {
@@ -172,6 +177,31 @@ static void h_wifi(struct http_conn *c, const char *b)
 	}
 	app_wifi(ssid, pass);
 	json(c, 200, "{\"ok\":true}");
+}
+
+/* Ham's own firmware: MCUboot asked to stay in its serial recovery, and Ham restarted once the
+ * answer has gone; the recovery waits on the USB cable until a firmware comes */
+static void recover(struct k_work *w)
+{
+	ARG_UNUSED(w);
+	sys_reboot(SYS_REBOOT_WARM);
+}
+static K_WORK_DELAYABLE_DEFINE(recovery, recover);
+
+/* only with the cable in: the USB driver waits 200 ms for VBUS at MCUboot's start and no more, so
+ * a recovery begun without it would wait for good on a port that never comes up */
+static void h_recovery(struct http_conn *c)
+{
+	if (pmic_present() && !pmic_vbus()) {
+		json(c, 409, "{\"error\":\"the USB cable first: Ham waits on it\"}");
+		return;
+	}
+	if (bootmode_set(BOOT_MODE_TYPE_BOOTLOADER)) {
+		json(c, 500, "{\"error\":\"the boot mode not kept\"}");
+		return;
+	}
+	json(c, 200, "{\"ok\":true}");
+	k_work_schedule(&recovery, K_MSEC(500));
 }
 
 /* the buffer, a trial: on or off from the page, off at every start */
@@ -349,6 +379,8 @@ static void handle(struct http_conn *c, const struct http_req *r, char *body, si
 		h_smp(c, r->query, body, len);
 	} else if (get && !strcmp(p, "/api/bootlog")) {
 		h_bootlog(c, r->query);
+	} else if (post && !strcmp(p, "/api/recovery")) {
+		h_recovery(c);
 	} else {
 		json(c, 404, "{\"error\":\"no such\"}");
 	}

@@ -60,34 +60,34 @@ begun anew; a landed unit armed again and its next flight heard. Ham's `ham_init
 
 **Why a file ends** the logic says with the end (`RECORD.md`, *The end*): 1 a command, 3 the cell
 low, 6 the time set out, 16 landed and reported, 17 the wait given up — its file ended and the next
-begun; tried with a second unit recording while ready. **An answer goes out on the channel its
-command was heard on** — B on the pad, its frame's in a window.
+begun; held in the field test by a second unit recording while ready. **An answer goes out on the
+channel its command was heard on** — B on the pad, its frame's in a window.
 
 **What runs by the state** the logic tells the platform (`unit_io`'s `parts`; [the
 states](README.md#the-states)): the sensors from ready to the landing, and landed while it records;
 the GNSS with them, and landed for a try of `GNSS_TRY_S` — at the landing and every `GNSS_EVERY_MIN`
-after it — ended by a fix within `BEACON_ACC_M` taken in it; `GNSS_OFF off` keeps it on. Tried with
-the second unit: asleep in on, awake at ARM, the try over at 60 s, woken an hour on, asleep at the
-fix. **The platform follows:** the sensors' thread switches the sensors' rail off — the interrupt's
-pin, the three buses' pins and the chip select let go first, none holding an unpowered part up — and
-on again: the switch, 5 ms for its rise, the pins back, 40 ms for the parts' own start, then each
-begun anew by its reset, the motion sensor's time line from that moment. The keeper switches the
-GNSS's rail, the UART put to its sleep state first — its pins and the pulse's let go — and starts
-the receiver again as at a start, a failed one tried again in 10 s; the receiver's RESET_N is not
-wired, its rail starts it anew. In the disk's run both rails are off and their pins let go. At the
-boot SPI00, SPI20 and UART24 are not set up until their part's rail is on (`zephyr,deferred-init`,
-`device_init` at the first rise), the sensors' rail switched at a start as at a waking. **The
-memory's regulator** is on at a start, from ARM to the landing and while a file is open; 5 s after
-the last of them the keeper lets the file system and the card go — by force, the SDK's disk layer
-counting its starts — then the bus's pins and the chip select, and switches it off, 10 ms left for
-the rail to fall. On again, by the keeper within its second or by the file's opening before that:
-the regulator, 5 ms, the pins, the card begun anew, the mount; a card that does not start is asked
-once at an arming and not again until the unit is back in on. **The load switches go on and off by
-the PMIC's own tasks** (NIC-SDK's `pmic_switch_on`, `pmic_switch_off`), not by the SDK's regulator
-calls: those count their enables, and a second one after a switch-off writes nothing. Off, a rail is
-pulled down through 2 kΩ. **Found on the way:** a NAV-PVT was handled in the UART's interrupt and
-took the record's lock there, which an interrupt may not; the bytes now go through a ring to a
-thread of the GNSS's own.
+after it — ended by a fix within `BEACON_ACC_M` taken in it; `GNSS_OFF off` keeps it on. Held in the
+field test by the second unit: asleep in on, awake at ARM, the try over at 60 s, woken an hour on,
+asleep at the fix. **The platform follows:** the sensors' thread switches the sensors' rail off —
+the interrupt's pin, the three buses' pins and the chip select let go first, none holding an
+unpowered part up — and on again: the switch, 5 ms for its rise, the pins back, 40 ms for the parts'
+own start, then each begun anew by its reset, the motion sensor's time line from that moment. The
+keeper switches the GNSS's rail, the UART put to its sleep state first — its pins and the pulse's
+let go — and starts the receiver again as at a start, a failed one tried again in 10 s; the
+receiver's RESET_N is not wired, its rail starts it anew. In the disk's run both rails are off and
+their pins let go. At the boot SPI00, SPI20 and UART24 are not set up until their part's rail is on
+(`zephyr,deferred-init`, `device_init` at the first rise), the sensors' rail switched at a start as
+at a waking. **The memory's regulator** is on at a start, from ARM to the landing and while a file
+is open; 5 s after the last of them the keeper lets the file system and the card go — by force, the
+SDK's disk layer counting its starts — then the bus's pins and the chip select, and switches it off,
+10 ms left for the rail to fall. On again, by the keeper within its second or by the file's opening
+before that: the regulator, 5 ms, the pins, the card begun anew, the mount; a card that does not
+start is asked once at an arming and not again until the unit is back in on. **The load switches go
+on and off by the PMIC's own tasks** (NIC-SDK's `pmic_switch_on`, `pmic_switch_off`), not by the
+SDK's regulator calls: those count their enables, and a second one after a switch-off writes
+nothing. Off, a rail is pulled down through 2 kΩ. **Found on the way:** a NAV-PVT was handled in the
+UART's interrupt and took the record's lock there, which an interrupt may not; the bytes now go
+through a ring to a thread of the GNSS's own.
 
 ## A run closed by the next start — `unit/bootrun.[ch]`, 20 checks (`make test`)
 
@@ -133,9 +133,10 @@ firmware** through the SWD pads. **Every later one** either way:
 
 - **on the cable**, into MCUboot's serial recovery: with VBUS present at power-on — NIC-SDK's VBUS
   gate, its patch applied to MCUboot — MCUboot brings up a USB serial port, "Tiros recovery", and
-  listens 3 s for a command; without VBUS it starts the firmware at once. `mcumgr --conntype serial
-  --connstring dev=<the port> image upload zephyr.signed.bin`, then `reset`. MCUboot feeds the
-  watchdog, which runs on through a soft reset;
+  listens 3 s for a command; without VBUS it starts the firmware at once. The image sent from Ham's
+  page opened from its file (*Firmware over the cable*, by Web Serial, a port allowed before taken
+  the moment it appears), or `mcumgr --conntype serial --connstring dev=<the port> image upload
+  zephyr.signed.bin`, then `reset`. MCUboot feeds the watchdog, which runs on through a soft reset;
 - **by the radio through Ham**, the unit on the pad and on: Ham's page uploads the image to the
   unit's MCUmgr in frames of type 7, marks it for a test and restarts the unit (RADIO.md, 7) —
   some 4–5 min.

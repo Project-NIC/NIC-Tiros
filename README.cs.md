@@ -81,6 +81,7 @@ Stránky jsou anglicky.
 | stránka | co |
 |---|---|
 | [`STATUS.md`](STATUS.md) | co je uzavřené, co otevřené, co řekne až postavený kus |
+| [`COMPATIBILITY.md`](COMPATIBILITY.md) | co běží na kterém systému a v kterém prohlížeči, od které verze a proč jinde ne |
 | [`REQUIREMENTS.md`](REQUIREMENTS.md) | co se měří, rozsahy, rádio, napájení, prostředí |
 | [`PRINCIPLE.md`](PRINCIPLE.md), [`calc/`](calc/) | bloky, spojení a stavy jednotky; fyzika a výpočty jako skripty, jejich výsledky v `calc/out/` |
 | [`PARTS.md`](PARTS.md) | součástky proti požadavkům, které plní |

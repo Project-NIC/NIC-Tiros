@@ -1,11 +1,21 @@
 // NIC-Tiros — Ham's page tested in Chromium against the made-up Ham (mock_ham.py): the lock,
-// the field, a command, the flight, the finding, the Wi-Fi, a record read and exported.
+// the field, a command, the flight, the finding, the Wi-Fi, a firmware by radio and over the cable
+// (a made-up MCUboot recovery, mock_recovery.py, behind a stubbed Web Serial), a record read and
+// exported.
 const { chromium } = require("playwright");
 const { spawn, execFileSync } = require("child_process");
 const path = require("path"), fs = require("fs");
 const here = __dirname, PORT = 8471;
 let fails = 0, passes = 0;
 const check = (ok, what) => { ok ? passes++ : (fails++, console.log("FAIL", what)); };
+const crypto = require("crypto");
+function mcubootImage(n) {          /* a made-up image signed as MCUboot's: its hash in its TLV */
+  const body = Buffer.alloc(n, 0).map((_, i) => i * 31 + 7), hdr = Buffer.alloc(32);
+  hdr.writeUInt32LE(0x96f3b83d, 0); hdr.writeUInt16LE(32, 8); hdr.writeUInt32LE(body.length, 12);
+  const hash = crypto.createHash("sha256").update(Buffer.concat([hdr, body])).digest(), tlv = Buffer.alloc(40);
+  tlv.writeUInt16LE(0x6907, 0); tlv.writeUInt16LE(40, 2); tlv.writeUInt16LE(0x10, 4); tlv.writeUInt16LE(32, 6); hash.copy(tlv, 8);
+  return Buffer.concat([hdr, body, tlv]);
+}
 
 (async () => {
   const srv = spawn("python3", [path.join(here, "mock_ham.py"), path.join(here, "states.jsonl"), String(PORT)]);
@@ -13,6 +23,19 @@ const check = (ok, what) => { ok ? passes++ : (fails++, console.log("FAIL", what
   await new Promise(r => setTimeout(r, 600));
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 390, height: 800 }, acceptDownloads: true });
   const errs = []; p.on("pageerror", e => errs.push(e.message));
+  // Web Serial stubbed: the port's bytes to and from the made-up recovery
+  const rec = spawn("python3", [path.join(here, "mock_recovery.py")]);
+  let recOut = ""; rec.stderr.on("data", d => recOut += d);
+  await p.exposeFunction("toRecovery", s => { rec.stdin.write(Buffer.from(s, "latin1")); });
+  rec.stdout.on("data", d => p.evaluate(s => window.fromRecovery(s), d.toString("latin1")).catch(() => {}));
+  await p.addInitScript(() => {
+    let push;                         /* streams new at each open, as a real port's */
+    const port = { close: async () => {}, open: async () => {
+      port.readable = new ReadableStream({ start(c) { push = c; } });
+      port.writable = new WritableStream({ write: ch => window.toRecovery(String.fromCharCode(...ch)) }); } };
+    window.fromRecovery = s => { try { push.enqueue(Uint8Array.from(s, c => c.charCodeAt(0))); } catch (e) {} };
+    Object.defineProperty(navigator, "serial", { value: { requestPort: async () => port, addEventListener() {} } });
+  });
   try {
     await p.goto(`http://127.0.0.1:${PORT}/`);
     await p.waitForSelector("#login.on");
@@ -103,11 +126,7 @@ const check = (ok, what) => { ok ? passes++ : (fails++, console.log("FAIL", what
     check((await p.inputValue("#utab")) === "NAME baker1\nREC_CLIMB 800", "a table kept by the browser and taken back");
     // a unit's firmware by SMP through Ham: a made-up image signed as MCUboot's, its hash in its TLV
     {
-      const crypto = require("crypto"), body = Buffer.alloc(1000, 0).map((_, i) => i * 31 + 7), hdr = Buffer.alloc(32);
-      hdr.writeUInt32LE(0x96f3b83d, 0); hdr.writeUInt16LE(32, 8); hdr.writeUInt32LE(body.length, 12);
-      const hash = crypto.createHash("sha256").update(Buffer.concat([hdr, body])).digest(), tlv = Buffer.alloc(40);
-      tlv.writeUInt16LE(0x6907, 0); tlv.writeUInt16LE(40, 2); tlv.writeUInt16LE(0x10, 4); tlv.writeUInt16LE(32, 6); hash.copy(tlv, 8);
-      await p.setInputFiles("#fwfile", { name: "zephyr.signed.bin", mimeType: "application/octet-stream", buffer: Buffer.concat([hdr, body, tlv]) });
+      await p.setInputFiles("#fwfile", { name: "zephyr.signed.bin", mimeType: "application/octet-stream", buffer: mcubootImage(1000) });
       await p.click("#fwsend");
       await p.waitForFunction(() => /^sent|error|not /.test(document.getElementById("fwres").textContent), null, { timeout: 15000 });
       check((await p.textContent("#fwres")).startsWith("sent"), "the firmware sent: " + await p.textContent("#fwres"));
@@ -130,6 +149,21 @@ const check = (ok, what) => { ok ? passes++ : (fails++, console.log("FAIL", what
     await p.click("#buf"); await p.waitForFunction(() => !document.getElementById("logdl").disabled, null, { timeout: 3000 });
     const [dlog] = await Promise.all([p.waitForEvent("download"), p.click("#logdl")]);
     check(fs.readFileSync(await dlog.path(), "utf8").startsWith("1000,-71,8,"), "the buffer switched on and its lines downloaded with the token");
+    // Ham's own firmware: Ham restarted into its recovery, the image sent over the cable
+    p.once("dialog", d => d.accept()); await p.click("#crec"); await p.waitForTimeout(300);
+    check(out.includes("/api/recovery") && (await p.textContent("#crecres")).startsWith("Ham waits"), "Ham asked to restart into its recovery");
+    const img = mcubootImage(5000), sha = crypto.createHash("sha256").update(img).digest("hex");
+    await p.setInputFiles("#cfile", { name: "ham.signed.bin", mimeType: "application/octet-stream", buffer: img });
+    await p.click("#csend");
+    await p.waitForFunction(() => /^sent|error|no |not |the upload/.test(document.getElementById("cres").textContent), null, { timeout: 15000 });
+    check((await p.textContent("#cres")).startsWith("sent"), "the firmware sent over the cable: " + await p.textContent("#cres"));
+    check(recOut.includes(`recovery upload ${img.length} sha256 ${sha}`) && recOut.includes("recovery reset"),
+      "the recovery took the image whole, byte for byte, and restarted");
+    check(!/too long|too big|crc bad|does not read/.test(recOut), "every line and frame as MCUboot reads them: " + recOut.trim());
+    recOut = ""; await p.click("#cleave");
+    await p.waitForFunction(() => /^restarted|error|no |not /.test(document.getElementById("cres").textContent), null, { timeout: 5000 });
+    check((await p.textContent("#cres")).startsWith("restarted") && recOut.includes("recovery reset") && !recOut.includes("upload"),
+      "the recovery left without a firmware");
     // a record: Hamilton's made-up flight written by NIC-SDK's writer, read in the page
     await p.click("nav [data-v='record']");
     await p.setInputFiles("#rfile", path.join(here, "S00042T01.MUFT"));
@@ -166,7 +200,7 @@ const check = (ok, what) => { ok ? passes++ : (fails++, console.log("FAIL", what
     check(errs.length === 0, "no script errors: " + errs.join("; "));
     check(await p.evaluate(() => document.documentElement.scrollWidth) <= 390, "no sideways scroll at a phone's width");
   } catch (e) { fails++; console.log("FAIL", e.message); }
-  await b.close(); srv.kill();
+  await b.close(); srv.kill(); rec.kill();
   console.log(`${passes} passed, ${fails} failed`);
   process.exit(fails ? 1 : 0);
 })();

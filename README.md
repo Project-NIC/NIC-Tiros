@@ -83,6 +83,7 @@ The pages are in English.
 | page | what |
 |---|---|
 | [`STATUS.md`](STATUS.md) | what is closed, what is open, what only a built unit can tell |
+| [`COMPATIBILITY.md`](COMPATIBILITY.md) | what runs on which system and browser, from which version, and why not elsewhere |
 | [`REQUIREMENTS.md`](REQUIREMENTS.md) | what is measured, the ranges, the radio, the power, the environment |
 | [`PRINCIPLE.md`](PRINCIPLE.md), [`calc/`](calc/) | the blocks, the links and the states of a unit; the physics and the sums, as scripts, their results in `calc/out/` |
 | [`PARTS.md`](PARTS.md) | the parts against the requirements they meet |
