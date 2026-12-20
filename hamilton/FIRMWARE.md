@@ -122,7 +122,7 @@ build.
 | `src/power.[ch]` | the start's decision — switched on by the magnet still there, or by a restart the unit did not ask to be off by; the marks in GPREGRET[1]; ship mode, ten tries, then System OFF; never ship mode with the cable in; the rails; the charge's end by `CELL`; the gauge's state kept |
 | `src/magnet.[ch]` | the magnet's holds from the PMIC's events: under 6 s, and 6 s and more |
 | `src/smp_radio.[ch]` | SMP over the radio (RADIO.md, 7): a frame the unit's logic joined handed to MCUmgr as a request, its answer kept for the radio's thread, which sends it in fragments — one at a time, Ham's way |
-| `partitions.dtsi`, `sysbuild.conf`, `sysbuild.cmake`, `sysbuild/` | the RRAM: MCUboot's 96 kB, two slots of 952 kB, the storage's 36 kB; MCUboot with its serial recovery on the USB port, NIC-SDK's VBUS gate built into it; the images signed (*The updates*) |
+| `partitions.dtsi`, `sysbuild.conf`, `sysbuild.cmake`, `sysbuild/` | the RRAM: MCUboot's 96 kB, two slots of 952 kB, the storage's 36 kB; MCUboot with its serial recovery on the USB port, NIC-SDK's VBUS gate built into it, kept with no image to start; the images signed (*The updates*) |
 | NIC-SDK's `nrf/pmic.[ch]`, `light.[ch]`, `gauge.[ch]` (0.5.4, `NRF.md`) | the nPM1300 through the SDK's drivers and its registers; the light's patterns on its two LED drivers; Nordic's fuel gauge fed each second — not Tiros's files: taken into the build from NIC-SDK beside the repository |
 | `src/bus_zephyr.c`, `radio_zephyr.c`, `crypto.c`, `gnss.c`, `store.c`, `files.c` | the drivers' bus on Zephyr's SPI and I2C; the SX1262's pins; AES-CCM with a 4 B tag by PSA; UBX from the UART, parsed in a thread of its own, and the pulse on the unit's clock, stopped and started again with its rail; the counts, the set, the settings' table and `PARAMS.TXT`'s CRC, the boot log's ring a record an entry, its slot the start's number mod 64, in settings; the fuel gauge's state, what the factory settings forget; FAT — each record in its room taken at its start, the head's mirror placed, the file cut after its end, at a start every record never ended cut after its last whole block; `TIROS.SET` read, kept, deleted; `TIROS.RST` found and deleted |
 
@@ -133,10 +133,12 @@ firmware** through the SWD pads. **Every later one** either way:
 
 - **on the cable**, into MCUboot's serial recovery: with VBUS present at power-on — NIC-SDK's VBUS
   gate, its patch applied to MCUboot — MCUboot brings up a USB serial port, "Tiros recovery", and
-  listens 3 s for a command; without VBUS it starts the firmware at once. The image sent from Ham's
-  page opened from its file (*Firmware over the cable*, by Web Serial, a port allowed before taken
-  the moment it appears), or `mcumgr --conntype serial --connstring dev=<the port> image upload
-  zephyr.signed.bin`, then `reset`. MCUboot feeds the watchdog, which runs on through a soft reset;
+  listens 3 s for a command; without VBUS it starts the firmware at once. A command within the 3 s
+  keeps it there; with no image it can start, an upload cut short, it stays in the recovery for the
+  next. The image sent from Ham's page opened from its file (*Firmware over the cable*, by Web
+  Serial, a port allowed before taken the moment it appears), or `mcumgr --conntype serial
+  --connstring dev=<the port> image upload zephyr.signed.bin`, then `reset`. MCUboot feeds the
+  watchdog, which runs on through a soft reset;
 - **by the radio through Ham**, the unit on the pad and on: Ham's page uploads the image to the
   unit's MCUmgr in frames of type 7, marks it for a test and restarts the unit (RADIO.md, 7) —
   some 4–5 min.

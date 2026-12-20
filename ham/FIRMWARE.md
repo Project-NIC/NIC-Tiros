@@ -94,7 +94,7 @@ Built for the nRF54LM20-DK's devicetree with Ham's overlay over it: the module's
 | `src/web.c` | the page, Leaflet (both gzipped at the build) and the API above; four nonces, four tokens |
 | `src/ble.c` | the Bluetooth service above, advertised as "Ham <set>"; the writes refused without the answer once a password is kept |
 | `src/crypto.c` | AES-CCM, SHA-256 and the random on the CRACEN through PSA |
-| `sysbuild.conf`, `sysbuild/` | **MCUboot with one slot**: at every start it listens 3 s on the USB cable, a serial port of its own ("Ham recovery"), for a new firmware, written straight over the old one; then starts Ham; **asked by Ham** (`POST /api/recovery`: Zephyr's boot mode in GPREGRET[0], kept through the soft reset) it stays in the recovery until a firmware or a restart comes; it feeds Ham's watchdog, which runs on through a soft reset |
+| `sysbuild.conf`, `sysbuild/` | **MCUboot with one slot**: at every start it listens 3 s on the USB cable, a serial port of its own ("Ham recovery"), for a new firmware, written straight over the old one; then starts Ham; **asked by Ham** (`POST /api/recovery`: Zephyr's boot mode in GPREGRET[0], kept through the soft reset) **or with no image it can start**, an upload cut short, it stays in the recovery until a firmware or a restart comes; it feeds Ham's watchdog, which runs on through a soft reset |
 
 **The RRAM:** MCUboot 96 kB from 0; the application 1 632 kB from 0x18000; the buffer 256 kB
 from 0x1B0000; the settings 24 kB from 0x1F0000.
