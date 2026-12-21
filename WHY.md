@@ -73,6 +73,10 @@ Every figure names its maker's document where it is used.
   33 mm as the U.FL one), needs no feed nor current, and its SMA version screws onto a sealed box;
   the active one is set aside with the MIA-M10C it wanted. **A cable through the box's wall** —
   harder to seal than a bulkhead SMA. **The Linx flexible antenna** — linear and wider.
+- **A multi-band RTK GNSS** (u-blox's NEO-F9P, Unicore's UM960 and their class) — it would hold
+  a fix in gorges, valleys and forest and reach centimetres with a network's corrections, but it
+  draws far more than the MIA-M10Q and wants a multi-band antenna. A unit for that is a project of
+  its own; Tiros keeps one band.
 - **PNI's RM3100** — lower noise (15–30 nT against 40), but three coils and a chip against a
   3 × 3 mm package, and a third of the speed on three axes; the MMC5983MA is good enough and
   undoes a strong field's mark by its SET/RESET.

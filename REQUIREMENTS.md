@@ -92,6 +92,8 @@ temperature and humidity ~one; position ~one to ten.
   Flying in frost is rare, but a dark body on a
   pad in the sun runs far above the air. **The cell is narrower:** a lithium cell is not charged
   below 0 °C and gives little in deep cold — its own range from its sheet ([`PARTS.md`](PARTS.md)).
+  Able's LiFePO4 pouch is discharged from −10 °C. A colder flight, in an Arctic winter of −50 °C,
+  is not designed for: the builder adapts the unit on site.
 
 ## Not wanted
 
